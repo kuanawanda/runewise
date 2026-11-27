@@ -3,8 +3,6 @@
  * in the game. Stats, the parent/teacher report and (later) the AI tutor are all
  * derived from it, so entries are only ever appended, never edited.
  */
-import type { Frac } from './fraction';
-import type { Mistake, RiddleKind } from './riddles';
 import type { SkillId, Tier } from './skills';
 import type { Outcome } from './learner';
 
@@ -14,17 +12,18 @@ export interface Attempt {
   /** ISO timestamp. */
   at: string;
   skill: SkillId;
-  kind: RiddleKind;
+  /** Item format, e.g. "simplify", "equation", "evidence", "timeline". */
+  kind: string;
   tier: Tier;
-  /** The fractions in the question. */
-  parts: Frac[];
-  /** What the player typed, one entry per submit (misses included). */
-  entries: Frac[][];
+  /** The question as plain JSON (numbers, an item id, an equation...), enough to re-check or show it later. */
+  item: unknown;
+  /** Everything the player submitted, in order (misses included). */
+  responses: unknown[];
   outcome: Outcome;
   hintsUsed: number;
   usedLens: boolean;
-  /** Misconceptions shown on the way to the final answer. */
-  mistakes: Mistake[];
+  /** Misconception tags shown on the way to the final answer (subject-specific, e.g. "addedDenominators", "signError", "bceDirection"). */
+  mistakes: string[];
   /** Time from opening the riddle to the final submit. */
   ms: number;
   /** Where it happened, e.g. "battle:e2" or "npc:wren". */

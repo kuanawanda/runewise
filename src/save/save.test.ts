@@ -20,7 +20,7 @@ function newSave(name = 'Juniper'): SaveFile {
 }
 
 const attempt = (id: string): Attempt => ({
-  id, at: new Date().toISOString(), skill: 'simplify', kind: 'simplify', tier: 1, parts: [F(6, 8)], entries: [[F(3, 4)]],
+  id, at: new Date().toISOString(), skill: 'simplify', kind: 'simplify', tier: 1, item: { given: F(6, 8) }, responses: [[F(3, 4)]],
   outcome: 'ok', hintsUsed: 0, usedLens: false, mistakes: [], ms: 4200, context: 'npc:wren',
 });
 

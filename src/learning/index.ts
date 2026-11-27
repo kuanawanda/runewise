@@ -5,3 +5,6 @@ export * from './learner';
 export * from './generators';
 export * from './riddles';
 export * from './attempts';
+export * as algebra from './subjects/algebra';
+export * as reading from './subjects/reading';
+export * as lore from './subjects/lore';

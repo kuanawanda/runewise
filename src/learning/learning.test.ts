@@ -190,7 +190,7 @@ describe('learner model', () => {
 
 describe('learning log', () => {
   const at = (id: string, t: string): Attempt => ({
-    id, at: t, skill: 'simplify', kind: 'simplify', tier: 1, parts: [F(2, 4)], entries: [[F(1, 2)]],
+    id, at: t, skill: 'simplify', kind: 'simplify', tier: 1, item: { given: F(2, 4) }, responses: [[F(1, 2)]],
     outcome: 'ok', hintsUsed: 0, usedLens: false, mistakes: [], ms: 1000, context: 'test',
   });
   it('merges two devices’ logs without duplicates, in time order', () => {
