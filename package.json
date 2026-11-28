@@ -13,9 +13,11 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "phaser": "^4.2.1"
+    "phaser": "^4.2.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/three": "0.187.0",
     "fake-indexeddb": "^6.2.8",
     "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
