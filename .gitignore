@@ -5,3 +5,6 @@ dist/
 .env
 .env.*
 coverage/
+
+# concept art screenshots (regenerate with node concept/shoot.mjs)
+concept/shots/
