@@ -3,7 +3,8 @@ import { choose, closeDialog, say as sayRaw, setPortraits } from '../ui/dialog';
 import { portraitsFor } from './portraits';
 import { hero } from './state';
 
-const NAMES: Record<string, string> = {
+/** Speaker id → the name shown in the dialog box. Chapters add their people: Object.assign(NAMES, { captain: 'Captain Rook' }). */
+export const NAMES: Record<string, string> = {
   echo: 'Echo', hollis: 'Elder Hollis', wren: 'Wren', tamsin: 'Tamsin', fennick: 'Fennick', warden: 'Shrine Warden', gloom: 'Gloomshard',
 };
 const nm = (t: string): string => t.split('{name}').join(hero().name);

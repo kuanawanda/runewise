@@ -23,6 +23,8 @@ export interface CheckDef {
   title: string;
   /** What the hero is trying to do, shown above the dice. */
   attempt: string;
+  /** The Focus riddle, if the chapter has its own (default: a chapter 1 fraction riddle). */
+  focus?: () => Riddle;
 }
 
 export type CheckOutcome = 'pass' | 'fail' | 'later' | 'locked';
@@ -102,7 +104,7 @@ export function skillCheck(def: CheckDef): Promise<CheckOutcome> {
     const focus = async (): Promise<void> => {
       focused = true;
       el.hidden = true;
-      const q = focusRiddle();
+      const q = def.focus?.() ?? focusRiddle();
       const r = await askRiddle(q, {
         lenses: hero().items.lens, useLens: () => { hero().items.lens--; changed(); }, owl: owlCanvas(), goLabel: 'Focus',
         offerHint: takeHintOffer(learner(), q.skill), freeHints: hero().talents.includes('patience') ? 3 : 2,

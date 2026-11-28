@@ -18,7 +18,8 @@ export type Mistake =
   | 'resliceFirst' // first re-sliced fraction wrong
   | 'resliceSecond'
   | 'addAfterReslice' // re-slices right, final sum wrong
-  | 'differentAmount'; // anything else
+  | 'differentAmount' // anything else
+  | (string & {}); // tags chapters add (remainderTooBig, oddMeansPrime...; see curriculum/grade4/SCOPE.md)
 
 export type Feedback =
   | { ok: true; msg: string; /** named in simplest form when it didn't have to be */ tidy?: boolean }
@@ -53,6 +54,13 @@ export interface Riddle {
   /** HTML drawn instead of fraction bars (an area model, a number line...). */
   visual?: string;
   answer: Frac;
+  /** Every box's right value, in order, when there are several boxes (quotient and remainder...). Tests and the playtest bot use it. */
+  solution?: Frac[];
+  /**
+   * Multiple choice: buttons instead of answer boxes (`blanks` is then empty).
+   * Picking choice i is checked as [i/1], and `answer` is the right choice's index.
+   */
+  choices?: string[];
   check(values: Frac[]): Feedback;
 }
 

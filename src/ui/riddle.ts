@@ -78,10 +78,14 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
     .replace(/\u0001/g, '<span class="op">+</span>').replace(/\u0002/g, '<span class="op">=</span>');
   q.blanks.forEach((b, i) => (expr = expr.replace(`%${i}`, blankHtml(i, b))));
   const hasDecimal = q.blanks.some(b => b.kind === 'decimal');
+  const choices = q.choices ?? [];
+  const entry = choices.length
+    ? `<div class="qrow center qchoices">${choices.map((c, i) => `<button type="button" class="qbtn qchoice" data-c="${i}"><kbd>${i + 1}</kbd> ${markup(c)}</button>`).join('')}</div>`
+    : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}${hasDecimal ? '<button type="button" data-k=".">.</button>' : ''}<button type="button" data-k="del">Del</button><button type="button" data-k="next">Next box</button></div>`;
   el.innerHTML = `<h3>${q.title}</h3><div class="qprompt">${markup(q.prompt)}</div><div class="qvis">${visuals(q)}</div>
-    <div class="qexpr">${expr}</div>
-    <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}${hasDecimal ? '<button type="button" data-k=".">.</button>' : ''}<button type="button" data-k="del">Del</button><button type="button" data-k="next">Next box</button></div>
-    <div class="qrow"><button type="button" class="qbtn go" id="qGo">${opts.goLabel ?? 'Answer'} <kbd>Enter</kbd></button><button type="button" class="qbtn" id="qHint">Ask Echo <kbd>H</kbd></button><span class="dim small">Tab or / moves between boxes</span></div>
+    ${q.expr ? `<div class="qexpr">${expr}</div>` : ''}
+    ${entry}
+    <div class="qrow">${choices.length ? '' : `<button type="button" class="qbtn go" id="qGo">${opts.goLabel ?? 'Answer'} <kbd>Enter</kbd></button>`}<button type="button" class="qbtn" id="qHint">Ask Echo <kbd>H</kbd></button><span class="dim small">${choices.length ? `Pick an answer, or press 1–${choices.length}` : 'Tab or / moves between boxes'}</span></div>
     <div class="qfb" id="qfb" aria-live="polite"></div><div id="qh"></div>`;
 
   const inputs = [...el.querySelectorAll<HTMLInputElement>('input')];
@@ -105,7 +109,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
     if (opts.owl) g.drawImage(opts.owl, 0, 0, 48, 48);
     $('#qh').replaceChildren(d);
   };
-  const nextBox = (): void => { focus = (focus + 1) % inputs.length; inputs[focus]!.focus(); inputs[focus]!.select(); };
+  const nextBox = (): void => { if (!inputs.length) return; focus = (focus + 1) % inputs.length; inputs[focus]!.focus(); inputs[focus]!.select(); };
 
   return new Promise(resolve => {
     const finish = (solved: boolean, tidy = false): void => {
@@ -134,7 +138,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
     }
 
     function submit(): void {
-      if (closed) return;
+      if (closed || choices.length) return;
       const raw = q.blanks.map((b, i) => {
         const top = ($(`#qn${i}`) as HTMLInputElement).value;
         if (b.kind === 'whole') return { n: top.trim() === '' ? NaN : Number(top), d: 1 };
@@ -143,7 +147,20 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       });
       const problem = validateEntry(raw);
       if (problem) { feedback(problem, 'no'); return; }
-      const vals = raw.map(v => F(v.n, v.d));
+      judge(raw.map(v => F(v.n, v.d)));
+    }
+
+    /** Multiple choice: choice i is checked as [i/1]. A wrong pick in a lesson is greyed out so the next try is a new one. */
+    function pick(i: number): void {
+      if (closed || i < 0 || i >= choices.length) return;
+      const b = el.querySelector<HTMLButtonElement>(`[data-c="${i}"]`);
+      if (b?.disabled) return;
+      const ok = judge([F(i, 1)]);
+      if (!ok && b && !opts.battle) b.disabled = true;
+    }
+
+    /** Checks one set of values and reacts; true when right. */
+    function judge(vals: Frac[]): boolean {
       entries.push(vals);
       const r = q.check(vals);
       if (r.ok) {
@@ -152,18 +169,19 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
         else if (q.kind === 'addLike') reslice(document.getElementById('qsum'), q.answer.n, q.answer.d);
         else resliceBoth();
         finish(true, r.tidy ?? false);
-        return;
+        return true;
       }
       mistakes.push(r.mistake);
-      if (r.partial) { helped = true; feedback(markup(r.msg), 'no'); return; }
+      if (r.partial) { helped = true; feedback(markup(r.msg), 'no'); return false; }
       wrong++;
       feedback(`${markup(r.msg)} <span class="dim">+1 XP for trying</span>`, 'no');
-      if (!opts.battle) { if (hintLevel === 0) hint(); return; }
+      if (!opts.battle) { if (hintLevel === 0) hint(); return false; }
       if (feathers > 0 && opts.useFeather) {
         owlNote(`Use a <b>Phoenix Feather</b> to try again without losing your turn? You have ${feathers}. <button type="button" class="qbtn" id="qFea">Use it</button> <button type="button" class="qbtn" id="qNo">No thanks</button>`);
         $('#qFea').onclick = () => { feathers--; opts.useFeather!(); $('#qh').innerHTML = ''; feedback('The feather glows. Try again!', 'ok'); inputs[0]?.focus(); };
         $('#qNo').onclick = () => finish(false);
       } else finish(false);
+      return false;
     }
 
     const onKey = (e: KeyboardEvent): void => {
@@ -171,6 +189,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); submit(); }
       else if (e.key === '/') { e.preventDefault(); nextBox(); }
       else if (e.code === 'KeyH') { e.preventDefault(); hint(); }
+      else if (choices.length && /^[1-9]$/.test(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); }
     };
     inputs.forEach((inp, i) => {
       inp.addEventListener('focus', () => (focus = i));
@@ -184,7 +203,9 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       else if (k === '.' && (inp.dataset.kind !== 'decimal' || inp.value.includes('.'))) return;
       else if (inp.value.length < MAXLEN[inp.dataset.kind as keyof typeof MAXLEN]) inp.value += k;
     }));
-    $('#qGo').onclick = () => submit();
+    el.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => (b.onclick = () => pick(Number(b.dataset.c))));
+    const go = el.querySelector<HTMLButtonElement>('#qGo');
+    if (go) go.onclick = () => submit();
     $('#qHint').onclick = () => hint();
     setTimeout(() => window.addEventListener('keydown', onKey), 0);
     if (!TOUCH) setTimeout(() => inputs[0]?.focus(), 30);

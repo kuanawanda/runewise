@@ -22,6 +22,9 @@ import type { Rng } from '../learning/rng';
 import { addLikeRiddle, addUnlikeRiddle, simplifyRiddle, type Riddle } from '../learning/riddles';
 import { SKILL_IDS, type SkillId, type Tier } from '../learning/skills';
 
+/** Lessons parsed so far (see all() below); registering a format, generator or speaker clears it. */
+let parsed: Record<string, Lesson> | null = null;
+
 /** A fixed riddle written in a lesson, e.g. "simplify 6/8". `data` is whatever the spec parsed. */
 export interface RiddleSpec { kind: string; data: Record<string, unknown>; make(): Riddle }
 
@@ -32,12 +35,12 @@ export interface RiddleSpec { kind: string; data: Record<string, unknown>; make(
  */
 export interface SpecFormat { example: string; test: RegExp; parse(m: RegExpMatchArray, src: string): RiddleSpec | string }
 const FORMATS: SpecFormat[] = [];
-export const defineRiddleSpec = (f: SpecFormat): void => { FORMATS.push(f); };
+export const defineRiddleSpec = (f: SpecFormat): void => { FORMATS.push(f); parsed = null; };
 export const riddleFormats = (): string[] => FORMATS.map(f => f.example);
 
 /** Practice riddles: one generator per skill, at the player's tier. Chapters add theirs with definePractice. */
 const PRACTICE: Record<string, (tier: Tier, rng: Rng) => Riddle> = {};
-export const definePractice = (skill: SkillId, gen: (tier: Tier, rng: Rng) => Riddle): void => { PRACTICE[skill] = gen; };
+export const definePractice = (skill: SkillId, gen: (tier: Tier, rng: Rng) => Riddle): void => { PRACTICE[skill] = gen; parsed = null; };
 
 export type LessonStep =
   | { type: 'say'; who: string | null; text: string }
@@ -71,6 +74,8 @@ export const SPEAKERS: Record<string, string | null> = {
   Narrator: null, Echo: 'echo', Wren: 'wren', 'Elder Hollis': 'hollis', Hollis: 'hollis', Tamsin: 'tamsin',
   Fennick: 'fennick', 'Shrine Warden': 'warden', Warden: 'warden', Gloomshard: 'gloom', You: 'hero',
 };
+/** Chapters add the people in their lessons: defineSpeakers({ 'Harbormaster Marisol': 'ch2-harbor' }). */
+export function defineSpeakers(names: Record<string, string | null>): void { Object.assign(SPEAKERS, names); parsed = null; }
 
 const frac = (s: string): Frac | null => {
   const m = s.trim().match(/^(\d+)\/(\d+)$/);
@@ -197,12 +202,24 @@ export function parseLesson(md: string, file = ''): Lesson {
 
 const RAW = import.meta.glob('../../curriculum/*/ch*/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-/** Every lesson in curriculum/, by id, in chapter and order. */
-export const LESSONS: Record<string, Lesson> = Object.fromEntries(
+/**
+ * Lessons are parsed on first use, not when this module loads, so the riddle
+ * formats, practice generators and speakers that chapters register at load
+ * time (defineRiddleSpec, definePractice, SPEAKERS) are known by then.
+ */
+const all = (): Record<string, Lesson> => (parsed ??= Object.fromEntries(
   Object.entries(RAW)
     .filter(([path]) => !/README\.md$/i.test(path))
     .map(([path, md]) => parseLesson(md, path.replace(/^(\.\.\/)+/, '')))
     .sort((a, b) => a.chapter - b.chapter || a.order - b.order)
     .map(l => [l.id, l]),
-);
-export const lessonList = (): Lesson[] => Object.values(LESSONS);
+));
+
+/** Every lesson in curriculum/, by id, in chapter and order. */
+export const LESSONS: Record<string, Lesson> = new Proxy({} as Record<string, Lesson>, {
+  get: (_t, k) => (typeof k === 'string' ? all()[k] : undefined),
+  has: (_t, k) => typeof k === 'string' && k in all(),
+  ownKeys: () => Reflect.ownKeys(all()),
+  getOwnPropertyDescriptor: (_t, k) => (typeof k === 'string' && k in all() ? { value: all()[k], enumerable: true, configurable: true } : undefined),
+});
+export const lessonList = (): Lesson[] => Object.values(all());

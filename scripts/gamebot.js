@@ -18,6 +18,8 @@
   };
   let R = null, W = null;
   const tried = new Set();
+  // Chapter bots can handle their own battle UI: custom.hand() for a card picker, custom.menu(items) returning the command button to press.
+  const custom = {};
   const stats = { riddles: 0, battles: 0, checks: [], shops: 0 };
 
   // ---------- solving whatever UI is up ----------
@@ -30,9 +32,11 @@
     }
     const q = window.__rwRiddle;
     await halt(`riddle:${q.kind}`);
+    if (q.choices?.length) { $(`#quiz [data-c="${q.answer.n}"]`).click(); stats.riddles++; await sleep(1700); return; }
     const ins = $$('#quiz input');
     let vals;
-    if (q.blanks.length === 3) {
+    if (q.solution) vals = q.solution.map(v => [v.n, v.d]);
+    else if (q.blanks.length === 3) {
       const [a, b] = q.parts, D = q.answer.d;
       vals = [[a.n * D / a.d, D], [b.n * D / b.d, D], [q.answer.n, D]];
     } else vals = [[q.answer.n, q.answer.d]];
@@ -72,7 +76,8 @@
       (take || by('Done')).click(); await sleep(300); return;
     }
     await halt('battlemenu');
-    const pick = by('Face the seal') || by('True Sight') || by('Twin Strike') || by('Rune Combo');
+    const pick = custom.menu?.(items) || by('Face the seal') || by('True Sight') || by('Twin Strike') || by('Rune Combo')
+      || items.find(b => !b.disabled && !/^(Items|Check|Run)/.test(b.querySelector('.ml')?.textContent || ''));
     pick.click(); await sleep(300);
   }
   async function dialog() {
@@ -106,11 +111,12 @@
     for (let i = 0; i < maxSteps; i++) {
       await sleep(60);
       if (vis('#loading')) continue;
+      if (bot.handle && await bot.handle()) continue; // a chapter scenario's own UI (scripts/bots/<name>.js sets bot.handle)
       if (vis('#quiz')) { await solveRiddle(); continue; }
       if (vis('#defeat')) { await halt('defeat'); log('DEFEAT screen:', $('#defeat p').textContent.slice(0, 120)); $('#defeatGo').click(); await sleep(600); continue; }
       if (vis('#end')) { await halt('report'); log('REPORT', $('#end h1').textContent, '|', [...$$('#end .card')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' | ').slice(0, 600)); $('#keepGoing').click(); await sleep(300); continue; }
       if (vis('#panel')) { await panel(); continue; }
-      if (vis('#hand')) { await pickRunes(); continue; }
+      if (vis('#hand')) { await (custom.hand ? custom.hand() : pickRunes()); continue; }
       if (vis('#dialog')) { await dialog(); continue; }
       if (vis('#cmd') && $$('#cmd .mbtn').length) { await battleMenu(); continue; }
       if (R.G.mode === 'explore') { await sleep(150); if (R.G.mode === 'explore' && !vis('#dialog') && !vis('#panel') && !vis('#quiz')) return; }
@@ -136,7 +142,7 @@
 
   // Chapter scenarios live in scripts/bots/<name>.js and register themselves in
   // window.__botScenarios[name] = async bot => { ... }. They start from the #<name> demo link.
-  const bot = { sleep, $, $$, vis, log, key, tap, halt, settle, at, use, walk, fight, stats, get R() { return R; }, get W() { return R.world(); } };
+  const bot = { sleep, $, $$, vis, log, key, tap, halt, settle, at, use, walk, fight, stats, custom, handle: null, get R() { return R; }, get W() { return R.world(); } };
   const plug = window.__botScenarios?.[window.__BOT_SCENARIO];
   if (plug) {
     try {

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { F, numeratorOver } from '../learning/fraction';
 import { LESSONS, buildRiddle, lessonList, parseLesson, parseSpec } from './lessons';
 
+// Chapters register their riddle formats, practice generators and lesson speakers in skills.ts.
+import.meta.glob('../chapters/*/skills.ts', { eager: true });
+
 describe('curriculum lessons', () => {
   it('finds the Chapter 1 lessons in order', () => {
     expect(lessonList().filter(l => l.chapter === 1).map(l => l.id)).toEqual(['true-names', 'rune-combo', 'twin-strike', 'one-whole']);
@@ -22,7 +25,7 @@ describe('curriculum lessons', () => {
           if (s.type !== 'riddle') continue;
           const q = buildRiddle(s.spec, lesson.title, s.prompt);
           const D = q.answer.d;
-          const vals = q.blanks.length === 3 ? [F(numeratorOver(q.parts[0]!, D), D), F(numeratorOver(q.parts[1]!, D), D), q.answer] : [q.answer];
+          const vals = q.solution ?? (q.blanks.length === 3 ? [F(numeratorOver(q.parts[0]!, D), D), F(numeratorOver(q.parts[1]!, D), D), q.answer] : [q.answer]);
           expect(q.check(vals).ok).toBe(true);
           expect(q.prompt).toBe(s.prompt);
         }
