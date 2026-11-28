@@ -23,6 +23,27 @@ export interface WorldState {
   defeated: string[];
   /** Current quest line shown in the HUD. */
   quest: string;
+  /** Tallies for bounties and reports: wins, perfects, firstTry, checksPassed... */
+  counters: Record<string, number>;
+  /** Quest progress by quest id. */
+  quests: Record<string, QuestState>;
+  /** Dice checks by id: passed, or failed and waiting for a retry. */
+  checks: Record<string, CheckState>;
+}
+
+export interface QuestState {
+  status: 'active' | 'done';
+  /** Index of the current step (main quests) or 0. */
+  step: number;
+  /** Counter value when a bounty was accepted, so progress counts from then. */
+  base?: number;
+}
+
+export interface CheckState {
+  done: boolean;
+  /** Retry allowed once counters.wins reaches this. */
+  retryAtWins?: number;
+  crit?: boolean;
 }
 
 export interface SaveFile {

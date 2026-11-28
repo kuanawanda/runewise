@@ -1,95 +1,12 @@
 /**
- * Cel-shaded 2D art in SVG: flat base color, one hard-edged shadow tone, a thick
- * ink outline and small hard highlights. Light comes from the upper left.
- * These are style sketches for the prototype, drawn in code; final art would be
- * drawn by an artist to the same rules (see docs/style.md).
+ * Cel-shaded 2D art for the level prototypes. Shared helpers and the hero/owl
+ * live in src/art so the game and the prototypes draw the same characters.
  */
-export const INK = '#1b1530';
-let uid = 0;
+import { cel, flat, glint, INK } from '../../art/cel';
+import { heroBattle as hero, owlBattle as owl } from '../../art/battlers';
 
-const withAttr = (shape: string, a: string): string => shape.replace(/\s*\/>\s*$/, ` ${a}/>`);
-
-/**
- * One cel-shaded part. `shape` is a single SVG element (path, ellipse, rect...)
- * written without fill or stroke. The shadow is the part of the shape that the
- * light-side copy (shifted by dx, dy) doesn't cover: a crisp crescent on the far side.
- */
-export function cel(shape: string, base: string, shade: string, o: { dx?: number; dy?: number; w?: number; line?: boolean } = {}): string {
-  const id = `cel${++uid}`;
-  const dx = o.dx ?? -5, dy = o.dy ?? -4, w = o.w ?? 3;
-  return `<g><clipPath id="${id}">${shape}</clipPath>` +
-    withAttr(shape, `fill="${shade}"`) +
-    `<g clip-path="url(#${id})"><g transform="translate(${dx} ${dy})">${withAttr(shape, `fill="${base}"`)}</g></g>` +
-    (o.line === false ? '' : withAttr(shape, `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`)) +
-    `</g>`;
-}
-
-/** Flat shape with outline, no shadow (small details). */
-export const flat = (shape: string, fill: string, w = 2.5): string =>
-  withAttr(shape, `fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`);
-/** Hard highlight, no outline. */
-export const glint = (shape: string, fill = '#ffffff', op = 0.9): string => withAttr(shape, `fill="${fill}" opacity="${op}"`);
+export { INK };
 const shadowBlob = (cx: number, cy: number, rx: number): string => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx * 0.22}" fill="#07061a" opacity=".45"/>`;
-
-/* ---------------- characters ---------------- */
-
-/** The hero: a young rune-mage, 2.5 heads tall, facing right. Box ~200×260, feet at y≈248. */
-export function hero(): string {
-  const skin = ['#f8cfa6', '#d99a78'], hair = ['#e8643c', '#a93d25'], tunic = ['#2fa595', '#1b6b63'], cape = ['#d94a4a', '#922a35'];
-  const pants = ['#3a3f7a', '#232552'], boot = ['#7a4a2a', '#4a2a18'], gold = ['#f5c451', '#b8862a'], wood = ['#9a6a3c', '#62401f'];
-  return `<g>` +
-    shadowBlob(102, 248, 58) +
-    cel(`<path d="M76 122 Q38 168 40 236 Q70 244 98 228 Q90 176 104 126 Z"/>`, cape[0]!, cape[1]!, { dx: 6, dy: -3 }) +
-    cel(`<rect x="80" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!) +
-    cel(`<rect x="103" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!) +
-    cel(`<path d="M74 230 H101 V244 Q101 249 96 249 H72 Q68 249 68 244 Q68 236 74 230 Z"/>`, boot[0]!, boot[1]!) +
-    cel(`<path d="M102 230 H128 Q134 236 134 244 Q134 249 129 249 H106 Q102 249 102 244 Z"/>`, boot[0]!, boot[1]!) +
-    cel(`<path d="M60 136 Q54 160 60 182 L74 180 Q70 160 76 140 Z"/>`, tunic[0]!, tunic[1]!) +
-    cel(`<circle cx="66" cy="186" r="8"/>`, skin[0]!, skin[1]!) +
-    cel(`<path d="M72 128 Q101 116 130 128 L138 204 Q101 216 64 204 Z"/>`, tunic[0]!, tunic[1]!, { dx: -8 }) +
-    `<path d="M101 128 L101 204" stroke="#16514b" stroke-width="2.5"/>` +
-    cel(`<rect x="66" y="180" width="70" height="11" rx="4"/>`, gold[0]!, gold[1]!, { dy: -2 }) +
-    flat(`<rect x="94" y="178" width="14" height="15" rx="3"/>`, '#fff1c4', 2) +
-    cel(`<path d="M80 122 Q101 134 124 122 L124 136 Q101 148 80 136 Z"/>`, cape[0]!, cape[1]!) +
-    // staff
-    cel(`<path d="M150 80 L158 82 L142 246 L134 245 Z"/>`, wood[0]!, wood[1]!, { dx: -2, dy: 0 }) +
-    cel(`<path d="M154 46 L168 70 L154 94 L140 70 Z"/>`, '#7ff0e6', '#2a9d9a', { dx: -4, dy: -3 }) +
-    glint(`<path d="M148 66 L154 54 L156 60 Z"/>`) +
-    `<circle cx="154" cy="70" r="22" fill="#7ff0e6" opacity=".18"/>` +
-    // front arm holding staff
-    cel(`<path d="M122 134 Q144 140 150 160 L138 168 Q132 154 118 150 Z"/>`, tunic[0]!, tunic[1]!) +
-    cel(`<circle cx="146" cy="160" r="9"/>`, skin[0]!, skin[1]!) +
-    // head
-    cel(`<path d="M146 66 Q150 92 140 112 Q124 130 100 128 Q72 126 62 104 Q54 84 60 66 Z"/>`, skin[0]!, skin[1]!, { dx: -7, dy: -3 }) +
-    // hair: back mass + bangs
-    cel(`<path d="M56 98 Q44 62 64 38 L60 18 L82 30 L90 8 L106 26 L126 10 L128 34 L150 28 L144 50 Q158 70 150 100 Q144 80 132 70 L128 86 L118 68 L106 86 L100 66 L86 84 L84 68 Q70 76 64 104 Z"/>`, hair[0]!, hair[1]!, { dx: -6, dy: -5 }) +
-    glint(`<path d="M76 40 Q90 30 104 32 Q92 36 82 46 Z"/>`, '#ffb08a', 0.95) +
-    // eyes (looking right)
-    flat(`<ellipse cx="104" cy="96" rx="7" ry="10"/>`, '#2a1f45', 0) +
-    flat(`<ellipse cx="130" cy="96" rx="6.5" ry="10"/>`, '#2a1f45', 0) +
-    `<ellipse cx="105" cy="99" rx="4.5" ry="6" fill="#36b7a8"/><ellipse cx="131" cy="99" rx="4.2" ry="6" fill="#36b7a8"/>` +
-    glint(`<circle cx="102" cy="92" r="2.6"/>`) + glint(`<circle cx="128" cy="92" r="2.4"/>`) +
-    `<path d="M96 82 Q104 78 112 82" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-    `<path d="M124 82 Q131 78 137 82" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-    `<path d="M116 114 Q120 117 125 114" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>` +
-    `<ellipse cx="96" cy="110" rx="6" ry="3" fill="#ff8f8f" opacity=".45"/><ellipse cx="138" cy="110" rx="4" ry="2.5" fill="#ff8f8f" opacity=".45"/>` +
-    `</g>`;
-}
-
-/** Echo, the owl companion. Box ~80×80. */
-export function owl(): string {
-  const f = ['#c99a62', '#8e6236'];
-  return `<g>` +
-    cel(`<path d="M10 30 L16 6 L28 22 L52 22 L64 6 L70 30 Q76 60 54 74 Q40 80 26 74 Q4 60 10 30 Z"/>`, f[0]!, f[1]!, { dx: -4, dy: -3 }) +
-    cel(`<ellipse cx="40" cy="56" rx="17" ry="15"/>`, '#f1dcb4', '#cfb184', { w: 0, line: false }) +
-    `<path d="M32 52 l4 4 l4 -4 M40 60 l4 4 l4 -4 M30 62 l4 4 l4 -4" stroke="#b08a5a" stroke-width="2" fill="none"/>` +
-    flat(`<circle cx="28" cy="36" r="11"/>`, '#fff6dd', 2.5) + flat(`<circle cx="52" cy="36" r="11"/>`, '#fff6dd', 2.5) +
-    `<circle cx="29" cy="37" r="6" fill="#f5c451"/><circle cx="53" cy="37" r="6" fill="#f5c451"/>` +
-    `<circle cx="29.5" cy="37.5" r="3.6" fill="${INK}"/><circle cx="53.5" cy="37.5" r="3.6" fill="${INK}"/>` +
-    glint(`<circle cx="27" cy="34" r="1.8"/>`) + glint(`<circle cx="51" cy="34" r="1.8"/>`) +
-    flat(`<path d="M36 44 L44 44 L40 52 Z"/>`, '#f29a3c', 2) +
-    `</g>`;
-}
 
 /** The Mimic: a spellbook with jaws, facing left. Box ~240×240, base at y≈232. */
 export function mimic(): string {

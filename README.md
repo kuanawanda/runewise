@@ -2,32 +2,36 @@
 
 A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are spells, stats grow from real mastery, and an adaptive "game master" tunes difficulty to each player.
 
-Status: foundation. The learning engine and save system are ported from the browser demo and tested. Visual style: 2D cel-shaded (see `docs/style.md`); renderer: Phaser. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`; see `docs/adding-a-subject.md`.
+**Status:** Grade 4, Chapter 1 (*The First Shard*) is playable: a walking map, turn-based battles, dice checks, Glimmer and shops, gear and talents, quests and bounties, saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
+
+Design docs: `docs/game-design.md` (progression, dice, currency, campaign), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
 
 ## Layout
 
 ```
-src/learning/  fractions, problem generators, answer checks with misconception tags,
-               learner model (mastery + tiers), learning-log types. No engine code.
-src/learning/subjects/  algebra, reading, lore (social studies) item formats + checkers.
-src/hero/      level, XP, stats, items, powers. Pure rules.
-src/save/      save format, version migrations, IndexedDB/localStorage/memory stores,
-               3 slots with backups, learning log, export/import.
-src/ui/        HTML panels drawn over the game: dialog, riddle panel, text markup.
-src/content/   maps and (soon) quests and dialogue as data.
-src/game/      renderer-specific code (placeholder art for now).
-src/proto/levels/  the three subject prototypes (HTML/SVG, cel-shaded art sketches).
+index.html + src/game/   the game (Phaser): scenes, battles, dice checks, quests, story, UI panels
+src/art/                 cel-shaded SVG art: walkers, scenery, battle sprites (rasterized at boot)
+src/content/             maps, the grade 4 campaign outline, subject content (reading passage, history facts)
+src/learning/            fractions, generators, answer checks with misconception tags, learner model,
+                         learning-log types; subjects/ adds algebra, reading, lore. No engine code.
+src/hero/                level, XP, stats, gear, talents, Glimmer, dice-check math. Pure rules.
+src/save/                save format + migrations, IndexedDB/localStorage stores, 3 slots, backups, export/import
+src/ui/                  HTML dialog and riddle panels shared by the game and prototypes
+src/proto/               subject-level prototypes and the art contact sheet (dev tool)
 ```
 
-`learning/`, `hero/`, `save/` and `content/` must never import the game engine, so they can run in tests, in any renderer, and later on a server.
+`learning/`, `hero/`, `save/` and `content/` never import the game engine, so they run in tests, in any renderer, and later on a server.
 
 ## Commands
 
 ```
 npm install
-npm test          # unit tests (Vitest)
+npm test                 # unit tests (Vitest)
 npm run typecheck
-npm run dev       # dev server; open /prototypes/levels/
-npx vite build && node scripts/inline.mjs   # one-file build: dist/runewise-levels.html
-CHROME=/path/to/headless-chrome ./scripts/playtest.sh   # automated playthrough of all three levels
+npm run dev              # dev server: / is the game, /prototypes/levels/ the subject prototypes
+npx vite build --mode game && node scripts/inline.mjs game       # one-file build: dist/game.html
+npx vite build --mode levels && node scripts/inline.mjs levels   # dist/levels.html
+node scripts/playtest.mjs   # bot plays Chapter 1 in headless Chromium; screenshots in dist/shots/
 ```
+
+Demo shortcuts (nothing is saved): add `#forest`, `#cave` or `#report` to the game's URL.

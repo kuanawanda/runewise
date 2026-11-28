@@ -21,6 +21,8 @@ export interface RiddleOptions {
   owl?: HTMLCanvasElement;
   /** Shown on the main button. */
   goLabel?: string;
+  /** Hints Echo gives before a Lens is needed (2 by default; 3 makes the worked example free). */
+  freeHints?: number;
 }
 
 export interface RiddleResult {
@@ -56,9 +58,13 @@ function blankHtml(i: number, den?: number): string {
 }
 
 export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult> {
+  const T_ = window as unknown as Record<string, unknown>;
+  if (T_.__RW_TEST__) T_.__rwRiddle = q; // read by the automated playthrough
   const el = $('#quiz');
   el.hidden = false;
-  let expr = markup(q.expr).replace(/\+/g, '<span class="op">+</span>').replace(/=/g, '<span class="op">=</span>');
+  // Style the operators before markup, via placeholders, so HTML attributes (class="...") are never touched.
+  let expr = markup(q.expr.replace(/ \+ /g, ' \u0001 ').replace(/ = /g, ' \u0002 '))
+    .replace(/\u0001/g, '<span class="op">+</span>').replace(/\u0002/g, '<span class="op">=</span>');
   q.blanks.forEach((b, i) => (expr = expr.replace(`%${i}`, blankHtml(i, b.den))));
   el.innerHTML = `<h3>${q.title}</h3><div class="qprompt">${markup(q.prompt)}</div><div class="qvis">${visuals(q)}</div>
     <div class="qexpr">${expr}</div>
@@ -82,9 +88,9 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
   const owlNote = (html: string): void => {
     const d = document.createElement('div');
     d.className = 'qhint';
-    d.innerHTML = `<canvas width="16" height="16"></canvas><div>${html}</div>`;
+    d.innerHTML = `<canvas width="48" height="48"></canvas><div>${html}</div>`;
     const g = d.querySelector('canvas')!.getContext('2d')!;
-    if (opts.owl) g.drawImage(opts.owl, 2, 2);
+    if (opts.owl) g.drawImage(opts.owl, 0, 0, 48, 48);
     $('#qh').replaceChildren(d);
   };
   const nextBox = (): void => { focus = (focus + 1) % inputs.length; inputs[focus]!.focus(); inputs[focus]!.select(); };
@@ -94,13 +100,14 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       closed = true;
       window.removeEventListener('keydown', onKey);
       const outcome: Outcome = wrong > 0 ? 'bad' : helped ? 'hint' : 'ok';
-      const result: RiddleResult = { solved, outcome, tidy, wrong, hintsUsed: Math.min(hintLevel, 2), usedLens, entries, mistakes, ms: Math.round(performance.now() - start) };
+      const result: RiddleResult = { solved, outcome, tidy, wrong, hintsUsed: Math.min(hintLevel, 3), usedLens, entries, mistakes, ms: Math.round(performance.now() - start) };
       setTimeout(() => { el.hidden = true; resolve(result); }, REDUCED ? 300 : solved ? 1300 : 1500);
     };
 
     function hint(free = false): void {
       if (closed) return;
-      if (hintLevel < 2) {
+      const free_ = Math.min(3, opts.freeHints ?? 2);
+      if (hintLevel < free_) {
         hintLevel++;
         helped = true;
         owlNote(`${free ? '<b>Let’s try one together.</b> ' : ''}${markup(q.hints[hintLevel - 1]!)}`);

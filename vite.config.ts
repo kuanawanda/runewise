@@ -1,13 +1,30 @@
 import { defineConfig } from 'vitest/config';
 
-// `base` is relative so the same build works at /, at a GitHub Pages subpath, or opened from a folder.
-export default defineConfig({
-  base: './',
-  build: {
-    target: 'es2022',
-    chunkSizeWarningLimit: 2000,
-    // Entry pages. The level prototypes are built as one self-contained page (see scripts/inline.mjs).
-    rollupOptions: { input: { levels: 'prototypes/levels/index.html' } },
-  },
-  test: { include: ['src/**/*.test.ts'] },
+/**
+ * One build per page, so each page is a single self-contained chunk that
+ * scripts/inline.mjs can fold into one HTML file:
+ *   npx vite build --mode game       (the game, index.html)
+ *   npx vite build --mode levels     (subject prototypes)
+ *   npx vite build --mode artsheet   (art contact sheet, dev tool)
+ * `base` is relative so builds work at /, at a subpath, or opened from a folder.
+ */
+export const ENTRIES: Record<string, string> = {
+  game: 'index.html',
+  levels: 'prototypes/levels/index.html',
+  artsheet: 'prototypes/artsheet/index.html',
+};
+
+export default defineConfig(({ mode }) => {
+  const entry = ENTRIES[mode] ?? ENTRIES.game!;
+  const name = ENTRIES[mode] ? mode : 'game';
+  return {
+    base: './',
+    build: {
+      target: 'es2022',
+      chunkSizeWarningLimit: 3000,
+      outDir: `dist/${name}`,
+      rollupOptions: { input: { [name]: entry } },
+    },
+    test: { include: ['src/**/*.test.ts'] },
+  };
 });

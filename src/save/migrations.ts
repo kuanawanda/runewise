@@ -8,7 +8,7 @@
 import { newHero, type Hero, type ItemId } from '../hero/hero';
 import { newLearnerState, newSkillState, type LearnerState } from '../learning/learner';
 import { SKILL_IDS, STATS, type StatId } from '../learning/skills';
-import { GAME_ID, SAVE_VERSION, type SaveFile } from './schema';
+import { GAME_ID, SAVE_VERSION, type SaveFile, type WorldState } from './schema';
 
 type Json = Record<string, unknown>;
 export type Migration = (old: Json) => Json;
@@ -53,8 +53,11 @@ export function normalize(data: Json): SaveFile {
   const h = { ...base, ...hero } as Hero;
   h.stats = { ...base.stats, ...(isObj(hero.stats) ? hero.stats : {}) } as Record<StatId, number>;
   h.items = { ...base.items, ...(isObj(hero.items) ? hero.items : {}) } as Record<ItemId, number>;
+  h.gear = { ...base.gear, ...(isObj(hero.gear) ? hero.gear : {}) } as Hero['gear'];
   for (const s of Object.keys(STATS) as StatId[]) if (typeof h.stats[s] !== 'number') h.stats[s] = 1;
   if (!Array.isArray(h.powers)) h.powers = base.powers;
+  if (!Array.isArray(h.owned)) h.owned = base.owned;
+  if (!Array.isArray(h.talents)) h.talents = base.talents;
 
   const l = (isObj(learner) ? { ...newLearnerState(), ...learner } : newLearnerState()) as LearnerState;
   l.skills = { ...(isObj(learner) && isObj(learner.skills) ? learner.skills : {}) } as LearnerState['skills'];
@@ -78,6 +81,9 @@ export function normalize(data: Json): SaveFile {
       flags: isObj(world.flags) ? (world.flags as Record<string, boolean>) : {},
       defeated: Array.isArray(world.defeated) ? (world.defeated as string[]) : [],
       quest: typeof world.quest === 'string' ? world.quest : '',
+      counters: isObj(world.counters) ? (world.counters as Record<string, number>) : {},
+      quests: isObj(world.quests) ? (world.quests as WorldState['quests']) : {},
+      checks: isObj(world.checks) ? (world.checks as WorldState['checks']) : {},
     },
     learner: l,
   };

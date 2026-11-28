@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Runewise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@500;600;700;800;900&display=swap">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="game"></div>
+    <div id="hud" class="ui" hidden></div>
+    <div id="ehp" class="ui win" hidden></div>
+    <div id="blog" class="ui" hidden aria-live="polite"></div>
+    <div id="hand" class="ui" hidden></div>
+    <div id="cmd" class="ui win" hidden></div>
+    <div id="pstat" class="ui win" hidden></div>
+    <div id="dialog" class="ui win" hidden>
+      <canvas id="portrait" width="96" height="96"></canvas>
+      <div id="dtext"><div id="dname"></div><div id="dline" aria-live="polite"></div><div id="choices"></div></div>
+      <div id="dmore" hidden>▼</div>
+    </div>
+    <div id="quiz" class="ui win" hidden></div>
+    <div id="panel" class="ui win" hidden></div>
+    <aside id="brain" class="ui win" hidden aria-label="Game master's brain"></aside>
+    <div id="toasts" class="ui" aria-live="polite"></div>
+    <div id="title" class="ui screen" hidden></div>
+    <div id="end" class="ui screen" hidden></div>
+    <div id="loading" class="ui screen"><h1>Runewise</h1><p class="tag" id="loadMsg">Painting the world…</p></div>
+  </div>
+  <div id="touch" hidden>
+    <div class="dpad"><button type="button" class="tb up" data-dir="up" aria-label="Up">▲</button><button type="button" class="tb left" data-dir="left" aria-label="Left">◀</button><button type="button" class="tb right" data-dir="right" aria-label="Right">▶</button><button type="button" class="tb down" data-dir="down" aria-label="Down">▼</button></div>
+    <div class="abtns"><button type="button" class="tb small" data-act="sheet">Hero</button><button type="button" class="tb small" data-act="journal">Journal</button><button type="button" class="tb" data-act="back" aria-label="Back">B</button><button type="button" class="tb" data-act="ok" aria-label="Action">A</button></div>
+  </div>
+  <p id="help">Move: arrows or WASD · Talk / act: Space · Hero sheet: C · Journal: J · Brain: B · Hint: H</p>
+</div>
+<script type="module" src="/src/game/main.ts"></script>
+</body>
+</html>

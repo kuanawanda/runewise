@@ -14,7 +14,7 @@ function newSave(name = 'Juniper'): SaveFile {
   return {
     game: GAME_ID, version: SAVE_VERSION, slot: 0, createdAt: now, savedAt: now, playTimeMs: 0,
     hero: newHero(name),
-    world: { map: 'village', x: 15, y: 11, dir: 'up', flags: {}, defeated: [], quest: 'Talk to Elder Hollis' },
+    world: { map: 'village', x: 15, y: 11, dir: 'up', flags: {}, defeated: [], quest: 'Talk to Elder Hollis', counters: {}, quests: {}, checks: {} },
     learner: newLearnerState(),
   };
 }
