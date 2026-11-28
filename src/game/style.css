@@ -291,3 +291,27 @@ ol.steps li.todo { color: var(--dim); }
 @keyframes halo { 50% { opacity: .05; } }
 .realminfo { flex: none; }
 .realminfo .tag { font-size: .72em; color: var(--ink); background: var(--faint); border-radius: 999px; padding: 0 .5em; }
+
+/* ---------- gear, look, character sheet ---------- */
+.gearwrap { display: flex; gap: calc(var(--u) * 6); align-items: flex-start; flex-wrap: wrap; }
+.gearlist { flex: 1 1 calc(var(--u) * 200); min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.preview { display: flex; gap: calc(var(--u) * 2); background: radial-gradient(ellipse at 50% 80%, #3a4aa8 0%, #141a4e 70%); border: 1px solid #ffffff33; border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 3); flex: none; }
+.preview canvas { width: calc(var(--u) * 40); height: auto; image-rendering: auto; }
+.preview.small canvas { width: calc(var(--u) * 34); }
+.gslot { align-items: center; flex-wrap: wrap; gap: .3em .6em; }
+.gbtns { display: flex; flex-wrap: wrap; gap: .3em; justify-content: flex-end; }
+.gbtns .qbtn { font-size: .78em; padding: .05em .55em; }
+.chips { display: flex; flex-wrap: wrap; gap: .3em; }
+.qbtn.on { background: var(--teal); color: var(--ink); border-color: var(--teal); }
+.swatches { display: flex; flex-wrap: wrap; gap: .35em; }
+.swatch { width: 1.6em; height: 1.6em; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 2px #ffffff44; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 3px var(--gold); }
+.csheet { padding: calc(var(--u) * 5); display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); }
+.cshead { display: flex; gap: calc(var(--u) * 5); align-items: center; }
+.csname { font-family: var(--display); color: var(--gold); font-size: 1.4em; }
+.csgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 2); }
+.csgrid > div { display: flex; flex-direction: column; align-items: center; background: #0b0d2a88; border: 1px solid #ffffff22; border-radius: calc(var(--u) * 2.5); padding: calc(var(--u) * 2); }
+.csgrid b { font-size: .8em; color: var(--dim); }
+#csCode, #imText { width: 100%; font: 600 .75em/1.3 ui-monospace, Menlo, monospace; color: var(--teal); background: #090a1c; border: 1px solid #ffffff44; border-radius: calc(var(--u) * 2); padding: .5em; resize: vertical; word-break: break-all; }
+.lookpick { display: flex; gap: calc(var(--u) * 5); align-items: center; flex-wrap: wrap; justify-content: center; }
+.lookpick .preview canvas { width: calc(var(--u) * 46); }

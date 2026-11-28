@@ -80,6 +80,9 @@ function normalizeHero(hero: Json & { name: string }): Hero {
   if (!Array.isArray(h.powers)) h.powers = base.powers;
   if (!Array.isArray(h.owned)) h.owned = base.owned;
   if (!Array.isArray(h.talents)) h.talents = base.talents;
+  // Saves from before outfits and held items: wear the starting outfit and staff, and own whatever is worn.
+  for (const id of Object.values(h.gear)) if (id && !h.owned.includes(id)) h.owned.push(id);
+  h.look = { ...base.look, ...(isObj(hero.look) ? (hero.look as Partial<Hero['look']>) : {}) };
   return h;
 }
 

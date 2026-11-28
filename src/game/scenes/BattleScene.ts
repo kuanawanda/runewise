@@ -4,7 +4,7 @@
  * battle/battle.ts and drives this scene; menus and riddles are HTML on top.
  */
 import * as Phaser from 'phaser';
-import { capeOf } from '../portraits';
+import { heroBattleKey } from '../heroArt';
 
 export interface BattleData { bg: string; foeTex: string; foeScale?: number }
 
@@ -24,7 +24,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(0, 0, d.bg).setOrigin(0);
     this.add.ellipse(HERO_AT.x, HERO_AT.y - 6, 220, 40, 0x07061a, 0.3);
     this.add.ellipse(FOE_AT.x, FOE_AT.y - 6, 240, 44, 0x07061a, 0.3);
-    this.heroImg = this.add.image(HERO_AT.x, HERO_AT.y, `heroB:${capeOf()}`).setOrigin(0.5, 1);
+    this.heroImg = this.add.image(HERO_AT.x, HERO_AT.y, heroBattleKey()).setOrigin(0.5, 1);
     this.owlImg = this.add.image(OWL_AT.x, OWL_AT.y, 'owlB').setOrigin(0.5, 0.5);
     this.foeImg = this.add.image(FOE_AT.x, FOE_AT.y, d.foeTex).setOrigin(0.5, 1).setScale(d.foeScale ?? 1);
     this.tweens.add({ targets: this.owlImg, y: OWL_AT.y - 10, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });

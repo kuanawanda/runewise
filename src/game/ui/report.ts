@@ -1,6 +1,6 @@
 /** The Chronicler's report at the end of a chapter: what a parent or teacher would see. */
 import { GRADE4 } from '../../content/campaign';
-import { GEAR, TALENTS } from '../../hero/hero';
+import { GEAR, gearDef, TALENTS } from '../../hero/hero';
 import { SKILLS, type SkillId } from '../../learning/skills';
 import { $, esc } from '../../ui/markup';
 import { G, counter, hero, learner, playMinutes } from '../state';
@@ -25,7 +25,7 @@ export function showReport(chapter: ChapterModule | undefined = currentChapter()
     <div class="report">
       <div class="card"><h4>Learning</h4><div class="num">${counter('riddles')} riddle${counter('riddles') === 1 ? '' : 's'} · ${counter('firstTry')} right first try</div><div class="num">${counter('hints')} hints used</div><div class="num">${counter('perfects')} Perfect Strike${counter('perfects') === 1 ? '' : 's'}</div><div class="num">${counter('lessons')} lesson${counter('lessons') === 1 ? '' : 's'}${counter('defeats') ? ` · ${counter('defeats')} retaken after a defeat` : ''}</div></div>
       <div class="card"><h4>Growth</h4><div class="num">Level ${h.level} · Logic ${h.stats.Logic} · Grit ${h.stats.Grit}</div><div>Talents: ${h.talents.map(t => TALENTS[t].name).join(', ') || 'none yet'}</div></div>
-      <div class="card"><h4>Adventure</h4><div class="num">${counter('wins')} battle${counter('wins') === 1 ? '' : 's'} won</div><div class="num">Dice: ${counter('checksPassed')} passed, ${counter('checksFailed')} failed${counter('crits') ? `, ${counter('crits')} natural 20s` : ''}</div><div class="num">Glimmer: ${counter('glimmerEarned')} earned, ${counter('glimmerSpent')} spent</div><div>Gear: ${h.owned.filter(g => !g.startsWith('cape')).map(g => GEAR[g].name).join(', ') || 'none'}</div></div>
+      <div class="card"><h4>Adventure</h4><div class="num">${counter('wins')} battle${counter('wins') === 1 ? '' : 's'} won</div><div class="num">Dice: ${counter('checksPassed')} passed, ${counter('checksFailed')} failed${counter('crits') ? `, ${counter('crits')} natural 20s` : ''}</div><div class="num">Glimmer: ${counter('glimmerEarned')} earned, ${counter('glimmerSpent')} spent</div><div>Gear: ${h.owned.filter(g => !g.startsWith('cape')).map(g => gearDef(g).name).join(', ') || 'none'}</div></div>
       <div class="card wide"><h4>Skills</h4>${skills}</div>
       <div class="card wide"><h4>Next on this road</h4><div><b>${esc(nextMod?.region ?? next.region)}</b>: ${esc(next.focus)} <span class="dim">(${esc(next.standards)})</span>${nextMod ? ' · <span class="hl">Open now: travel there from the map (M)</span>' : ''}</div></div>
     </div>

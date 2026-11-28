@@ -6,7 +6,14 @@ A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are 
 
 Design docs: `docs/game-design.md` (progression, dice, currency, realms and roads, checkpoints), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
 
-**Lessons are Markdown** in `curriculum/` so teachers can review and edit them; see `curriculum/README.md`. The curriculum review page shows every lesson and variant with playable riddles, plus the rules tables.
+**Lessons are Markdown** in `curriculum/` so teachers can review and edit them; see `curriculum/README.md`.
+
+**More docs:**
+- `curriculum/grade4/SCOPE.md`: the grade 4 scope from primary sources (CCSS, NGSS, C3, state standards, England, Singapore, Australia, IB, Ontario).
+- `docs/adding-a-chapter.md`: how chapters plug in.
+- `docs/character-sheet.md`: the portable hero format (hero codes) for playtesting across versions.
+- `docs/mods.md`: mod packs for clothing and items. `mods/sky-pirates.json` is an example.
+- `concept/index.html`: five art-direction explorations for review. The curriculum review page shows every lesson and variant with playable riddles, plus the rules tables.
 
 ## Layout
 

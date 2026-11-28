@@ -14,8 +14,9 @@ import type { PropKind } from '../../art/world';
 import { FOES, foeTextures } from '../battle/foes';
 import { clearHeld, currentDir, onAction, type Action } from '../input';
 import { G, flag, toast, world } from '../state';
-import { getArt, capeOf } from '../portraits';
-import { SHADOW_LENGTH, SHADOW_SHEAR, T, heroKey, walkerKey } from '../textures';
+import { getArt } from '../portraits';
+import { heroWalkKey } from '../heroArt';
+import { SHADOW_LENGTH, SHADOW_SHEAR, T, walkerKey } from '../textures';
 
 const MOVE_MS = 170;
 const DV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -131,7 +132,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /* ---------- building ---------- */
-  heroTex(dir: Dir, f: 0 | 1 | 2): string { return heroKey(capeOf(), dir === 'left' ? 'right' : dir, f); }
+  heroTex(dir: Dir, f: 0 | 1 | 2): string { return heroWalkKey(dir === 'left' ? 'right' : dir, f); }
 
   addProp(p: PropDef): void {
     const [w, h] = FOOTPRINT[p.kind] ?? [1, 1];

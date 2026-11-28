@@ -19,6 +19,8 @@ import { bindWorld, opening } from './story/chapter1';
 import './chapterList';
 import { CHAPTERS, installChapters, travelTo, type ChapterModule } from './chapters';
 import { buildArt } from './textures';
+import { loadMods, modGearIds } from '../content/mods';
+import { ensureHeroArt, watchHeroArt } from './heroArt';
 import { initHud, renderHud, toastUI } from './ui/hud';
 import { heroSheet, journal, toggleBrain } from './ui/panels';
 import { openMap } from './ui/realmMap';
@@ -52,8 +54,12 @@ async function boot(): Promise<void> {
   G.persistent = persistent;
   try { G.muted = (await G.saves.loadSettings()).muted; } catch { /* defaults */ }
 
+  const modProblems = loadMods();
+  if (modProblems.length) console.warn('Mod packs skipped:', modProblems);
   const art = await buildArt((d, t) => { const m = document.getElementById('loadMsg'); if (m) m.textContent = `Painting the world… ${Math.round((100 * d) / t)}%`; });
   setArt(art);
+  await ensureHeroArt();
+  watchHeroArt();
   setPortraits(portraitsFor());
   if ((window as unknown as Record<string, unknown>).__RW_TEST__) setTextSpeed('fast');
 
@@ -99,6 +105,7 @@ async function boot(): Promise<void> {
   const r = await titleScreen();
   G.save = r.save;
   G.slot = r.slot;
+  for (const id of modGearIds()) if (!G.save.hero.owned.includes(id)) G.save.hero.owned.push(id); // mod items are yours to wear
   G.sessionStart = Date.now();
   $('#hud').hidden = false;
   changed();

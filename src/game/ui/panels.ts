@@ -1,7 +1,7 @@
 /** Full-window panels: hero sheet, journal, shops, talent picks, and the brain view. */
 import { GRADE4 } from '../../content/campaign';
 import {
-  FIELD_VERBS, GEAR, ITEMS, itemDef, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
+  FIELD_VERBS, GEAR, GEAR_SLOTS, gearDef, ITEMS, itemDef, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
   type GearId, type GearSlot, type ItemId, type TalentId,
 } from '../../hero/hero';
 import { SKILLS, STATS, type SkillId, type StatId } from '../../learning/skills';
@@ -9,9 +9,28 @@ import { $, esc } from '../../ui/markup';
 import { sfx } from '../audio';
 import { BOUNTIES, QUESTS, bountyProgress, questState } from '../quests';
 import { G, autosave, changed, giveItem, hero, learner, spendGlimmer, toast } from '../state';
+import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, type HairStyle } from '../../hero/appearance';
+import { ensureHeroArt, heroWalkKey } from '../heroArt';
+import { getArt } from '../portraits';
+import { chapterById, doneChapterIds } from '../chapters';
+import { heroCode } from '../heroSheetIO';
 
 const rank = (v: number): string => (v <= 1 ? 'Novice' : v <= 3 ? 'Apprentice' : v <= 5 ? 'Adept' : v <= 8 ? 'Expert' : v <= 12 ? 'Master' : 'Sage');
 const sign = (n: number): string => (n >= 0 ? `+${n}` : String(n));
+const SLOT_NAME: Record<GearSlot, string> = { head: 'Head', body: 'Outfit', hand: 'In hand', cape: 'Cape', charm: 'Charm', boots: 'Boots' };
+
+/** Draws the hero (front, side, back) into a preview box from the current textures. */
+function drawPreview(box: HTMLElement, one = false): void {
+  const art = getArt();
+  box.innerHTML = '';
+  for (const d of one ? ['down'] as const : ['down', 'right', 'up'] as const) {
+    const src = art.canvases[heroWalkKey(d, 0)];
+    if (!src) continue;
+    const c = document.createElement('canvas'); c.width = 64 * 2; c.height = 96 * 2;
+    const g = c.getContext('2d')!; g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, 128, 192);
+    box.appendChild(c);
+  }
+}
 
 /** Opens #panel with content; resolves when the player closes it. */
 export function openPanel(render: (el: HTMLElement, close: () => void) => void, opts: { closable?: boolean } = {}): Promise<void> {
@@ -51,7 +70,7 @@ export function tabs(el: HTMLElement, names: [string, string][], active: string,
 /* ---------------- hero sheet ---------------- */
 export function heroSheet(start = 'stats'): Promise<void> {
   let choices: TalentId[] = [];
-  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`]], hero().talentPicks ? 'talents' : start, tab => {
+  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], hero().talentPicks ? 'talents' : start, tab => {
     const h = hero();
     if (tab === 'stats') {
       return `<p class="dim">Stats grow only by learning: pass a chapter trial, or keep going after misses (Grit). Each stat also powers a dice check out in the world.</p>
@@ -71,10 +90,40 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <h4>Inspiration ✦</h4><p class="small">Spend one for <b>advantage</b> on a dice check: roll two d20s and keep the higher. Earned from Perfect Strikes, bounties and secrets. You can hold three.</p>`;
     }
     if (tab === 'gear') {
-      const slots: [GearSlot, string][] = [['charm', 'Charm'], ['boots', 'Boots'], ['cape', 'Cape']];
-      return `<p class="dim">Gear helps with dice checks and comfort in battle. It never makes riddles easier, so friends at different levels can play together fairly.</p>
-        ${slots.map(([s, n]) => { const g = h.gear[s]; return `<div class="srow"><span><b>${n}</b> ${g ? `${GEAR[g].name} <span class="dim">${GEAR[g].desc}</span>` : '<span class="dim">empty</span>'}</span>${g && s !== 'cape' ? `<button type="button" class="qbtn" data-unequip="${s}">Remove</button>` : ''}</div>`; }).join('')}
-        <h4>Owned</h4>${h.owned.map(id => `<div class="srow"><span><b>${GEAR[id].name}</b> <span class="dim">${GEAR[id].desc}</span></span>${h.gear[GEAR[id].slot] === id ? '<span class="dim">Equipped</span>' : `<button type="button" class="qbtn" data-equip="${id}">Equip</button>`}</div>`).join('')}`;
+      const owned = (slot: GearSlot): string[] => [...new Set(h.owned)].filter(id => GEAR[id]?.slot === slot && h.gear[slot] !== id);
+      return `<div class="gearwrap"><div class="preview" data-preview></div><div class="gearlist">
+        <p class="dim small">Hats, outfits, capes and held items change how you look. Gear can add to dice checks and HP; it never makes riddles easier, so friends at different levels play fairly.</p>
+        ${GEAR_SLOTS.map(slot => {
+          const g = h.gear[slot], others = owned(slot);
+          return `<div class="srow gslot"><span><b>${SLOT_NAME[slot]}</b> ${g ? `${esc(gearDef(g).name)} <span class="dim">${esc(gearDef(g).desc)}</span>` : '<span class="dim">nothing</span>'}</span>
+            <span class="gbtns">${others.map(id => `<button type="button" class="qbtn" data-equip="${id}" title="${esc(gearDef(id).desc)}">${esc(gearDef(id).name)}</button>`).join('')}${g && slot !== 'body' && slot !== 'hand' ? `<button type="button" class="qbtn" data-unequip="${slot}">Take off</button>` : ''}</span></div>`;
+        }).join('')}
+        <p class="dim small">Find more in chests and shops, or add your own with a mod pack.</p></div></div>`;
+    }
+    if (tab === 'look') {
+      const L = h.look;
+      const sw = (kind: string, list: readonly (readonly string[] | string)[], cur: string): string => list.map((c, i) => { const col = typeof c === 'string' ? c : c[0]!; return `<button type="button" class="swatch ${col === cur ? 'on' : ''}" data-look="${kind}:${i}" style="background:${col}" aria-label="${kind} ${i + 1}"></button>`; }).join('');
+      return `<div class="gearwrap"><div class="preview" data-preview></div><div class="gearlist">
+        <p class="dim small">Change your look any time. It’s just for fun.</p>
+        <h4>Hair</h4><div class="chips">${HAIR_STYLES.map(st => `<button type="button" class="qbtn ${L.hairStyle === st ? 'on' : ''}" data-look="style:${st}">${st}</button>`).join('')}</div>
+        <div class="swatches">${sw('hair', HAIR_COLORS, L.hair[0])}</div>
+        <h4>Skin</h4><div class="swatches">${sw('skin', SKIN_TONES, L.skin[0])}</div>
+        <h4>Eyes</h4><div class="swatches">${sw('eye', EYE_COLORS, L.eye)}</div></div></div>`;
+    }
+    if (tab === 'sheet') {
+      const done = doneChapterIds();
+      const skills = Object.entries(learner().skills).filter(([, v]) => v.attempts > 0);
+      return `<div class="csheet win"><div class="cshead"><div class="preview small" data-preview="1"></div><div><div class="csname">${esc(h.name)}</div><div class="dim">Level ${h.level} · ${h.xp} XP · ◆ ${h.glimmer}</div>
+          <div class="small">${done.length ? `Finished: ${done.map(id => esc(chapterById(id)?.region ?? id)).join(', ')}` : 'No chapters finished yet'}</div></div></div>
+        <div class="csgrid">${(Object.keys(STATS) as StatId[]).map(st => `<div><b>${st}</b><span class="big num">${h.stats[st]}</span><span class="dim small">${rank(h.stats[st])}</span></div>`).join('')}</div>
+        <div class="small"><b>Abilities</b> ${h.powers.map(esc).join(', ')}</div>
+        <div class="small"><b>Talents</b> ${h.talents.map(t => TALENTS[t]?.name ?? t).join(', ') || 'none yet'}</div>
+        <div class="small"><b>Wearing</b> ${GEAR_SLOTS.map(sl => h.gear[sl]).filter((g): g is string => !!g).map(g => esc(gearDef(g).name)).join(', ')}</div>
+        <div class="small"><b>Skills</b> ${skills.map(([k, v]) => `${esc(SKILLS[k as SkillId]?.label ?? k)} (tier ${v.tier})`).join(' · ') || 'none practiced yet'}</div></div>
+        <h4>Your hero code</h4>
+        <p class="dim small">This code is your character sheet. Paste it into “Bring a hero” on the title screen, on any device or in a newer version of Runewise, to keep playing with this hero: stats, level, gear, look and what you’ve learned. (Map position and chests stay in your save.)</p>
+        <textarea id="csCode" rows="4" readonly>${esc(heroCode())}</textarea>
+        <div class="qrow"><button type="button" class="qbtn go" id="csCopy">Copy code</button><span class="dim small" id="csNote"></span></div>`;
     }
     if (tab === 'items') {
       return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
@@ -85,8 +134,21 @@ export function heroSheet(start = 'stats'): Promise<void> {
       ${h.talentPicks ? `<h4>Choose a talent <span class="hl">(${h.talentPicks} to pick)</span></h4><div class="cards3">${choices.map(t => `<button type="button" class="tcard" data-talent="${t}"><b>${TALENTS[t].name}</b><span>${TALENTS[t].desc}</span></button>`).join('')}</div>` : ''}
       <h4>Your talents</h4>${h.talents.length ? h.talents.map(t => `<div class="srow"><span><b>${TALENTS[t].name}</b> <span class="dim">${TALENTS[t].desc}</span></span></div>`).join('') : '<p class="dim">None yet. Level up to choose one.</p>'}`;
   }, (tab, rerender) => {
-    el.querySelectorAll<HTMLButtonElement>('[data-equip]').forEach(b => (b.onclick = () => { equip(hero(), b.dataset.equip as GearId); sfx('open'); changed(); G.hooks.refreshWorld?.(); autosave('equip'); rerender(); }));
-    el.querySelectorAll<HTMLButtonElement>('[data-unequip]').forEach(b => (b.onclick = () => { unequip(hero(), b.dataset.unequip as GearSlot); changed(); autosave('equip'); rerender(); }));
+    const redraw = (): void => { changed(); void ensureHeroArt().then(() => { G.hooks.refreshWorld?.(); rerender(); }); };
+    el.querySelectorAll<HTMLButtonElement>('[data-equip]').forEach(b => (b.onclick = () => { equip(hero(), b.dataset.equip as GearId); sfx('open'); autosave('equip'); redraw(); }));
+    el.querySelectorAll<HTMLButtonElement>('[data-unequip]').forEach(b => (b.onclick = () => { unequip(hero(), b.dataset.unequip as GearSlot); autosave('equip'); redraw(); }));
+    el.querySelectorAll<HTMLButtonElement>('[data-look]').forEach(b => (b.onclick = () => {
+      const [k, v] = b.dataset.look!.split(':') as [string, string];
+      const L = hero().look, i = Number(v);
+      if (k === 'style') L.hairStyle = v as HairStyle;
+      else if (k === 'hair') L.hair = HAIR_COLORS[i]!;
+      else if (k === 'skin') L.skin = SKIN_TONES[i]!;
+      else if (k === 'eye') L.eye = EYE_COLORS[i]!;
+      sfx('blip'); autosave('look'); redraw();
+    }));
+    el.querySelectorAll<HTMLElement>('[data-preview]').forEach(p => drawPreview(p, p.dataset.preview === '1'));
+    const copy = el.querySelector('#csCopy') as HTMLButtonElement | null;
+    if (copy) copy.onclick = () => { const t = $('#csCode') as HTMLTextAreaElement; t.select(); const note = $('#csNote'); navigator.clipboard?.writeText(t.value).then(() => { note.textContent = 'Copied! Keep it somewhere safe.'; }, () => { note.textContent = 'Select the code and copy it.'; }); };
     el.querySelectorAll<HTMLButtonElement>('[data-talent]').forEach(b => (b.onclick = () => { learnTalent(hero(), b.dataset.talent as TalentId); choices = []; sfx('lvl'); toast(`Talent: ${TALENTS[b.dataset.talent as TalentId].name}`, 'teal'); changed(); autosave('talent'); rerender(); }));
     const eat = el.querySelector('#eatBun') as HTMLButtonElement | null;
     if (eat) eat.onclick = () => { const h = hero(); h.items.bun--; h.hp = Math.min(h.maxHp, h.hp + 15); sfx('heal'); changed(); rerender(); };
@@ -126,8 +188,8 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
       el.innerHTML = `<div class="phead"><h2>${esc(title)}</h2><span class="purse"><span class="gl">◆</span> ${h.glimmer} Glimmer</span><button type="button" class="pclose">Leave <kbd>Esc</kbd></button></div>
         <div class="pbody"><p class="dim">${esc(greeting)}${haggled ? ' <span class="tl">(25% off: you talked a good deal)</span>' : ''}</p>
         ${stock.map((s, i) => {
-          const def = s.kind === 'item' ? itemDef(s.id) : GEAR[s.id];
-          const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : GEAR[s.id].price;
+          const def = s.kind === 'item' ? itemDef(s.id) : gearDef(s.id);
+          const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : gearDef(s.id).price;
           const price = priceFor(h, base, haggled);
           const owned = s.kind === 'gear' && h.owned.includes(s.id);
           const have = s.kind === 'item' ? ` <span class="dim">(have ${h.items[s.id] ?? 0})</span>` : '';
@@ -137,12 +199,12 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
       (el.querySelector('.pclose') as HTMLButtonElement).onclick = close;
       el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => (b.onclick = () => {
         const s = stock[Number(b.dataset.i)]!;
-        const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : GEAR[s.id].price;
+        const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : gearDef(s.id).price;
         if (!spendGlimmer(priceFor(hero(), base, haggled))) return;
         sfx('coin');
         if (s.kind === 'item') giveItem(s.id, 1, true);
-        else { hero().owned.push(s.id); if (!hero().gear[GEAR[s.id].slot] || GEAR[s.id].slot === 'cape') equip(hero(), s.id); G.hooks.refreshWorld?.(); }
-        toast(`Bought ${s.kind === 'item' ? itemDef(s.id).name : GEAR[s.id].name}`, 'leaf');
+        else { hero().owned.push(s.id); const slot = gearDef(s.id).slot; if (!hero().gear[slot] || ['head', 'body', 'hand', 'cape'].includes(slot)) equip(hero(), s.id); G.hooks.refreshWorld?.(); }
+        toast(`Bought ${s.kind === 'item' ? itemDef(s.id).name : gearDef(s.id).name}`, 'leaf');
         changed(); autosave('shop'); render();
       }));
     };

@@ -1,6 +1,7 @@
 /** Access to the rasterized art outside Phaser (dialog portraits, Echo's hint icon). */
 import type { Art } from './textures';
 import { hero } from './state';
+import { heroPortraitKey } from './heroArt';
 
 let art: Art | null = null;
 export const setArt = (a: Art): void => { art = a; };
@@ -11,5 +12,5 @@ export const capeOf = (): string => (hero().gear.cape ?? 'cape-ember').replace('
 /** Portraits keyed by speaker id; the hero's follows their cape color. */
 export function portraitsFor(): Record<string, HTMLCanvasElement> {
   if (!art) return {};
-  return { ...art.portraits, hero: art.portraits[`hero:${capeOf()}`]! };
+  return { ...art.portraits, hero: art.portraits[heroPortraitKey()] ?? art.portraits[`hero:${capeOf()}`]! };
 }

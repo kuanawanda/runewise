@@ -10,6 +10,7 @@
  * without replacing learning.
  */
 import { STATS, type StatId } from '../learning/skills';
+import { DEFAULT_LOOK, type Appearance, type BaseLook, type WearLook } from './appearance';
 import type { Outcome } from '../learning/learner';
 
 export type BaseItemId = 'bun' | 'lens' | 'feather' | 'dust' | 'glowcap';
@@ -17,8 +18,11 @@ export type BaseItemId = 'bun' | 'lens' | 'feather' | 'dust' | 'glowcap';
 export type ItemId = BaseItemId | (string & {});
 /** Battle abilities. Chapters add theirs with definePower. */
 export type PowerId = 'Rune Combo' | 'True Sight' | 'Twin Strike' | (string & {});
-export type GearSlot = 'charm' | 'boots' | 'cape';
-export type GearId = 'abacus' | 'quill' | 'pebble' | 'boots' | 'cape-ember' | 'cape-tide' | 'cape-royal' | 'cape-sun';
+/** Equipment slots. head, body, cape and hand change how the hero looks; charm and boots are trinkets. */
+export type GearSlot = 'head' | 'body' | 'hand' | 'cape' | 'charm' | 'boots';
+export const GEAR_SLOTS: GearSlot[] = ['head', 'body', 'hand', 'cape', 'charm', 'boots'];
+/** Built-in gear ids, plus any a chapter or mod pack adds with defineGear. */
+export type GearId = string;
 export type TalentId = 'lucky' | 'patience' | 'hearty' | 'glimmerSense' | 'keenEye' | 'bargain';
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -50,17 +54,52 @@ export const FIELD_VERBS: Record<StatId, { verb: string; desc: string }> = {
   Grit: { verb: 'Endure', desc: 'Push through thorns, cold and long climbs' },
 };
 
-export interface GearDef { name: string; slot: GearSlot; desc: string; price: number; checks?: Partial<Record<StatId, number>>; hp?: number; cape?: string }
-export const GEAR: Record<GearId, GearDef> = {
+export interface GearDef {
+  name: string;
+  slot: GearSlot;
+  desc: string;
+  price: number;
+  /** Bonuses to dice checks (never to riddles: gear is the equalizer, not a shortcut). */
+  checks?: Partial<Record<StatId, number>>;
+  hp?: number;
+  /** How it looks on the hero (head, body, cape and hand slots). */
+  look?: WearLook;
+  /** Where it came from: 'base', a chapter id, or a mod pack id. */
+  source?: string;
+}
+export const defineGear = (id: string, def: GearDef): void => { GEAR[id] = def; };
+/** A gear definition, or a plain stand-in for ids this version doesn't know (from a mod or a newer game). */
+export const gearDef = (id: string): GearDef => GEAR[id] ?? { name: id, slot: 'charm', desc: 'From a mod or a newer version of the game.', price: 0 };
+const cape = (name: string, desc: string, price: number, colors: [string, string]): GearDef => ({ name, slot: 'cape', desc, price, look: { slot: 'cape', colors } });
+export const GEAR: Record<string, GearDef> = {
   abacus: { name: 'Copper Abacus', slot: 'charm', desc: '+1 to Logic checks', price: 60, checks: { Logic: 1 } },
   quill: { name: 'Owl Quill', slot: 'charm', desc: '+1 to Eloquence and Lore checks', price: 60, checks: { Eloquence: 1, Lore: 1 } },
   pebble: { name: 'Lucky Pebble', slot: 'charm', desc: '+1 to every check', price: 0, checks: { Logic: 1, Eloquence: 1, Insight: 1, Lore: 1, Artifice: 1, Grit: 1 } },
   boots: { name: 'Explorer’s Boots', slot: 'boots', desc: '+1 to Grit and Insight checks, +5 max HP', price: 50, checks: { Grit: 1, Insight: 1 }, hp: 5 },
-  'cape-ember': { name: 'Ember Cape', slot: 'cape', desc: 'Looks great. Red as a hearth.', price: 0, cape: 'ember' },
-  'cape-tide': { name: 'Tide Cape', slot: 'cape', desc: 'Looks great. Blue as a river.', price: 20, cape: 'tide' },
-  'cape-royal': { name: 'Royal Cape', slot: 'cape', desc: 'Looks great. Violet as dusk.', price: 20, cape: 'royal' },
-  'cape-sun': { name: 'Sun Cape', slot: 'cape', desc: 'Looks great. Gold as morning.', price: 20, cape: 'sun' },
+  'cape-ember': cape('Ember Cape', 'Looks great. Red as a hearth.', 0, ['#d94a4a', '#922a35']),
+  'cape-tide': cape('Tide Cape', 'Looks great. Blue as a river.', 20, ['#3aa0c8', '#246a8a']),
+  'cape-royal': cape('Royal Cape', 'Looks great. Violet as dusk.', 20, ['#8a52cf', '#56307f']),
+  'cape-sun': cape('Sun Cape', 'Looks great. Gold as morning.', 20, ['#f2b23c', '#b87a1e']),
+  // outfits
+  'outfit-tunic': { name: 'Traveler’s Tunic', slot: 'body', desc: 'Sturdy and comfy. Your first outfit.', price: 0, look: { slot: 'body', style: 'tunic', colors: ['#2fa595', '#1b6b63'], bottom: ['#3a3f7a', '#232552'] } },
+  'outfit-robe': { name: 'Starweave Robe', slot: 'body', desc: 'Stitched with tiny stars. +1 Lore checks.', price: 45, checks: { Lore: 1 }, look: { slot: 'body', style: 'robe', colors: ['#3a4aa8', '#262f78'], pattern: 'stars', trim: '#f5c451' } },
+  'outfit-coat': { name: 'Deckhand’s Coat', slot: 'body', desc: 'Warm and weatherproof. +1 Grit checks.', price: 45, checks: { Grit: 1 }, look: { slot: 'body', style: 'coat', colors: ['#c0603a', '#8a3f22'], bottom: ['#4a3a2a', '#2e2418'], trim: '#f1e2c0' } },
+  'outfit-vest': { name: 'Tinker’s Vest', slot: 'body', desc: 'Pockets for every gadget. +1 Artifice checks.', price: 45, checks: { Artifice: 1 }, look: { slot: 'body', style: 'vest', colors: ['#6a8a3a', '#4a6a2a'], bottom: ['#5a4a3a', '#3a2e24'], trim: '#c9a46a' } },
+  // hats
+  'hat-wizard': { name: 'Wizard Hat', slot: 'head', desc: 'Pointy, starry, very wise-looking. +1 Insight checks.', price: 35, checks: { Insight: 1 }, look: { slot: 'head', style: 'wizard', colors: ['#5a4ab8', '#3a2f86'], trim: '#f5c451' } },
+  'hat-cap': { name: 'Explorer’s Cap', slot: 'head', desc: 'Keeps the sun out of your eyes.', price: 15, look: { slot: 'head', style: 'cap', colors: ['#e0a03a', '#a8702a'] } },
+  'hat-hood': { name: 'Leaf Hood', slot: 'head', desc: 'Woven from forest leaves. +1 Insight checks.', price: 30, checks: { Insight: 1 }, look: { slot: 'head', style: 'hood', colors: ['#4fae4f', '#2f7a3a'] } },
+  'hat-flowers': { name: 'Flower Crown', slot: 'head', desc: 'Fresh from Emberfall’s meadow.', price: 10, look: { slot: 'head', style: 'flowers', colors: ['#ff9fb6', '#c9b8f0'] } },
+  'hat-crown': { name: 'Lumen Circlet', slot: 'head', desc: 'A gift for restoring a Lumen. +1 Eloquence checks.', price: 0, checks: { Eloquence: 1 }, look: { slot: 'head', style: 'crown', colors: ['#f5c451', '#b8862a'], trim: '#7ff0e6' } },
+  // in hand
+  'staff-crystal': { name: 'Crystal Staff', slot: 'hand', desc: 'Your trusty staff. Riddles are your real power.', price: 0, look: { slot: 'hand', style: 'staff', colors: ['#9a6a3c', '#62401f'], gem: '#7ff0e6' } },
+  'wand-star': { name: 'Star Wand', slot: 'hand', desc: 'It sparkles when you get a Perfect Strike. +1 Logic checks.', price: 50, checks: { Logic: 1 }, look: { slot: 'hand', style: 'wand', colors: ['#f5c451', '#b8862a'], gem: '#fff6dd' } },
+  'sword-wood': { name: 'Practice Sword', slot: 'hand', desc: 'Wooden, safe, and surprisingly heroic. +1 Grit checks.', price: 40, checks: { Grit: 1 }, look: { slot: 'hand', style: 'sword', colors: ['#c99a5a', '#8a5a2e'] } },
+  slingshot: { name: 'Slingshot', slot: 'hand', desc: 'For knocking down far-off levers. +1 Artifice checks.', price: 35, checks: { Artifice: 1 }, look: { slot: 'hand', style: 'slingshot', colors: ['#9a6a3c', '#62401f'] } },
+  lantern: { name: 'Glow Lantern', slot: 'hand', desc: 'A Lumen spark in a jar. +1 Insight checks.', price: 40, checks: { Insight: 1 }, look: { slot: 'hand', style: 'lantern', colors: ['#b0a491', '#7a6e5e'], gem: '#ffe08a' } },
+  book: { name: 'Riddle Book', slot: 'hand', desc: 'Full of notes in your own handwriting. +1 Lore checks.', price: 40, checks: { Lore: 1 }, look: { slot: 'hand', style: 'book', colors: ['#c0504d', '#8a2f2d'] } },
 };
+for (const g of Object.values(GEAR)) g.source ??= 'base';
 
 export const TALENTS: Record<TalentId, { name: string; desc: string }> = {
   lucky: { name: 'Lucky Star', desc: '+1 to every dice check' },
@@ -101,6 +140,8 @@ export interface Hero {
   talents: TalentId[];
   /** Talent picks earned by leveling up but not yet chosen. */
   talentPicks: number;
+  /** Skin, hair and eyes, chosen when the hero is made (clothes come from gear). */
+  look: BaseLook;
 }
 
 export type HeroEvent =
@@ -117,7 +158,9 @@ export function newHero(name: string): Hero {
     powers: ['Rune Combo'],
     items: { bun: 0, lens: 0, feather: 0, dust: 0, glowcap: 0 },
     glimmer: 0, inspiration: 0, perfectsTowardInspiration: 0,
-    gear: { charm: null, boots: null, cape: 'cape-ember' }, owned: ['cape-ember'],
+    gear: { head: null, body: 'outfit-tunic', hand: 'staff-crystal', cape: 'cape-ember', charm: null, boots: null },
+    owned: ['outfit-tunic', 'staff-crystal', 'cape-ember'],
+    look: { ...DEFAULT_LOOK },
     talents: [], talentPicks: 0,
   };
 }
@@ -125,7 +168,7 @@ export function newHero(name: string): Hero {
 /** Max HP from level, gear and talents. */
 export function computeMaxHp(h: Hero): number {
   let hp = BASE_HP + HP_PER_LEVEL * (h.level - 1);
-  for (const g of Object.values(h.gear)) if (g) hp += GEAR[g].hp ?? 0;
+  for (const g of Object.values(h.gear)) if (g) hp += gearDef(g).hp ?? 0;
   if (h.talents.includes('hearty')) hp += 8;
   return hp;
 }
@@ -179,8 +222,8 @@ export interface CheckBonus { label: string; value: number }
 export function checkBonuses(h: Hero, stat: StatId): CheckBonus[] {
   const out: CheckBonus[] = [{ label: `${stat} ${h.stats[stat]}`, value: statMod(h.stats[stat]) }];
   for (const g of Object.values(h.gear)) {
-    const b = g ? GEAR[g].checks?.[stat] : 0;
-    if (g && b) out.push({ label: GEAR[g].name, value: b });
+    const b = g ? gearDef(g).checks?.[stat] : 0;
+    if (g && b) out.push({ label: gearDef(g).name, value: b });
   }
   if (h.talents.includes('lucky')) out.push({ label: TALENTS.lucky.name, value: 1 });
   return out;
@@ -207,12 +250,13 @@ export const priceFor = (h: Hero, base: number, haggled = false): number =>
   Math.max(1, Math.round(base * (h.talents.includes('bargain') ? 0.8 : 1) * (haggled ? 0.75 : 1)));
 
 export function equip(h: Hero, id: GearId): void {
-  if (!h.owned.includes(id)) return;
-  h.gear[GEAR[id].slot] = id;
+  if (!h.owned.includes(id) || !GEAR[id]) return;
+  h.gear[GEAR[id]!.slot] = id;
   refreshMaxHp(h);
 }
+/** Body and hand always have something (you can't take off your clothes); a cape, hat or trinket can come off. */
 export function unequip(h: Hero, slot: GearSlot): void {
-  if (slot === 'cape') return;
+  if (slot === 'body' || slot === 'hand') return;
   h.gear[slot] = null;
   refreshMaxHp(h);
 }
@@ -228,4 +272,16 @@ export function learnTalent(h: Hero, t: TalentId): void {
   h.talents.push(t);
   h.talentPicks--;
   refreshMaxHp(h);
+}
+
+/** What the hero looks like right now: their base look plus everything worn. */
+export function appearanceOf(h: Hero): Appearance {
+  const lookOf = (slot: GearSlot): WearLook | undefined => { const id = h.gear[slot]; const l = id ? GEAR[id]?.look : undefined; return l && l.slot === slot ? l : undefined; };
+  return {
+    base: h.look ?? DEFAULT_LOOK,
+    head: lookOf('head') as Appearance['head'],
+    body: (lookOf('body') as Appearance['body']) ?? (GEAR['outfit-tunic']!.look as Appearance['body']),
+    cape: lookOf('cape') as Appearance['cape'],
+    hand: lookOf('hand') as Appearance['hand'],
+  };
 }

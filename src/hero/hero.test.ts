@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../learning/rng';
 import { rollCheck, successChance, DC } from './checks';
-import {
-  LEVEL_XP, addInspiration, checkBonuses, computeMaxHp, equip, gainXP, learnTalent, newHero, notePerfect, priceFor, statMod, talentChoices, unequip,
-} from './hero';
+import { BASE_HP, GEAR, LEVEL_XP, addInspiration, appearanceOf, checkBonuses, computeMaxHp, equip, gainXP, gearDef, learnTalent, newHero, notePerfect, priceFor, statMod, talentChoices, unequip } from './hero';
 
 describe('levels', () => {
   it('XP thresholds keep rising across grades', () => {
@@ -76,12 +74,31 @@ describe('gear, talents, currency', () => {
     expect(h.maxHp).toBe(38);
     expect(h.hp).toBeLessThanOrEqual(h.maxHp);
   });
-  it('can’t equip gear you don’t own; capes can’t be removed', () => {
+  it('can’t equip gear you don’t own; outfits and held items can’t be removed, capes and hats can', () => {
     const h = newHero('A');
     equip(h, 'quill');
     expect(h.gear.charm).toBeNull();
+    unequip(h, 'body'); unequip(h, 'hand');
+    expect(h.gear.body).toBe('outfit-tunic');
+    expect(h.gear.hand).toBe('staff-crystal');
     unequip(h, 'cape');
-    expect(h.gear.cape).toBe('cape-ember');
+    expect(h.gear.cape).toBeNull();
+  });
+  it('what you wear changes how you look, and gear never touches riddles', () => {
+    const h = newHero('A');
+    expect(appearanceOf(h)).toMatchObject({ body: { style: 'tunic' }, hand: { style: 'staff' }, cape: { slot: 'cape' } });
+    h.owned.push('hat-wizard', 'outfit-robe', 'lantern');
+    equip(h, 'hat-wizard'); equip(h, 'outfit-robe'); equip(h, 'lantern');
+    expect(appearanceOf(h)).toMatchObject({ head: { style: 'wizard' }, body: { style: 'robe', pattern: 'stars' }, hand: { style: 'lantern' } });
+    expect(checkBonuses(h, 'Insight').map(b => b.label)).toEqual(expect.arrayContaining(['Wizard Hat', 'Glow Lantern']));
+    for (const g of Object.values(GEAR)) expect(Object.keys(g)).not.toContain('hints');
+  });
+  it('unknown gear from a mod or newer game is harmless', () => {
+    const h = newHero('A');
+    h.owned.push('mod-pirate-hat'); h.gear.head = 'mod-pirate-hat';
+    expect(gearDef('mod-pirate-hat').name).toBe('mod-pirate-hat');
+    expect(computeMaxHp(h)).toBe(BASE_HP);
+    expect(appearanceOf(h).head).toBeUndefined();
   });
   it('talent choices never repeat owned talents', () => {
     const h = newHero('A');

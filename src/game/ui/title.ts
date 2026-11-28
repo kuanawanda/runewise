@@ -4,6 +4,12 @@ import { SLOT_COUNT } from '../../save/saves';
 import { $, esc } from '../../ui/markup';
 import { sfx } from '../audio';
 import { G, freshSave } from '../state';
+import { DEFAULT_LOOK, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, type BaseLook, type HairStyle } from '../../hero/appearance';
+import { appearanceOf, newHero } from '../../hero/hero';
+import { heroLook, walkerSvg } from '../../art/walkers';
+import { rasterize } from '../textures';
+import { saveFromCode } from '../heroSheetIO';
+import { addMod, loaded, removeMod } from '../../content/mods';
 
 export interface TitleResult { slot: number; save: SaveFile; isNew: boolean }
 
@@ -19,7 +25,8 @@ export function titleScreen(): Promise<TitleResult> {
   G.mode = 'title';
   return new Promise(resolve => {
     let slots: (SlotSummary | null)[] = [];
-    let view: { kind: 'slots' } | { kind: 'new'; slot: number } | { kind: 'delete'; slot: number } | { kind: 'backup' } | { kind: 'restore' } = { kind: 'slots' };
+    let view: { kind: 'slots' } | { kind: 'new'; slot: number } | { kind: 'delete'; slot: number } | { kind: 'backup' } | { kind: 'restore' } | { kind: 'import' } | { kind: 'mods' } = { kind: 'slots' };
+    let look: BaseLook = { ...DEFAULT_LOOK }, heroName = 'Juniper';
     let note = '';
     const done = (r: TitleResult): void => { el.hidden = true; el.innerHTML = ''; sfx('open'); resolve(r); };
 
@@ -31,11 +38,17 @@ export function titleScreen(): Promise<TitleResult> {
           ? `<div class="slot win"><div class="sname">${esc(s.name)} <span class="dim">Lv ${s.level}</span></div><div class="dim small">${MAPNAME[s.map] ?? s.map} · ${Math.max(1, Math.round(s.playTimeMs / 60000))} min played · saved ${ago(s.savedAt)}</div>
               <div class="qrow"><button type="button" class="qbtn go" data-cont="${i}">Continue</button><button type="button" class="qbtn" data-del="${i}">Delete</button></div></div>`
           : `<div class="slot win empty"><div class="sname dim">Empty slot ${i + 1}</div><div class="qrow"><button type="button" class="qbtn go" data-new="${i}">New game</button></div></div>`).join('')}</div>
-          <div class="qrow center small"><button type="button" class="linkbtn" id="tBackup">Back up a save</button><button type="button" class="linkbtn" id="tRestore">Restore a save</button></div>
+          <div class="qrow center small"><button type="button" class="linkbtn" id="tImport">Bring a hero (character sheet)</button><button type="button" class="linkbtn" id="tMods">Mods</button><button type="button" class="linkbtn" id="tBackup">Back up a save</button><button type="button" class="linkbtn" id="tRestore">Restore a save</button></div>
           ${G.persistent ? '' : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}`;
       } else if (view.kind === 'new') {
-        body = `<form class="newgame win" id="newForm"><label for="nameIn">What’s your hero’s name?</label>
-          <input id="nameIn" maxlength="12" autocomplete="off" value="Juniper" spellcheck="false">
+        const sw = (kind: string, list: readonly (readonly string[])[], cur: string): string => list.map((c, i) => `<button type="button" class="swatch ${c[0] === cur ? 'on' : ''}" data-tl="${kind}:${i}" style="background:${c[0]}" aria-label="${kind} ${i + 1}"></button>`).join('');
+        body = `<form class="newgame win wide" id="newForm"><label for="nameIn">What’s your hero’s name?</label>
+          <input id="nameIn" maxlength="12" autocomplete="off" value="${esc(heroName)}" spellcheck="false">
+          <div class="lookpick"><div class="preview" id="tPrev"></div><div class="gearlist">
+            <div class="chips">${HAIR_STYLES.map(st => `<button type="button" class="qbtn ${look.hairStyle === st ? 'on' : ''}" data-tl="style:${st}">${st}</button>`).join('')}</div>
+            <div class="small dim">Hair</div><div class="swatches">${sw('hair', HAIR_COLORS, look.hair[0])}</div>
+            <div class="small dim">Skin</div><div class="swatches">${sw('skin', SKIN_TONES, look.skin[0])}</div>
+            <div class="small dim">You can change your look and clothes any time in the Hero sheet.</div></div></div>
           <div class="qrow center"><button type="submit" class="bigbtn" id="startBtn">Begin the quest</button><button type="button" class="qbtn" id="tBack">Back</button></div></form>`;
       } else if (view.kind === 'delete') {
         const s = slots[view.slot]!;
@@ -45,13 +58,24 @@ export function titleScreen(): Promise<TitleResult> {
         body = `<div class="newgame win wide"><p>Copy this code somewhere safe. Paste it into “Restore a save” on any device to bring your hero along.</p>
           <label for="bkSlot" class="small">Slot</label> <select id="bkSlot">${filled.map(i => `<option value="${i}">${i + 1}: ${esc(slots[i]!.name)}</option>`).join('')}</select>
           <textarea id="bkText" rows="5" readonly></textarea><div class="qrow center"><button type="button" class="qbtn go" id="bkCopy">Copy</button><button type="button" class="qbtn" id="tBack">Back</button></div></div>`;
+      } else if (view.kind === 'mods') {
+        body = `<div class="newgame win wide"><p><b>Mod packs</b> add clothing and items. Mod items show up in your Hero sheet under Gear. How to make one: docs/mods.md in the Runewise repo.</p>
+          ${loaded.length ? loaded.map(l => `<div class="srow"><span><b>${esc(l.pack.name)}</b> <span class="dim small">${l.pack.gear.length} item${l.pack.gear.length === 1 ? '' : 's'}${l.pack.author ? ` · ${esc(l.pack.author)}` : ''}${l.builtIn ? ' · built in' : ''}</span></span>${l.builtIn ? '' : `<button type="button" class="qbtn" data-rmmod="${esc(l.pack.id)}">Remove</button>`}</div>`).join('') : '<p class="dim">No mod packs loaded.</p>'}
+          <textarea id="imText" rows="5" placeholder='Paste a mod pack here: { "format": "runewise-mod", ... }'></textarea>
+          <div class="qrow center"><button type="button" class="qbtn go" id="modAdd">Add pack</button><button type="button" class="qbtn" id="tBack">Back</button></div></div>`;
+      } else if (view.kind === 'import') {
+        body = `<div class="newgame win wide"><p><b>Bring a hero.</b> Paste a hero code from the Character sheet tab (it starts with RWH1-), or choose a character sheet file. Your hero arrives in Emberfall with their stats, level, gear, look, what they’ve learned and the chapters they’ve finished.</p>
+          <textarea id="imText" rows="5" placeholder="RWH1-…"></textarea>
+          <input type="file" id="imFile" accept=".json,.txt,application/json,text/plain">
+          <label for="imSlot" class="small">Into slot</label> <select id="imSlot">${slots.map((s, i) => `<option value="${i}" ${!s ? 'selected' : ''}>${i + 1}: ${s ? `${esc(s.name)} (will be replaced)` : 'empty'}</option>`).join('')}</select>
+          <div class="qrow center"><button type="button" class="qbtn go" id="imGo">Bring them in</button><button type="button" class="qbtn" id="tBack">Back</button></div></div>`;
       } else {
         body = `<div class="newgame win wide"><p>Paste a backup code, or choose a backup file.</p><textarea id="rsText" rows="5" placeholder="Paste the code here"></textarea>
           <input type="file" id="rsFile" accept=".json,.txt,application/json,text/plain">
           <label for="rsSlot" class="small">Into slot</label> <select id="rsSlot">${slots.map((s, i) => `<option value="${i}">${i + 1}: ${s ? `${esc(s.name)} (will be replaced)` : 'empty'}</option>`).join('')}</select>
           <div class="qrow center"><button type="button" class="qbtn go" id="rsGo">Restore</button><button type="button" class="qbtn" id="tBack">Back</button></div></div>`;
       }
-      el.innerHTML = `<div class="eyebrow">Grade 4 · Chapter 1 · The First Shard</div><h1>Runewise</h1><p class="tag">Learn it. Prove it. Level up.</p>${body}${note ? `<p class="note">${note}</p>` : ''}`;
+      el.innerHTML = `<div class="eyebrow">Grade 4 · The Shattered Lumen</div><h1>Runewise</h1><p class="tag">Learn it. Prove it. Level up.</p>${body}${note ? `<p class="note">${note}</p>` : ''}`;
       wire();
     };
 
@@ -63,11 +87,38 @@ export function titleScreen(): Promise<TitleResult> {
       on('#tBack', () => { view = { kind: 'slots' }; void render(); });
       on('#tBackup', () => { view = { kind: 'backup' }; void render().then(fillBackup); });
       on('#tRestore', () => { view = { kind: 'restore' }; void render(); });
+      on('#tImport', () => { view = { kind: 'import' }; note = ''; void render(); });
+      on('#tMods', () => { view = { kind: 'mods' }; note = ''; void render(); });
+      on('[data-rmmod]', b => { removeMod(b.dataset.rmmod!); note = 'Removed. Its items disappear after you reload.'; void render(); });
+      on('#modAdd', () => { const r = addMod((el.querySelector('#imText') as HTMLTextAreaElement).value); note = 'errors' in r ? r.errors.map(esc).join('<br>') : `Added “${esc(r.pack.name)}”. Its items are in your Hero sheet under Gear.`; void render(); });
+      on('[data-tl]', b => {
+        const [k, v] = b.dataset.tl!.split(':') as [string, string];
+        heroName = (el.querySelector('#nameIn') as HTMLInputElement | null)?.value ?? heroName;
+        if (k === 'style') look.hairStyle = v as HairStyle; else if (k === 'hair') look.hair = HAIR_COLORS[Number(v)]!; else look.skin = SKIN_TONES[Number(v)]!;
+        sfx('blip'); void render();
+      });
+      const prev = el.querySelector('#tPrev') as HTMLElement | null;
+      if (prev) {
+        const h = newHero('x'); h.look = look;
+        const L = heroLook(appearanceOf(h));
+        void Promise.all((['down', 'right', 'up'] as const).map(d => rasterize(walkerSvg(L, d, 0), 128, 192))).then(cs => { prev.replaceChildren(...cs); });
+      }
+      const imFile = el.querySelector('#imFile') as HTMLInputElement | null;
+      if (imFile) imFile.onchange = () => { const f = imFile.files?.[0]; if (f) void f.text().then(t => ((el.querySelector('#imText') as HTMLTextAreaElement).value = t)); };
+      on('#imGo', () => void (async () => {
+        const text = (el.querySelector('#imText') as HTMLTextAreaElement).value;
+        const slot = Number((el.querySelector('#imSlot') as HTMLSelectElement).value);
+        try {
+          const r = saveFromCode(text, slot);
+          if (G.saves && G.persistent) await G.saves.save(slot, r.save);
+          done({ slot, save: r.save, isNew: r.isNew });
+        } catch (e) { note = (e as Error).message; await render(); }
+      })());
       on('#tDelYes', () => void (async () => { if (view.kind === 'delete') await G.saves?.remove(view.slot); view = { kind: 'slots' }; await render(); })());
       const form = el.querySelector('#newForm') as HTMLFormElement | null;
       if (form && view.kind === 'new') {
         const slot = view.slot;
-        form.onsubmit = e => { e.preventDefault(); const n = ($('#nameIn') as HTMLInputElement).value.trim().slice(0, 12) || 'Juniper'; done({ slot, save: freshSave(n, slot), isNew: true }); };
+        form.onsubmit = e => { e.preventDefault(); const n = ($('#nameIn') as HTMLInputElement).value.trim().slice(0, 12) || 'Juniper'; const sv = freshSave(n, slot); sv.hero.look = { ...look }; done({ slot, save: sv, isNew: true }); };
       }
       const sel = el.querySelector('#bkSlot') as HTMLSelectElement | null;
       if (sel) sel.onchange = fillBackup;

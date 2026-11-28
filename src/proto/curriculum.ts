@@ -177,19 +177,21 @@ function gradeHtml(): string {
 }
 
 /* ---------- page ---------- */
-const lessons = lessonList().filter(l => l.chapter === 1);
+const lessons = lessonList();
+const chapterNums = [...new Set(lessons.map(l => l.chapter))].sort((a, b) => a - b);
+const regionOf = (n: number): string => GRADE4.chapters.find(c => c.road === 'math' && c.n === n)?.region ?? `Chapter ${n}`;
 app.innerHTML = `<header class="top">
     <div class="eyebrow">Runewise · curriculum review</div>
-    <h1>Grade 4 · Chapter 1: Whisperwood</h1>
-    <p class="lede">The lessons kids see in Chapter 1 (every version), the riddles with Echo’s hints and the feedback for each mistake, and the game rules around them. Every riddle on this page can be tried.</p>
+    <h1>Grade 4 · The Number Road</h1>
+    <p class="lede">The lessons kids see (every version), the riddles with Echo’s hints and the feedback for each mistake, and the game rules around them, for ${chapterNums.map(n => regionOf(n)).join(', ')}. Every riddle on this page can be tried.</p>
   </header>
   <div class="callout"><b>How to suggest changes</b>
     <ol><li>Leave a comment right on this page, on any line or riddle.</li>
       <li>Or edit a lesson’s Markdown file on GitHub (each lesson links to its file). The format is explained in <a href="${REPO}/blob/main/curriculum/README.md" target="_blank" rel="noopener">curriculum/README.md</a>; the automatic tests catch typos.</li>
       <li>Or just describe the change to Claude in chat.</li></ol></div>
   <nav class="tabs" aria-label="Sections"><a href="#flow">Chapter flow</a><a href="#lessons">Lessons (${lessons.length})</a><a href="#rules">Game rules</a><a href="#grade">The whole grade</a></nav>
-  <section id="flow"><h2>Chapter flow</h2><div class="card">${flowHtml()}</div></section>
-  <section id="lessons"><h2>Lessons</h2><p class="muted">Each lesson has at least three variants. A player sees one; if they’re defeated later, they come back and get a different one. “Practice” lines are generated at the player’s level.</p>${lessons.map(lessonCard).join('')}</section>
+  <section id="flow"><h2>Chapter flow: Whisperwood</h2><div class="card">${flowHtml()}</div></section>
+  <section id="lessons"><h2>Lessons</h2><p class="muted">Each lesson has at least three variants. A player sees one; if they’re defeated later, they come back and get a different one. “Practice” lines are generated at the player’s level.</p>${chapterNums.map(n => `<h3 class="chaphead">Chapter ${n} · ${esc(regionOf(n))}</h3>` + lessons.filter(l => l.chapter === n).map(lessonCard).join('')).join('')}</section>
   <section id="rules"><h2>Game rules</h2>${rulesHtml()}</section>
   <section id="grade"><h2>The whole grade</h2><div class="card">${gradeHtml()}</div></section>`;
 

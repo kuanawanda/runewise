@@ -1,39 +1,85 @@
 /** Battle-size art: the hero, Echo, the Shrine Warden and battle backdrops (640×360 design units). */
 import { cel, fill, flat, glint, INK, line, shadowBlob, svg } from './cel';
+import type { Appearance } from '../hero/appearance';
 
-/** The hero in battle stance, facing right. Box 200×260, feet at y≈248. */
-export function heroBattle(cape: [string, string] = ['#d94a4a', '#922a35']): string {
-  const skin = ['#f8cfa6', '#d99a78'], hair = ['#e8643c', '#a93d25'], tunic = ['#2fa595', '#1b6b63'];
-  const pants = ['#3a3f7a', '#232552'], boot = ['#7a4a2a', '#4a2a18'], gold = ['#f5c451', '#b8862a'], wood = ['#9a6a3c', '#62401f'];
-  return `<g>` +
-    shadowBlob(102, 248, 58) +
-    cel(`<path d="M76 122 Q38 168 40 236 Q70 244 98 228 Q90 176 104 126 Z"/>`, cape[0], cape[1], { dx: 6, dy: -3 }) +
-    cel(`<rect x="80" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!) +
-    cel(`<rect x="103" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!) +
-    cel(`<path d="M74 230 H101 V244 Q101 249 96 249 H72 Q68 249 68 244 Q68 236 74 230 Z"/>`, boot[0]!, boot[1]!) +
-    cel(`<path d="M102 230 H128 Q134 236 134 244 Q134 249 129 249 H106 Q102 249 102 244 Z"/>`, boot[0]!, boot[1]!) +
-    cel(`<path d="M60 136 Q54 160 60 182 L74 180 Q70 160 76 140 Z"/>`, tunic[0]!, tunic[1]!) +
-    cel(`<circle cx="66" cy="186" r="8"/>`, skin[0]!, skin[1]!) +
-    cel(`<path d="M72 128 Q101 116 130 128 L138 204 Q101 216 64 204 Z"/>`, tunic[0]!, tunic[1]!, { dx: -8 }) +
-    `<path d="M101 128 L101 204" stroke="#16514b" stroke-width="2.5"/>` +
-    cel(`<rect x="66" y="180" width="70" height="11" rx="4"/>`, gold[0]!, gold[1]!, { dy: -2 }) +
-    flat(`<rect x="94" y="178" width="14" height="15" rx="3"/>`, '#fff1c4', 2) +
-    cel(`<path d="M80 122 Q101 134 124 122 L124 136 Q101 148 80 136 Z"/>`, cape[0], cape[1]) +
-    cel(`<path d="M150 80 L158 82 L142 246 L134 245 Z"/>`, wood[0]!, wood[1]!, { dx: -2, dy: 0 }) +
-    cel(`<path d="M154 46 L168 70 L154 94 L140 70 Z"/>`, '#7ff0e6', '#2a9d9a', { dx: -4, dy: -3 }) +
-    glint(`<path d="M148 66 L154 54 L156 60 Z"/>`) +
-    `<circle cx="154" cy="70" r="22" fill="#7ff0e6" opacity=".18"/>` +
-    cel(`<path d="M122 134 Q144 140 150 160 L138 168 Q132 154 118 150 Z"/>`, tunic[0]!, tunic[1]!) +
-    cel(`<circle cx="146" cy="160" r="9"/>`, skin[0]!, skin[1]!) +
-    cel(`<path d="M146 66 Q150 92 140 112 Q124 130 100 128 Q72 126 62 104 Q54 84 60 66 Z"/>`, skin[0]!, skin[1]!, { dx: -7, dy: -3 }) +
-    cel(`<path d="M56 98 Q44 62 64 38 L60 18 L82 30 L90 8 L106 26 L126 10 L128 34 L150 28 L144 50 Q158 70 150 100 Q144 80 132 70 L128 86 L118 68 L106 86 L100 66 L86 84 L84 68 Q70 76 64 104 Z"/>`, hair[0]!, hair[1]!, { dx: -6, dy: -5 }) +
-    glint(`<path d="M76 40 Q90 30 104 32 Q92 36 82 46 Z"/>`, '#ffb08a', 0.95) +
-    flat(`<ellipse cx="104" cy="96" rx="7" ry="10"/>`, '#2a1f45', 0) + flat(`<ellipse cx="130" cy="96" rx="6.5" ry="10"/>`, '#2a1f45', 0) +
-    `<ellipse cx="105" cy="99" rx="4.5" ry="6" fill="#36b7a8"/><ellipse cx="131" cy="99" rx="4.2" ry="6" fill="#36b7a8"/>` +
-    glint(`<circle cx="102" cy="92" r="2.6"/>`) + glint(`<circle cx="128" cy="92" r="2.4"/>`) +
-    line('M96 82 Q104 78 112 82', 3) + line('M124 82 Q131 78 137 82', 3) + line('M116 114 Q120 117 125 114', 2.5) +
-    `<ellipse cx="96" cy="110" rx="6" ry="3" fill="#ff8f8f" opacity=".45"/><ellipse cx="138" cy="110" rx="4" ry="2.5" fill="#ff8f8f" opacity=".45"/>` +
-    `</g>`;
+/** The hero in battle stance, facing right, dressed as their appearance says. Box 200×260, feet at y≈248. */
+export function heroBattle(a?: Appearance | [string, string]): string {
+  const app: Appearance | undefined = Array.isArray(a) ? undefined : a;
+  const capeC: [string, string] | null = Array.isArray(a) ? a : app ? app.cape?.colors ?? null : ['#d94a4a', '#922a35'];
+  const skin = app?.base.skin ?? ['#f8cfa6', '#d99a78'], hair = app?.base.hair ?? ['#e8643c', '#a93d25'], eye = app?.base.eye ?? '#36b7a8';
+  const body = app?.body, style = body?.style ?? 'tunic';
+  const tunic = body?.colors ?? ['#2fa595', '#1b6b63'];
+  const pants = body?.bottom ?? ['#3a3f7a', '#232552'], boot = ['#7a4a2a', '#4a2a18'], gold = ['#f5c451', '#b8862a'];
+  const long = style === 'robe' || style === 'dress';
+  let g = shadowBlob(102, 248, 58);
+  if (capeC) g += cel(`<path d="M76 122 Q38 168 40 236 Q70 244 98 228 Q90 176 104 126 Z"/>`, capeC[0], capeC[1], { dx: 6, dy: -3 });
+  g += cel(`<rect x="80" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!) + cel(`<rect x="103" y="196" width="19" height="42" rx="8"/>`, pants[0]!, pants[1]!);
+  g += cel(`<path d="M74 230 H101 V244 Q101 249 96 249 H72 Q68 249 68 244 Q68 236 74 230 Z"/>`, boot[0]!, boot[1]!) + cel(`<path d="M102 230 H128 Q134 236 134 244 Q134 249 129 249 H106 Q102 249 102 244 Z"/>`, boot[0]!, boot[1]!);
+  g += cel(`<path d="M60 136 Q54 160 60 182 L74 180 Q70 160 76 140 Z"/>`, tunic[0]!, tunic[1]!) + cel(`<circle cx="66" cy="186" r="8"/>`, skin[0]!, skin[1]!);
+  g += cel(long ? `<path d="M72 128 Q101 116 130 128 L146 234 Q101 246 56 234 Z"/>` : `<path d="M72 128 Q101 116 130 128 L138 204 Q101 216 64 204 Z"/>`, tunic[0]!, tunic[1]!, { dx: -8 });
+  if (style === 'tunic') g += `<path d="M101 128 L101 204" stroke="#16514b" stroke-width="2.5"/>`;
+  if (style === 'vest') g += cel(`<path d="M74 132 L94 128 L96 206 Q80 206 66 202 Z"/>`, tunic[1]!, tunic[1]!, { w: 2.4 }) + cel(`<path d="M128 132 L108 128 L106 206 Q122 206 136 202 Z"/>`, tunic[1]!, tunic[1]!, { w: 2.4 });
+  if (style === 'coat') g += line('M101 128 V210 M88 128 L101 150 L114 128', 3, body?.trim ?? '#f1e2c0');
+  if (body?.pattern === 'stars') for (const [x, y] of [[84, 152], [118, 160], [96, 184], [124, 206], [80, 214], [106, 226]] as const) if (long || y < 200) g += `<path d="M${x} ${y - 6} L${x + 2} ${y - 2} L${x + 6} ${y} L${x + 2} ${y + 2} L${x} ${y + 6} L${x - 2} ${y + 2} L${x - 6} ${y} L${x - 2} ${y - 2} Z" fill="${body.trim ?? '#f5c451'}"/>`;
+  if (long && body?.trim) g += line('M58 232 Q101 244 144 232', 4, body.trim);
+  if (!long) g += cel(`<rect x="66" y="180" width="70" height="11" rx="4"/>`, gold[0]!, gold[1]!, { dy: -2 }) + flat(`<rect x="94" y="178" width="14" height="15" rx="3"/>`, '#fff1c4', 2);
+  if (capeC) g += cel(`<path d="M80 122 Q101 134 124 122 L124 136 Q101 148 80 136 Z"/>`, capeC[0], capeC[1]);
+  g += battleHeld(app?.hand, skin);
+  g += cel(`<path d="M122 134 Q144 140 150 160 L138 168 Q132 154 118 150 Z"/>`, tunic[0]!, tunic[1]!) + cel(`<circle cx="146" cy="160" r="9"/>`, skin[0]!, skin[1]!);
+  g += cel(`<path d="M146 66 Q150 92 140 112 Q124 130 100 128 Q72 126 62 104 Q54 84 60 66 Z"/>`, skin[0]!, skin[1]!, { dx: -7, dy: -3 });
+  g += battleHair(app?.base.hairStyle ?? 'spiky', hair);
+  g += flat(`<ellipse cx="104" cy="96" rx="7" ry="10"/>`, '#2a1f45', 0) + flat(`<ellipse cx="130" cy="96" rx="6.5" ry="10"/>`, '#2a1f45', 0);
+  g += `<ellipse cx="105" cy="99" rx="4.5" ry="6" fill="${eye}"/><ellipse cx="131" cy="99" rx="4.2" ry="6" fill="${eye}"/>`;
+  g += glint(`<circle cx="102" cy="92" r="2.6"/>`) + glint(`<circle cx="128" cy="92" r="2.4"/>`);
+  g += line('M96 82 Q104 78 112 82', 3) + line('M124 82 Q131 78 137 82', 3) + line('M116 114 Q120 117 125 114', 2.5);
+  g += `<ellipse cx="96" cy="110" rx="6" ry="3" fill="#ff8f8f" opacity=".45"/><ellipse cx="138" cy="110" rx="4" ry="2.5" fill="#ff8f8f" opacity=".45"/>`;
+  g += battleHat(app?.head);
+  for (const m of [app?.head?.svg, app?.body.svg, app?.cape?.svg, app?.hand?.svg]) if (m?.battle) g += m.battle;
+  return `<g>${g}</g>`;
+}
+
+function battleHair(style: string, hair: readonly string[]): string {
+  const h0 = hair[0]!, h1 = hair[1]!;
+  if (style === 'long') return cel(`<path d="M52 150 Q40 90 58 46 Q80 22 106 26 Q140 24 150 52 Q160 80 150 100 Q140 80 126 74 L120 86 L110 70 L100 86 L94 70 Q74 78 70 112 Q66 140 74 158 Q60 160 52 150 Z"/>`, h0, h1, { dx: -6, dy: -5 });
+  if (style === 'curly') return cel(`<path d="M50 96 Q38 80 50 64 Q46 40 70 34 Q80 18 100 24 Q118 14 134 28 Q156 32 154 58 Q164 74 152 96 Q146 80 134 74 Q128 84 118 74 Q110 84 102 74 Q92 84 86 74 Q70 80 64 104 Q52 104 50 96 Z"/>`, h0, h1, { dx: -6, dy: -5 });
+  if (style === 'bun' || style === 'pigtails' || style === 'short')
+    return (style === 'bun' ? cel(`<circle cx="76" cy="30" r="18"/>`, h0, h1, { w: 3 }) : style === 'pigtails' ? cel(`<ellipse cx="56" cy="112" rx="14" ry="22"/>`, h0, h1, { w: 3 }) : '') +
+      cel(`<path d="M56 98 Q46 56 74 38 Q100 26 128 36 Q154 48 150 92 Q144 78 130 72 Q112 66 96 72 Q84 76 76 84 Q66 92 64 104 Z"/>`, h0, h1, { dx: -6, dy: -5 });
+  return cel(`<path d="M56 98 Q44 62 64 38 L60 18 L82 30 L90 8 L106 26 L126 10 L128 34 L150 28 L144 50 Q158 70 150 100 Q144 80 132 70 L128 86 L118 68 L106 86 L100 66 L86 84 L84 68 Q70 76 64 104 Z"/>`, h0, h1, { dx: -6, dy: -5 }) +
+    glint(`<path d="M76 40 Q90 30 104 32 Q92 36 82 46 Z"/>`, '#ffb08a', 0.95);
+}
+
+function battleHat(h: Appearance['head']): string {
+  if (!h) return '';
+  const [c0, c1] = h.colors;
+  switch (h.style) {
+    case 'wizard': return cel(`<ellipse cx="104" cy="44" rx="58" ry="13"/>`, c0, c1, { dy: -4 }) + cel(`<path d="M70 42 Q80 10 100 -12 Q118 -28 142 -30 Q124 -12 124 10 Q126 28 138 42 Z"/>`, c0, c1) +
+      (h.trim ? `<path d="M72 36 Q104 28 136 36 L138 42 Q104 34 70 42 Z" fill="${h.trim}"/>` + glint(`<path d="M110 4 l3 7 l7 2 l-7 2 l-3 7 l-3 -7 l-7 -2 l7 -2 Z"/>`, h.trim, 1) : '');
+    case 'cap': return cel(`<path d="M60 60 Q60 22 104 20 Q148 22 150 60 Z"/>`, c0, c1) + cel(`<path d="M130 54 Q168 50 180 62 L140 66 Z"/>`, c1, c1, { w: 2.6 }) + flat(`<circle cx="104" cy="20" r="6"/>`, c1, 2);
+    case 'hood': return cel(`<path d="M48 120 Q36 30 104 22 Q160 24 158 76 Q144 54 120 52 Q86 52 72 80 Q64 104 70 130 Q58 130 48 120 Z"/>`, c0, c1, { dx: -6, dy: -4 });
+    case 'crown': return cel(`<path d="M70 48 L70 22 L86 36 L98 12 L110 34 L124 12 L134 36 L148 22 L148 48 Z"/>`, c0, c1, { dy: -3 }) + flat(`<circle cx="110" cy="40" r="5"/>`, h.trim ?? '#7ff0e6', 2);
+    case 'flowers': { let s = ''; for (const [x, y, i] of [[64, 52, 0], [78, 34, 1], [96, 26, 0], [116, 26, 1], [134, 34, 0], [148, 50, 1]] as const) s += flat(`<circle cx="${x}" cy="${y}" r="8"/>`, i ? c1 : c0, 2) + `<circle cx="${x}" cy="${y}" r="3" fill="#f5c451"/>`; return s; }
+    case 'bandana': return cel(`<path d="M58 64 Q104 40 150 64 L150 76 Q104 54 58 76 Z"/>`, c0, c1) + cel(`<path d="M60 70 L36 94 L56 88 Z"/>`, c0, c1);
+    case 'beret': return cel(`<ellipse cx="108" cy="34" rx="50" ry="18" transform="rotate(8 108 34)"/>`, c0, c1) + flat(`<circle cx="110" cy="16" r="5"/>`, c1, 2);
+  }
+  return '';
+}
+
+function battleHeld(h: Appearance['hand'] | undefined, skin: readonly string[]): string {
+  const style = h?.style ?? 'staff', [c0, c1] = h?.colors ?? ['#9a6a3c', '#62401f'], gem = h?.gem ?? '#7ff0e6';
+  void skin;
+  switch (style) {
+    case 'staff': return cel(`<path d="M150 80 L158 82 L142 246 L134 245 Z"/>`, c0, c1, { dx: -2, dy: 0 }) + cel(`<path d="M154 46 L168 70 L154 94 L140 70 Z"/>`, gem, '#2a9d9a', { dx: -4, dy: -3 }) +
+      glint(`<path d="M148 66 L154 54 L156 60 Z"/>`) + `<circle cx="154" cy="70" r="22" fill="${gem}" opacity=".18"/>`;
+    case 'wand': return cel(`<path d="M144 164 L166 96 L171 98 L150 166 Z"/>`, c0, c1, { dx: -2, dy: 0 }) + flat(`<path d="M170 72 l6 12 l13 2 l-10 9 l3 13 l-12 -7 l-12 7 l3 -13 l-10 -9 l13 -2 Z"/>`, gem, 2.4) + `<circle cx="170" cy="92" r="20" fill="${gem}" opacity=".2"/>`;
+    case 'sword': return cel(`<path d="M146 150 L176 56 L184 50 L184 62 L154 154 Z"/>`, c0, c1, { dx: -3, dy: 0 }) + cel(`<path d="M132 146 L168 158 L166 166 L130 154 Z"/>`, '#8a5a2e', '#5a3818', { w: 2.4 });
+    case 'slingshot': return cel(`<path d="M144 172 L148 132 L134 104 L142 100 L152 122 L166 104 L172 110 L156 134 L152 174 Z"/>`, c0, c1, { w: 2.6 }) + line('M138 104 Q152 124 168 108', 2.4, '#e8e4ff');
+    case 'lantern': return line('M146 166 V180', 2.6) + cel(`<rect x="132" y="180" width="28" height="30" rx="6"/>`, gem, '#e8a94a', { w: 2.6 }) + flat(`<rect x="130" y="176" width="32" height="7" rx="2"/>`, c0, 2.2) + `<circle cx="146" cy="196" r="30" fill="${gem}" opacity=".22"/>`;
+    case 'book': return cel(`<rect x="132" y="146" width="30" height="36" rx="4"/>`, c0, c1, { w: 2.6 }) + line('M138 152 V176', 2.4, '#fff6dd');
+    case 'net': return cel(`<path d="M146 166 L160 70 L165 71 L151 167 Z"/>`, c0, c1, { w: 2.4 }) + `<ellipse cx="162" cy="58" rx="22" ry="18" fill="#ffffff22" stroke="${INK}" stroke-width="2.6"/>`;
+    case 'shield': return cel(`<path d="M126 132 H168 V160 Q168 186 147 196 Q126 186 126 160 Z"/>`, c0, c1, { w: 3 }) + flat(`<circle cx="147" cy="160" r="7"/>`, gem, 2);
+  }
+  return '';
 }
 
 /** Echo, the owl companion. Box 80×80. */
@@ -132,6 +178,6 @@ export const battleBackdrop = (k: string): string => BACKDROPS[k] ? BACKDROPS[k]
 const builtinBackdrop = (k: 'forest' | 'shrine' | 'cave' | 'village'): string =>
   svg(1280, 720, k === 'forest' ? bgForest() : k === 'shrine' ? bgShrine() : k === 'cave' ? bgCave() : bgVillage(), '0 0 640 360');
 
-export const heroBattleSvg = (cape?: [string, string]): string => svg(260, 338, heroBattle(cape), '0 0 200 260');
+export const heroBattleSvg = (a?: Appearance | [string, string]): string => svg(260, 390, heroBattle(a), '0 -40 200 300');
 export const owlBattleSvg = (): string => svg(104, 104, owlBattle(), '0 0 80 80');
 export const wardenBattleSvg = (): string => svg(288, 312, wardenBattle(), '0 0 240 260');

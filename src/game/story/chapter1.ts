@@ -68,7 +68,7 @@ const TALK: Record<string, () => Promise<void>> = {
     }
     const c = await ask('wren', flag('restored') ? 'The ovens are warm again! What can I get you?' : 'Need anything for the road?', ['Buy Honey Buns', isActive('glowcaps') ? `About the Glowcaps (${hero().items.glowcap}/3)` : 'Just saying hi', 'Bye!']);
     endTalk();
-    if (c === 0) await shop('Wren’s Bakery', 'Fresh Honey Buns: 15 HP each. Eat them in battle or from your Hero sheet.', [{ kind: 'item', id: 'bun' }], false);
+    if (c === 0) await shop('Wren’s Bakery', 'Fresh Honey Buns: 15 HP each. Eat them in battle or from your Hero sheet.', [{ kind: 'item', id: 'bun' }, { kind: 'gear', id: 'hat-flowers' }], false);
     else if (c === 1 && isActive('glowcaps')) await say('wren', 'Glowcaps grow in the clearings of Whisperwood. Careful, though: *Sneezecaps* look just like them. Take a good look before you pick!');
     else if (c === 1) await say('wren', 'Off you go! Bring our Lumen home. And save me a sparkle.');
   },
@@ -115,6 +115,9 @@ const TALK: Record<string, () => Promise<void>> = {
       await shop('Fennick’s Curiosities', 'Shiny things for brave travelers.', [
         { kind: 'item', id: 'lens' }, { kind: 'item', id: 'feather' }, { kind: 'item', id: 'bun' },
         { kind: 'gear', id: 'abacus' }, { kind: 'gear', id: 'quill' },
+        { kind: 'gear', id: 'hat-cap' }, { kind: 'gear', id: 'hat-hood' }, { kind: 'gear', id: 'hat-wizard' },
+        { kind: 'gear', id: 'outfit-robe' }, { kind: 'gear', id: 'outfit-coat' }, { kind: 'gear', id: 'outfit-vest' },
+        { kind: 'gear', id: 'wand-star' }, { kind: 'gear', id: 'sword-wood' }, { kind: 'gear', id: 'slingshot' }, { kind: 'gear', id: 'lantern' }, { kind: 'gear', id: 'book' },
         { kind: 'gear', id: 'cape-tide' }, { kind: 'gear', id: 'cape-royal' }, { kind: 'gear', id: 'cape-sun' },
       ], flag('haggled'));
     }
@@ -425,6 +428,7 @@ async function finale(): Promise<void> {
   endTalk();
   completeQuest('lumen');
   giveGlimmer(50);
+  if (!hero().owned.includes('hat-crown')) { hero().owned.push('hat-crown'); toast('Got the Lumen Circlet! Wear it from your Hero sheet (C).', 'gold'); }
   autosave('chapter');
   await new Promise(r => setTimeout(r, 400));
   await showReport();
@@ -459,6 +463,7 @@ export const CH1: ChapterModule = {
     { id: 'cave', x: 920, y: 70, seen: () => flag('cave') },
   ],
   complete: () => isDone('lumen'),
+  doneFlags: { met: true, wren: true, forest: true, cave: true, trial: true, boss: true, heart: true, restored: true, keysTip: true, 'lesson:true-names': true, 'lesson:rune-combo': true, 'lesson:twin-strike': true, 'lesson:one-whole': true },
   report: { skills: ['simplify', 'addLike', 'addUnlike'], heading: 'The Lumen shines again' },
 };
 registerChapter(CH1);

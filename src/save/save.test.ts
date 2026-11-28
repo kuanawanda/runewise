@@ -150,3 +150,17 @@ function suite(name: string, makeKV: () => KV) {
 suite('memory', memoryKV);
 let dbN = 0;
 suite('IndexedDB', () => indexedDbKV(`test-${dbN++}`));
+
+describe('saves from before outfits', () => {
+  it('get the starting outfit, staff and look, and own what they wear', () => {
+    const old = JSON.parse(JSON.stringify(newSave('Old'))) as Record<string, any>;
+    old.hero.gear = { charm: null, boots: null, cape: 'cape-tide' };
+    old.hero.owned = ['cape-ember', 'cape-tide'];
+    delete old.hero.look;
+    const s = migrate(old);
+    expect(s.hero.gear).toMatchObject({ body: 'outfit-tunic', hand: 'staff-crystal', cape: 'cape-tide', head: null });
+    expect(s.hero.owned).toEqual(expect.arrayContaining(['outfit-tunic', 'staff-crystal', 'cape-tide']));
+    expect(s.hero.look.hairStyle).toBe('spiky');
+  });
+});
+

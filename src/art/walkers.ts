@@ -3,6 +3,7 @@
  * three frames each (stand, step A, step B). Left-facing uses the side view flipped.
  */
 import { cel, flat, glint, INK, line, shadowBlob, svg } from './cel';
+import type { Appearance, HatStyle, HeldStyle, ModSvg, Pair } from '../hero/appearance';
 
 export type Facing = 'down' | 'up' | 'right';
 export type Frame = 0 | 1 | 2;
@@ -14,13 +15,35 @@ export interface Look {
   bottom: [string, string];
   boot: [string, string];
   eye: string;
-  hairStyle: 'spiky' | 'bun' | 'pigtails' | 'elder' | 'hat' | 'short';
-  outfit: 'tunic' | 'dress' | 'robe' | 'coat';
+  hairStyle: 'spiky' | 'bun' | 'pigtails' | 'elder' | 'hat' | 'short' | 'curly' | 'long';
+  outfit: 'tunic' | 'dress' | 'robe' | 'coat' | 'vest';
   cape?: [string, string];
   apron?: boolean;
   pack?: boolean;
   beard?: boolean;
   belt?: [string, string];
+  /** Worn things (the hero's gear; NPCs can use them too). */
+  hat?: { style: HatStyle; colors: Pair; trim?: string };
+  held?: { style: HeldStyle; colors: Pair; gem?: string };
+  pattern?: 'stars' | 'stripes' | 'dots';
+  trim?: string;
+  /** Sanitized SVG from mod packs, drawn on top for each view. */
+  mods?: ModSvg[];
+}
+
+/** The hero's walker look from their appearance (base look + what they wear). */
+export function heroLook(a: Appearance): Look {
+  const b = a.body;
+  const hair = a.base.hairStyle;
+  return {
+    skin: a.base.skin, hair: a.base.hair, eye: a.base.eye,
+    hairStyle: hair, outfit: b.style, top: b.colors, bottom: b.bottom ?? ['#3a3f7a', '#232552'], boot: ['#7a4a2a', '#4a2a18'],
+    cape: a.cape?.colors, belt: b.style === 'robe' || b.style === 'dress' ? undefined : ['#f5c451', '#b8862a'],
+    hat: a.head ? { style: a.head.style, colors: a.head.colors, trim: a.head.trim } : undefined,
+    held: a.hand ? { style: a.hand.style, colors: a.hand.colors, gem: a.hand.gem } : undefined,
+    pattern: b.pattern, trim: b.trim,
+    mods: [a.head?.svg, a.body.svg, a.cape?.svg, a.hand?.svg].filter((m): m is ModSvg => !!m),
+  };
 }
 
 export const LOOKS: Record<string, Look> = {
@@ -81,7 +104,103 @@ function torso(L: Look, dir: Facing): string {
   if (L.belt && dir !== 'up' && !long) s += cel(side ? `<rect x="21" y="61" width="23" height="5" rx="2"/>` : `<rect x="17" y="61" width="30" height="5" rx="2"/>`, L.belt[0], L.belt[1], { w: 1.8, dy: -1 });
   if (L.belt && long && dir === 'down') s += cel(`<rect x="19" y="60" width="26" height="5" rx="2"/>`, L.belt[0], L.belt[1], { w: 1.8, dy: -1 });
   if (!side && dir === 'down' && L.outfit === 'tunic') s += line('M32 47 V61', 1.6, '#00000055');
+  if (L.outfit === 'vest' && dir !== 'up') s += side ? cel(`<path d="M24 47 L33 46 L34 68 L23 67 Z"/>`, L.top[1], L.top[1], { w: 1.8 })
+    : cel(`<path d="M19 47 L28 47 L29 68 Q22 68 18 66 Z"/>`, L.top[1], L.top[1], { w: 1.8 }) + cel(`<path d="M45 47 L36 47 L35 68 Q42 68 46 66 Z"/>`, L.top[1], L.top[1], { w: 1.8 });
+  if (L.outfit === 'coat' && dir === 'down' && L.trim) s += line('M32 48 V73 M26 47 L32 56 L38 47', 2.2, L.trim);
+  if (L.pattern === 'stars' && dir !== 'right') for (const [x, y] of [[24, 56], [38, 62], [30, 74], [42, 80], [21, 80]] as const) if (long || y < 68) s += `<path d="M${x} ${y - 3} L${x + 1} ${y - 1} L${x + 3} ${y} L${x + 1} ${y + 1} L${x} ${y + 3} L${x - 1} ${y + 1} L${x - 3} ${y} L${x - 1} ${y - 1} Z" fill="${L.trim ?? '#f5c451'}"/>`;
+  if (L.pattern === 'stripes' && dir !== 'right') s += line('M20 54 H44 M19 60 H45', 2.4, L.trim ?? '#ffffff88');
+  if (L.pattern === 'dots' && dir !== 'right') for (const [x, y] of [[25, 53], [39, 55], [31, 62]] as const) s += `<circle cx="${x}" cy="${y}" r="1.8" fill="${L.trim ?? '#ffffffaa'}"/>`;
+  if (L.trim && long && dir !== 'right') s += line(dir === 'down' ? 'M14 87 Q32 91 50 87' : 'M14 87 Q32 91 50 87', 2.4, L.trim);
   return s;
+}
+
+/* ---------- worn things ---------- */
+function hatSvg(L: Look, dir: Facing): string {
+  const h = L.hat;
+  if (!h) return '';
+  const c = h.colors, cx = dir === 'right' ? 34 : 32, side = dir === 'right';
+  switch (h.style) {
+    case 'wizard': {
+      const tip = side ? `Q${cx - 2} -4 ${cx - 14} -12` : `Q${cx + 2} -6 ${cx + 12} -14`;
+      return cel(`<ellipse cx="${cx}" cy="15" rx="${side ? 22 : 24}" ry="5.5"/>`, c[0], c[1], { w: 2.2, dy: -2 }) +
+        cel(`<path d="M${cx - 13} 14 Q${cx - 8} 2 ${cx} -4 ${tip} Q${cx + 4} 2 ${cx + 13} 14 Z"/>`, c[0], c[1], { w: 2.2 }) +
+        (h.trim ? `<rect x="${cx - 13}" y="10" width="26" height="3.6" rx="1" fill="${h.trim}"/>` + glint(`<path d="M${cx - 3} 3 l1 2 l2 1 l-2 1 l-1 2 l-1 -2 l-2 -1 l2 -1 Z"/>`, h.trim, 1) : '');
+    }
+    case 'cap':
+      return cel(`<path d="M${cx - 17} 22 Q${cx - 16} 6 ${cx} 6 Q${cx + 16} 6 ${cx + 17} 22 Z"/>`, c[0], c[1], { w: 2.2 }) +
+        (dir === 'down' ? cel(`<path d="M${cx - 15} 21 Q${cx} 27 ${cx + 15} 21 Q${cx} 24 ${cx - 15} 21 Z"/>`, c[1], c[1], { w: 2 }) : side ? cel(`<path d="M${cx + 10} 18 Q${cx + 22} 18 ${cx + 25} 22 L${cx + 12} 23 Z"/>`, c[1], c[1], { w: 2 }) : line(`M${cx - 12} 20 H${cx + 12}`, 2, c[1])) +
+        flat(`<circle cx="${cx}" cy="6.5" r="2.4"/>`, c[1], 1.4);
+    case 'hood':
+      if (dir === 'up') return cel(`<path d="M13 36 Q10 8 32 6 Q54 8 51 36 Q42 46 32 46 Q22 46 13 36 Z"/>`, c[0], c[1], { w: 2.2, dx: -3 });
+      if (side) return cel(`<path d="M17 38 Q12 10 32 7 Q50 8 52 24 Q46 18 38 19 Q30 21 28 34 Q24 30 22 42 Q12 36 6 40 Q14 34 17 38 Z"/>`, c[0], c[1], { w: 2.2 });
+      return cel(`<path d="M10 36 Q8 6 32 5 Q56 6 54 36 Q52 24 46 19 Q32 15 18 19 Q12 24 10 36 Z"/>`, c[0], c[1], { w: 2.2 });
+    case 'crown': {
+      const y = 15;
+      return cel(`<path d="M${cx - 15} ${y + 3} L${cx - 15} ${y - 5} L${cx - 9} ${y - 1} L${cx - 4} ${y - 9} L${cx} ${y - 2} L${cx + 4} ${y - 9} L${cx + 9} ${y - 1} L${cx + 15} ${y - 5} L${cx + 15} ${y + 3} Z"/>`, c[0], c[1], { w: 2, dy: -1 }) +
+        (dir !== 'up' ? flat(`<circle cx="${side ? cx + 6 : cx}" cy="${y}" r="2.6"/>`, h.trim ?? '#7ff0e6', 1.4) : '');
+    }
+    case 'flowers': {
+      let f = '';
+      const pts = dir === 'up' ? [[16, 20], [24, 14], [32, 12], [40, 14], [48, 20]] : side ? [[22, 13], [30, 10], [38, 10], [46, 13]] : [[14, 22], [20, 15], [27, 11], [37, 11], [44, 15], [50, 22]];
+      pts.forEach(([x, y], i) => { f += flat(`<circle cx="${x}" cy="${y}" r="3.6"/>`, i % 2 ? c[1] : c[0], 1.3) + `<circle cx="${x}" cy="${y}" r="1.3" fill="#f5c451"/>`; });
+      return f;
+    }
+    case 'bandana':
+      return cel(`<path d="M${cx - 17} 20 Q${cx} 12 ${cx + 17} 20 L${cx + 17} 25 Q${cx} 17 ${cx - 17} 25 Z"/>`, c[0], c[1], { w: 2 }) + (dir !== 'down' ? cel(`<path d="M${side ? cx - 16 : cx - 4} 22 L${side ? cx - 26 : cx - 8} 32 L${side ? cx - 18 : cx + 2} 28 Z"/>`, c[0], c[1], { w: 1.8 }) : '');
+    case 'beret':
+      return cel(`<ellipse cx="${cx + (side ? -3 : 3)}" cy="10" rx="18" ry="7" transform="rotate(${side ? -8 : 8} ${cx} 10)"/>`, c[0], c[1], { w: 2.2 }) + flat(`<circle cx="${cx + 3}" cy="3.5" r="2"/>`, c[1], 1.2);
+  }
+  return '';
+}
+
+function heldSvg(L: Look, dir: Facing, f: Frame): string {
+  const h = L.held;
+  if (!h) return '';
+  const c = h.colors;
+  // the hand: right hand when facing down, the near hand when facing right; behind the back when facing up
+  const [hx, hy] = dir === 'down' ? [47, 66 - (f === 0 ? 0 : 1)] : dir === 'right' ? [35, 66] : [50, 60];
+  const gem = h.gem ?? '#7ff0e6';
+  let s = '';
+  switch (h.style) {
+    case 'staff':
+      s += cel(`<rect x="${hx - 2}" y="${hy - 52}" width="4" height="78" rx="2"/>`, c[0], c[1], { w: 1.8, dx: -1, dy: 0 }) +
+        cel(`<path d="M${hx} ${hy - 64} L${hx + 6} ${hy - 54} L${hx} ${hy - 44} L${hx - 6} ${hy - 54} Z"/>`, gem, '#2a9d9a', { w: 1.8, dx: -2, dy: -2 }) +
+        `<circle cx="${hx}" cy="${hy - 54}" r="9" fill="${gem}" opacity=".18"/>`;
+      break;
+    case 'wand':
+      s += cel(`<rect x="${hx - 1.5}" y="${hy - 26}" width="3" height="28" rx="1.5"/>`, c[0], c[1], { w: 1.6, dx: -1, dy: 0 }) +
+        flat(`<path d="M${hx} ${hy - 36} l3 6 l6 1 l-4.5 4 l1.2 6 l-5.7 -3 l-5.7 3 l1.2 -6 l-4.5 -4 l6 -1 Z"/>`, gem, 1.6);
+      break;
+    case 'sword':
+      s += cel(`<path d="M${hx - 3} ${hy - 6} L${hx - 3} ${hy - 40} L${hx} ${hy - 46} L${hx + 3} ${hy - 40} L${hx + 3} ${hy - 6} Z"/>`, c[0], c[1], { w: 1.8, dx: -2, dy: 0 }) +
+        cel(`<rect x="${hx - 8}" y="${hy - 7}" width="16" height="4" rx="2"/>`, '#8a5a2e', '#5a3818', { w: 1.6 }) + cel(`<rect x="${hx - 2}" y="${hy - 3}" width="4" height="9" rx="2"/>`, '#5a3818', '#3a2410', { w: 1.4 });
+      break;
+    case 'slingshot':
+      s += cel(`<path d="M${hx - 1.5} ${hy + 4} L${hx - 1.5} ${hy - 10} L${hx - 8} ${hy - 22} L${hx - 5} ${hy - 23} L${hx} ${hy - 14} L${hx + 5} ${hy - 23} L${hx + 8} ${hy - 22} L${hx + 1.5} ${hy - 10} L${hx + 1.5} ${hy + 4} Z"/>`, c[0], c[1], { w: 1.6, dx: -1, dy: 0 }) +
+        line(`M${hx - 6} ${hy - 21} Q${hx} ${hy - 15} ${hx + 6} ${hy - 21}`, 1.4, '#e8e4ff');
+      break;
+    case 'lantern':
+      s += line(`M${hx} ${hy} V${hy + 5}`, 1.6) + cel(`<rect x="${hx - 6}" y="${hy + 5}" width="12" height="13" rx="3"/>`, gem, '#e8a94a', { w: 1.8 }) +
+        flat(`<rect x="${hx - 7}" y="${hy + 3}" width="14" height="3" rx="1"/>`, c[0], 1.4) + `<circle cx="${hx}" cy="${hy + 11}" r="11" fill="${gem}" opacity=".22"/>`;
+      break;
+    case 'book':
+      s += cel(`<rect x="${hx - 6}" y="${hy - 4}" width="12" height="15" rx="2"/>`, c[0], c[1], { w: 1.8 }) + line(`M${hx - 4} ${hy - 1} V${hy + 9}`, 1.4, '#fff6dd');
+      break;
+    case 'net':
+      s += cel(`<rect x="${hx - 1.5}" y="${hy - 30}" width="3" height="36" rx="1.5"/>`, c[0], c[1], { w: 1.6, dx: -1, dy: 0 }) +
+        `<ellipse cx="${hx}" cy="${hy - 38}" rx="9" ry="8" fill="#ffffff22" stroke="${INK}" stroke-width="1.8"/>` + line(`M${hx - 6} ${hy - 44} L${hx + 6} ${hy - 32} M${hx + 6} ${hy - 44} L${hx - 6} ${hy - 32}`, 1, '#e8e4ffaa');
+      break;
+    case 'shield':
+      s += cel(`<path d="M${hx - 9} ${hy - 10} H${hx + 9} V${hy} Q${hx + 9} ${hy + 10} ${hx} ${hy + 14} Q${hx - 9} ${hy + 10} ${hx - 9} ${hy} Z"/>`, c[0], c[1], { w: 2 }) + flat(`<circle cx="${hx}" cy="${hy}" r="3"/>`, gem, 1.4);
+      break;
+  }
+  // the hand closes over the grip
+  if (dir !== 'up' && h.style !== 'shield') s += cel(`<circle cx="${hx}" cy="${hy}" r="4.5"/>`, L.skin[0], L.skin[1], { w: 2 });
+  return s;
+}
+
+function modLayer(L: Look, dir: Facing): string {
+  return (L.mods ?? []).map(m => m[dir] ?? '').join('');
 }
 
 function arms(L: Look, dir: Facing, f: Frame): string {
@@ -127,6 +246,8 @@ function head(L: Look, dir: Facing): string {
       bun: `<path d="M15 34 Q12 12 32 11 Q52 12 49 34 Q42 44 32 44 Q22 44 15 34 Z"/>`,
       pigtails: `<path d="M15 34 Q12 12 32 11 Q52 12 49 34 Q42 44 32 44 Q22 44 15 34 Z"/>`,
       short: `<path d="M15 32 Q12 12 32 11 Q52 12 49 32 Q42 40 32 40 Q22 40 15 32 Z"/>`,
+      curly: `<path d="M12 34 Q6 26 12 18 Q12 8 22 8 Q28 2 36 6 Q46 4 50 12 Q58 18 54 28 Q56 38 48 42 Q40 48 32 46 Q22 48 16 42 Q8 40 12 34 Z"/>`,
+      long: `<path d="M12 52 Q8 30 14 16 Q22 8 32 9 Q44 8 50 16 Q56 30 52 52 Q42 56 32 55 Q22 56 12 52 Z"/>`,
       elder: `<path d="M15 32 Q16 20 22 16 Q32 13 42 16 Q48 20 49 32 Q42 40 32 40 Q22 40 15 32 Z"/>`,
       hat: `<path d="M15 32 Q12 16 32 14 Q52 16 49 32 Q42 40 32 40 Q22 40 15 32 Z"/>`,
     };
@@ -138,6 +259,8 @@ function head(L: Look, dir: Facing): string {
       bun: `<path d="M15 28 Q14 12 32 11 Q50 12 49 28 Q44 19 34 19 L32 23 L30 19 Q20 19 15 28 Z"/>`,
       pigtails: `<path d="M15 29 Q14 12 32 11 Q50 12 49 29 Q46 20 38 19 L36 24 L32 19 L28 24 L26 19 Q18 20 15 29 Z"/>`,
       short: `<path d="M15 28 Q14 12 32 11 Q50 12 49 28 Q44 19 32 20 Q20 19 15 28 Z"/>`,
+      curly: `<path d="M12 32 Q6 24 13 17 Q12 8 22 8 Q28 2 36 6 Q46 4 50 12 Q58 18 52 30 Q50 22 44 21 Q40 25 36 20 Q32 25 28 20 Q24 25 20 21 Q14 22 12 32 Z"/>`,
+      long: `<path d="M13 50 Q9 30 15 16 Q22 9 32 10 Q44 9 50 16 Q56 30 52 50 Q50 40 48 30 Q46 21 38 19 L34 24 L30 19 Q20 20 17 30 Q15 40 13 50 Z"/>`,
       elder: `<path d="M14 32 Q14 20 19 16 L22 30 Z M50 32 Q50 20 45 16 L42 30 Z"/>`,
       hat: `<path d="M15 26 Q16 16 32 16 Q48 16 49 26 Q40 22 32 22 Q24 22 15 26 Z"/>`,
     };
@@ -161,6 +284,8 @@ function head(L: Look, dir: Facing): string {
       bun: `<path d="M17 34 Q14 12 34 11 Q50 13 50 24 Q42 19 34 20 L28 32 Q22 30 20 38 Z"/>`,
       pigtails: `<path d="M17 34 Q14 12 34 11 Q50 13 50 24 Q42 19 34 20 L28 32 Q22 30 20 38 Z"/>`,
       short: `<path d="M17 32 Q14 12 34 11 Q50 13 50 24 Q42 19 34 20 L28 30 Q22 28 19 34 Z"/>`,
+      curly: `<path d="M14 36 Q8 24 16 14 Q20 6 32 7 Q46 6 50 16 Q54 22 48 26 Q42 20 36 22 L30 32 Q24 30 22 40 Q14 42 14 36 Z"/>`,
+      long: `<path d="M14 52 Q10 24 22 12 Q34 6 46 12 Q52 18 50 24 Q42 19 34 20 L28 32 Q24 40 26 54 Q18 56 14 52 Z"/>`,
       elder: `<path d="M17 34 Q16 20 24 16 L28 30 Q22 30 20 38 Z"/>`,
       hat: `<path d="M18 30 Q18 18 34 17 Q48 18 50 26 Q40 22 34 23 Q24 24 18 30 Z"/>`,
     };
@@ -188,6 +313,7 @@ export function walkerSvg(L: Look, dir: Facing, f: Frame, scale = 1): string {
   const bob = f === 0 ? 0 : -1;
   const body = [
     shadowBlob(32, 91, 17),
+    dir === 'up' ? heldSvg(L, dir, f) : '',
     dir !== 'up' ? cape(L, dir, f) : '',
     dir === 'up' ? '' : pack(L, dir),
     `<g transform="translate(0 ${bob})">`,
@@ -196,6 +322,9 @@ export function walkerSvg(L: Look, dir: Facing, f: Frame, scale = 1): string {
     dir === 'up' ? cape(L, dir, f) + pack(L, dir) : '',
     arms(L, dir, f),
     head(L, dir),
+    hatSvg(L, dir),
+    dir !== 'up' ? heldSvg(L, dir, f) : '',
+    modLayer(L, dir),
     `</g>`,
   ].join('');
   return svg(64 * scale, 96 * scale, body, '-2 -4 68 100');

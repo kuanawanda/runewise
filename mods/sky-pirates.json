@@ -1,0 +1,52 @@
+{
+  "format": "runewise-mod",
+  "version": 1,
+  "id": "sky-pirates",
+  "name": "Sky Pirates",
+  "author": "Runewise sample pack",
+  "description": "A sample mod pack: a tricorn hat drawn with custom SVG, a striped coat and a spyglass. Copy it to make your own.",
+  "gear": [
+    {
+      "id": "tricorn",
+      "name": "Sky Pirate Tricorn",
+      "slot": "head",
+      "desc": "Smells faintly of clouds.",
+      "look": {
+        "style": "cap",
+        "colors": ["#2a2238", "#151020"],
+        "trim": "#f5c451",
+        "svg": {
+          "down": "<path d=\"M8 18 Q32 2 56 18 Q46 12 32 14 Q18 12 8 18 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M17 15 Q32 -6 47 15 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M17 15 Q32 9 47 15\" fill=\"none\" stroke=\"#f5c451\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"7\" r=\"2.6\" fill=\"#ffffff\"/>",
+          "up": "<path d=\"M8 18 Q32 4 56 18 Q46 12 32 13 Q18 12 8 18 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\"/><path d=\"M17 15 Q32 -6 47 15 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\"/>",
+          "right": "<path d=\"M12 18 Q34 2 58 16 Q48 12 34 14 Q22 12 12 18 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><path d=\"M20 15 Q34 -6 48 15 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"2.2\"/><path d=\"M20 15 Q34 9 48 15\" fill=\"none\" stroke=\"#f5c451\" stroke-width=\"2.4\"/>",
+          "battle": "<path d=\"M38 56 Q104 6 174 52 Q146 34 104 40 Q64 34 38 56 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M62 46 Q104 -18 148 46 Z\" fill=\"#2a2238\" stroke=\"#1b1530\" stroke-width=\"4\"/><path d=\"M62 46 Q104 30 148 46\" fill=\"none\" stroke=\"#f5c451\" stroke-width=\"5\"/><circle cx=\"104\" cy=\"20\" r=\"7\" fill=\"#ffffff\"/>"
+        }
+      }
+    },
+    {
+      "id": "striped-coat",
+      "name": "Cloud-Striped Coat",
+      "slot": "body",
+      "desc": "Windproof, with deep pockets. +1 Grit checks.",
+      "price": 40,
+      "checks": { "Grit": 1 },
+      "look": { "style": "coat", "colors": ["#3a6ad0", "#264a9a"], "bottom": ["#2a2238", "#151020"], "trim": "#f1e2c0", "pattern": "stripes" }
+    },
+    {
+      "id": "spyglass",
+      "name": "Brass Spyglass",
+      "slot": "hand",
+      "desc": "For spotting far-off secrets. +1 Insight checks.",
+      "checks": { "Insight": 1 },
+      "look": {
+        "style": "staff",
+        "colors": ["#c9a46a", "#8a6a3a"],
+        "svg": {
+          "down": "<path d=\"M45 66 L60 50 L64 54 L49 70 Z\" fill=\"#c9a46a\" stroke=\"#1b1530\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"62\" cy=\"52\" r=\"3.4\" fill=\"#79e4ff\" stroke=\"#1b1530\" stroke-width=\"1.6\"/>",
+          "right": "<path d=\"M34 64 L52 56 L54 61 L36 69 Z\" fill=\"#c9a46a\" stroke=\"#1b1530\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"53\" cy=\"58.5\" r=\"3.2\" fill=\"#79e4ff\" stroke=\"#1b1530\" stroke-width=\"1.6\"/>",
+          "battle": "<path d=\"M140 166 L186 120 L196 130 L150 176 Z\" fill=\"#c9a46a\" stroke=\"#1b1530\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"191\" cy=\"125\" r=\"8\" fill=\"#79e4ff\" stroke=\"#1b1530\" stroke-width=\"3\"/>"
+        }
+      }
+    }
+  ]
+}

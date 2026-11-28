@@ -46,6 +46,8 @@ export interface ChapterModule {
   opening?(): Promise<void>;
   /** True once the main quest is done. */
   complete(): boolean;
+  /** Flags that mean "this chapter is finished" when a hero is brought in from a character sheet (the world looks restored). */
+  doneFlags?: Record<string, boolean>;
   /** For the end-of-chapter report. */
   report: { skills: SkillId[]; heading: string };
   /** For #<id> demo links: set up a hero who could plausibly be here. */
@@ -64,8 +66,11 @@ export const currentChapter = (): ChapterModule | undefined => chapterOfMap(worl
 /** The chapter before this one on the same road. */
 export const previousOnRoad = (c: ChapterModule): ChapterModule | undefined => CHAPTERS.find(x => x.grade === c.grade && x.road === c.road && x.n === c.n - 1);
 export const nextOnRoad = (c: ChapterModule): ChapterModule | undefined => CHAPTERS.find(x => x.grade === c.grade && x.road === c.road && x.n === c.n + 1);
+/** Finished: its main quest is done, or the hero finished it in another save (character sheet). */
+export const chapterDone = (c: ChapterModule): boolean => c.complete() || flag(`${c.id}:complete`);
+export const doneChapterIds = (): string[] => CHAPTERS.filter(chapterDone).map(c => c.id);
 /** A chapter opens when the one before it on its road is complete. The first on a road is always open. */
-export const unlocked = (c: ChapterModule): boolean => { const p = previousOnRoad(c); return !p || p.complete() || flag(`${c.id}:unlocked`); };
+export const unlocked = (c: ChapterModule): boolean => { const p = previousOnRoad(c); return !p || chapterDone(p) || flag(`${c.id}:unlocked`); };
 
 /** Routes the game's hooks to the chapter that owns the current map. */
 export function installChapters(): void {

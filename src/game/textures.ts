@@ -12,7 +12,7 @@ import { FACES, faceKey, faceSvg } from '../art/depth';
 
 export const T = 64;
 
-function rasterize(svgText: string, w: number, h: number): Promise<HTMLCanvasElement> {
+export function rasterize(svgText: string, w: number, h: number): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -54,7 +54,7 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
   jobs.push(['mini-teal', shardlingSvg('teal'), 32, 36]);
   jobs.push(['boss', gloomshardSvg(), 128, 144], ['bossB', gloomshardSvg(2.3), 294, 331]);
   jobs.push(['wardenB', wardenBattleSvg(), 288, 312], ['owlB', owlBattleSvg(), 104, 104]);
-  for (const [cape, cols] of Object.entries(CAPES)) jobs.push([`heroB:${cape}`, heroBattleSvg(cols), 260, 338]);
+  for (const [cape, cols] of Object.entries(CAPES)) jobs.push([`heroB:${cape}`, heroBattleSvg(cols), 260, 390]);
   for (const k of PROP_KINDS) { const p = propArt(k); jobs.push([`prop-${k}`, p.svg, p.w, p.h]); }
   for (const k of GROUND_KEYS) jobs.push([`ground-${k}`, groundSvg(k), T, T]);
   for (const [kind, h, water] of FACES) jobs.push([faceKey(kind, h, water), faceSvg(kind, h, water), T, h]);
