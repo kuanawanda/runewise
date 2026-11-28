@@ -9,6 +9,7 @@ import { askRiddle } from '../../ui/riddle';
 import { AFTER, BATTLE_INTRO, battle } from '../battle/battle';
 import { checkLocked, checkCrit, checkPassed, skillCheck, type CheckDef } from '../checks';
 import { DC } from '../../hero/checks';
+import { equip } from '../../hero/hero';
 import { MAPS } from '../../content/maps';
 import { sfx } from '../audio';
 import { owlCanvas } from '../portraits';
@@ -193,9 +194,10 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (flag('gladeChest')) { await say(null, 'The chest is empty.'); return; }
     setFlag('gladeChest'); sfx('open');
     hero().owned.push('pebble');
+    if (!hero().gear.charm) equip(hero(), 'pebble');
     giveGlimmer(20);
     await say(null, 'Inside: a smooth *Lucky Pebble* (+1 to every dice check) and a pile of Glimmer!');
-    await say('echo', 'Equip it from your *Hero sheet* (C), under Gear. Charms like that help with checks, never with riddles. Those are all you!');
+    await say('echo', `${hero().gear.charm === 'pebble' ? 'You’re wearing it now. ' : ''}Swap charms in your *Hero sheet* (C), under Gear. Charms help with dice checks, never with riddles. Those are all you!`);
     completeQuest('bridge');
   },
   async thicket() {
@@ -211,6 +213,7 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (flag('nookChest')) { await say(null, 'The chest is empty.'); return; }
     setFlag('nookChest'); sfx('open');
     hero().owned.push('boots');
+    if (!hero().gear.boots) equip(hero(), 'boots');
     giveGlimmer(15);
     await say(null, 'You found *Explorer’s Boots* (+1 Grit and Insight checks, +5 max HP) and some Glimmer!');
   },
