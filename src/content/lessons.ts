@@ -195,7 +195,7 @@ export function parseLesson(md: string, file = ''): Lesson {
   };
 }
 
-const RAW = import.meta.glob('../../curriculum/**/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const RAW = import.meta.glob('../../curriculum/*/ch*/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 /** Every lesson in curriculum/, by id, in chapter and order. */
 export const LESSONS: Record<string, Lesson> = Object.fromEntries(
