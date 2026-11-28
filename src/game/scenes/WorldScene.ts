@@ -4,15 +4,18 @@
  * camera. Story logic lives elsewhere and is reached through G.hooks.
  */
 import * as Phaser from 'phaser';
-import { BOSS_SPOT, FOOTPRINT, MAPS, WALKABLE_PROPS, type Dir, type MapDef, type PropDef } from '../../content/maps';
+import { FOOTPRINT, MAPS, WALKABLE_PROPS, type Dir, type MapDef, type PropDef } from '../../content/maps';
 import { propState } from '../propState';
 import type { GroundKey } from '../../art/world';
+import { FACES, STEP, faceKey, type FaceKind } from '../../art/depth';
+import { terrainOf } from '../../content/terrain';
+import { INK } from '../../art/cel';
 import type { PropKind } from '../../art/world';
-import { FOES } from '../battle/foes';
+import { FOES, foeTextures } from '../battle/foes';
 import { clearHeld, currentDir, onAction, type Action } from '../input';
-import { G, flag, world } from '../state';
+import { G, flag, toast, world } from '../state';
 import { getArt, capeOf } from '../portraits';
-import { T, heroKey, walkerKey } from '../textures';
+import { SHADOW_LENGTH, SHADOW_SHEAR, T, heroKey, walkerKey } from '../textures';
 
 const MOVE_MS = 170;
 const DV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -23,11 +26,6 @@ interface FoeObj { id: string; key: string; spr: Phaser.GameObjects.Image; bob: 
 
 export interface WorldData { map: string; x: number; y: number; dir: Dir }
 
-const GROUND: Record<string, GroundKey[]> = {
-  '.': ['grass', 'grass2', 'grass3', 'grass'], ',': ['flowers'], '"': ['flowers2'], g: ['forest', 'forest2'], '=': ['path', 'path2'],
-  s: ['stone'], p: ['plaza'], '~': ['water'], c: ['cave', 'cave2'], C: ['cavewall', 'cavewall2'],
-};
-const SOLID_GROUND = new Set(['~', 'C']);
 const feetY = (y: number): number => y * T + 58;
 const cx = (x: number): number => x * T + 32;
 
@@ -51,6 +49,10 @@ export class WorldScene extends Phaser.Scene {
   enteredAt = 0;
   /** No surprise encounters until this time (after running away). */
   graceUntil = 0;
+  shade: Phaser.GameObjects.Image | null = null;
+  fxTime = 0;
+  fxFrames = 0;
+  fxChecked = false;
 
   constructor() { super('world'); }
 
@@ -70,20 +72,21 @@ export class WorldScene extends Phaser.Scene {
 
     // ground
     const data: number[][] = m.ground.map((row, y) => row.map((ch, x) => {
-      const opts = GROUND[ch] ?? GROUND['.']!;
+      const opts = terrainOf(ch).tiles as GroundKey[];
       const key = opts[(x * 7 + y * 13) % opts.length]!;
       if (ch === '~') this.waterTiles.push([x, y]);
-      return art.tileIndex[key];
+      return art.tileIndex[key] ?? 0;
     }));
     const tm = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
     const ts = tm.addTilesetImage('tiles', 'tiles', T, T, 0, 0)!;
     this.layer = tm.createLayer(0, ts, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.layer.setDepth(-10);
-    this.drawShores();
+    this.bakeDepth();
 
     // props
     this.solidProps = Array.from({ length: m.h }, () => Array<boolean>(m.w).fill(false));
     for (const p of m.props) this.addProp(p);
+    this.shade = this.add.image(0, 0, this.shadeTexture().key).setOrigin(0).setDepth(-8).setAlpha(0.3);
     this.refreshProps();
 
     // characters
@@ -102,10 +105,11 @@ export class WorldScene extends Phaser.Scene {
       this.marks.set(n.id, mk);
     }
     for (const f of m.foes) this.addFoe(f.id, f.key, f.x, f.y);
-    if (m.id === BOSS_SPOT.map && !flag('boss')) this.addBoss();
+    if (m.boss && !flag(m.boss.flag)) this.addBoss();
 
     // atmosphere
     if (m.dark) this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(9000);
+    this.applyFx();
     if (m.id === 'village') { this.tint = this.add.rectangle(0, 0, 1280, 720, 0x1c1c5a, 0.2).setOrigin(0).setScrollFactor(0).setDepth(8999); this.tint.setVisible(!flag('restored')); }
 
     // camera
@@ -138,7 +142,7 @@ export class WorldScene extends Phaser.Scene {
     else img = this.add.image(cx(p.x), (p.y + 1) * T - 2, `prop-${p.kind}`).setOrigin(0.5, 1);
     if (img.depth === 0) img.setDepth(img.y - 8);
     if (p.kind === 'pedestal') {
-      const top = this.add.image(cx(p.x), (p.y + 1) * T - 34, 'prop-lumenCracked').setOrigin(0.5, 1).setDepth(img.y - 6);
+      const top = this.add.image(cx(p.x), (p.y + 1) * T - 34, 'prop-lumenCracked').setOrigin(0.5, 1).setDepth(img.y - 6).setData('lift', 32);
       this.extra.push(top);
       img.setData('crystal', top);
     }
@@ -169,6 +173,7 @@ export class WorldScene extends Phaser.Scene {
       if (seal) seal.setVisible(!flag('lesson:twin-strike'));
     }
     if (this.tint) this.tint.setVisible(!flag('restored'));
+    this.drawShadows();
   }
 
   /** What a prop should look like now, or null if it's gone. */
@@ -181,32 +186,101 @@ export class WorldScene extends Phaser.Scene {
 
   addFoe(id: string, key: string, x: number, y: number): void {
     const def = FOES[key]!;
-    const spr = this.add.image(cx(x), feetY(y) - 4, `shard-${def.veil ? 'veil' : def.hue}`).setOrigin(0.5, 1);
+    const spr = this.add.image(cx(x), feetY(y) - 4, foeTextures(def).world).setOrigin(0.5, 1);
     const f: FoeObj = { id, key, spr, bob: null, x, y, hx: x, hy: y, moving: false, cool: 600 + Math.random() * 900, alive: true };
     this.tweens.add({ targets: spr, scaleY: 0.92, scaleX: 1.05, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.foes.push(f);
   }
 
   addBoss(): void {
-    const spr = this.add.image(cx(BOSS_SPOT.x), feetY(BOSS_SPOT.y) + 10, 'boss').setOrigin(0.5, 1).setScale(1.2);
+    const b = this.def.boss!;
+    const spr = this.add.image(cx(b.x), feetY(b.y) + 10, b.sprite).setOrigin(0.5, 1).setScale(b.scale ?? 1);
     spr.setDepth(spr.y);
-    const minis = [0, 1, 2].map(() => this.add.image(0, 0, 'mini-teal').setDepth(spr.y + 1));
+    const minis = b.minis ? [0, 1, 2].map(() => this.add.image(0, 0, b.minis!).setDepth(spr.y + 1)) : [];
     this.boss = { spr, minis };
     this.tweens.add({ targets: spr, y: spr.y - 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  drawShores(): void {
-    const g = this.add.graphics().setDepth(-9);
-    g.lineStyle(4, 0x1b1530, 0.85);
-    const m = this.def;
-    const isW = (x: number, y: number): boolean => m.ground[y]?.[x] === '~';
-    for (const [x, y] of this.waterTilesFromMap()) {
-      if (!isW(x, y - 1)) g.lineBetween(x * T, y * T, (x + 1) * T, y * T);
-      if (!isW(x, y + 1)) g.lineBetween(x * T, (y + 1) * T, (x + 1) * T, (y + 1) * T);
-      if (!isW(x - 1, y)) g.lineBetween(x * T, y * T, x * T, (y + 1) * T);
-      if (!isW(x + 1, y)) g.lineBetween((x + 1) * T, y * T, (x + 1) * T, (y + 1) * T);
+  /**
+   * 3/4 view: bakes the ground's height steps into one image per map. Where the
+   * ground drops toward the viewer, the higher ground's front face is drawn on
+   * the lower tile (a grass lip, a bank down to water, a cave wall's rock face);
+   * side steps get an ink line, plus a soft shadow when the high side is west.
+   */
+  bakeDepth(): void {
+    const m = this.def, key = `decor-${m.id}`;
+    if (!this.textures.exists(key)) {
+      const art = getArt();
+      const tex = this.textures.createCanvas(key, m.w * T, m.h * T)!;
+      const g = tex.getContext();
+      const at = (x: number, y: number): string | undefined => m.ground[y]?.[x];
+      const ht = (c: string | undefined): number => (c === undefined ? 0 : terrainOf(c).height);
+      const faceOnto = (x: number, y: number): number => { const a = at(x, y - 1), b = at(x, y); return a !== undefined && b !== undefined && ht(a) > ht(b) ? (ht(a) - ht(b)) * STEP : 0; };
+      const pick = (kind: FaceKind, h: number, water: boolean): HTMLCanvasElement | undefined => {
+        const opts = FACES.filter(([k, , w]) => k === kind && w === water).sort((p, q) => Math.abs(p[1] - h) - Math.abs(q[1] - h));
+        return opts[0] ? art.canvases[faceKey(kind, opts[0][1], water)] : undefined;
+      };
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+        const here = at(x, y)!, hh = ht(here);
+        // west/east steps
+        const r = at(x + 1, y);
+        if (r !== undefined && ht(r) !== hh) {
+          const big = Math.abs(ht(r) - hh) > 1;
+          if (hh > ht(r)) { const gr = g.createLinearGradient((x + 1) * T, 0, (x + 1) * T + 12, 0); gr.addColorStop(0, 'rgba(26,18,56,0.28)'); gr.addColorStop(1, 'rgba(26,18,56,0)'); g.fillStyle = gr; g.fillRect((x + 1) * T, y * T, 12, T); }
+          g.fillStyle = big ? 'rgba(27,21,48,0.85)' : 'rgba(27,21,48,0.45)';
+          g.fillRect((x + 1) * T - 1, y * T, 2, T);
+        }
+        // faces down onto this tile from the tile above
+        const fh = faceOnto(x, y);
+        if (fh) {
+          const above = at(x, y - 1)!;
+          const kind = terrainOf(above).face ?? 'earth';
+          const face = pick(kind === 'stone' && terrainOf(here).steps ? 'stairs' : kind, fh, terrainOf(here).height < 0);
+          if (face) g.drawImage(face, x * T, y * T, T, face.height);
+          const fhPx = face?.height ?? fh;
+          g.fillStyle = INK;
+          if (!faceOnto(x - 1, y)) g.fillRect(x * T - 1, y * T, 2, fhPx);
+          if (!faceOnto(x + 1, y)) g.fillRect((x + 1) * T - 1, y * T, 2, fhPx);
+        } else if (y > 0 && ht(at(x, y - 1)) < hh) {
+          // the far edge of higher ground: a light rim (and an ink line where it meets water)
+          if (at(x, y - 1) === '~') { g.fillStyle = 'rgba(27,21,48,0.85)'; g.fillRect(x * T, y * T - 1, T, 3); }
+          g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x * T, y * T + 2, T, 2);
+        }
+      }
+      tex.refresh();
     }
+    this.add.image(0, 0, key).setOrigin(0).setDepth(-9);
   }
+
+  /** One canvas per map holding every prop's cast shadow, drawn solid and faded once so overlaps don't darken. */
+  shadeTexture(): Phaser.Textures.CanvasTexture {
+    const key = `shade-${this.def.id}`;
+    return (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, this.def.w * T, this.def.h * T)) as Phaser.Textures.CanvasTexture;
+  }
+  drawShadows(): void {
+    const tex = this.shadeTexture(), g = tex.getContext(), art = getArt();
+    g.clearRect(0, 0, tex.width, tex.height);
+    const cast = (img: Phaser.GameObjects.Image): void => {
+      if (!img.visible) return;
+      const sh = art.canvases[`shadow-${img.texture.key.replace(/^prop-/, '')}`];
+      // something standing on top of another prop (the crystal on its pedestal) casts from that height
+      const lift = (img.getData('lift') as number | undefined) ?? 0;
+      if (sh) g.drawImage(sh, img.x - img.displayOriginX + lift * SHADOW_SHEAR, img.y - img.displayOriginY + lift * (1 + SHADOW_LENGTH));
+    };
+    for (const { img } of this.props) cast(img);
+    for (const e of this.extra) if (e instanceof Phaser.GameObjects.Image) cast(e);
+    tex.refresh();
+  }
+
+  /** Camera finish: a light vignette that frames the scene like a diorama. F toggles it. */
+  applyFx(): void {
+    const f = this.cameras.main.filters.external;
+    f.clear();
+    if (!G.fx) return;
+    // (Phaser's tilt-shift filter washed the colors out and costs 100 samples a pixel, so it's not used.)
+    if (!this.def.dark) f.addVignette(0.5, 0.5, 0.95, 0.22);
+  }
+
   waterTilesFromMap(): [number, number][] {
     const out: [number, number][] = [];
     this.def.ground.forEach((row, y) => row.forEach((ch, x) => { if (ch === '~') out.push([x, y]); }));
@@ -233,15 +307,16 @@ export class WorldScene extends Phaser.Scene {
     if (x < 0 || y < 0 || x >= m.w || y >= m.h) return false;
     const p = this.propAt(x, y);
     if (p && WALKABLE_PROPS.has(this.propKind(p)!)) return true;
-    if (SOLID_GROUND.has(m.ground[y]![x]!)) return false;
+    if (terrainOf(m.ground[y]![x]).solid) return false;
     if (this.solidProps[y]![x]) return false;
     if (this.npcAt(x, y)) return false;
-    if (this.boss && Math.abs(x - BOSS_SPOT.x) <= 1 && Math.abs(y - BOSS_SPOT.y) <= 1) return false;
+    if (this.boss && m.boss && Math.abs(x - m.boss.x) <= 1 && Math.abs(y - m.boss.y) <= 1) return false;
     return true;
   }
 
   /* ---------- input + movement ---------- */
   onAction(a: Action): void {
+    if (a === 'fx') { G.fx = !G.fx; try { localStorage.setItem('rw-fx', G.fx ? '1' : '0'); } catch { /* storage may be blocked */ } this.applyFx(); return; }
     if (G.mode !== 'explore' || this.player.moving) return;
     if (a === 'ok') this.interact();
   }
@@ -362,7 +437,7 @@ export class WorldScene extends Phaser.Scene {
   refresh(): void {
     this.refreshProps();
     this.refreshMarks();
-    if (this.boss && flag('boss')) { this.boss.spr.destroy(); this.boss.minis.forEach(m => m.destroy()); this.boss = null; }
+    if (this.boss && this.def.boss && flag(this.def.boss.flag)) { this.boss.spr.destroy(); this.boss.minis.forEach(m => m.destroy()); this.boss = null; }
     this.faceSprite(this.player, this.player.dir, 0);
   }
 
@@ -384,7 +459,20 @@ export class WorldScene extends Phaser.Scene {
     } });
   }
 
+  /** If effects drag the frame rate down for a few seconds, turn them off (F turns them back on). */
+  watchFps(dt: number): void {
+    if (!G.fx || this.fxChecked || (window as unknown as Record<string, unknown>).__RW_TEST__) return;
+    this.fxTime += dt;
+    if (this.fxTime < 2000) return;
+    this.fxFrames++;
+    if (this.fxTime < 6000) return;
+    this.fxChecked = true;
+    const fps = (this.fxFrames * 1000) / (this.fxTime - 2000);
+    if (fps < 30) { G.fx = false; this.applyFx(); toast('Effects off so the game runs smoothly. Press F to turn them back on.'); }
+  }
+
   update(time: number, dt: number): void {
+    this.watchFps(dt);
     const p = this.player;
     if (G.mode === 'explore' && !p.moving) { const d = currentDir(); if (d) this.tryMove(d); }
     if (G.mode === 'explore') for (const f of this.foes) this.updateFoe(f, dt);

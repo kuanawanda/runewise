@@ -1,0 +1,50 @@
+# Adding a chapter
+
+A chapter is one curriculum unit as a playable region: a few maps, four lessons (each a checkpoint), foes whose battles use the chapter's skills, a trial that raises a stat, a boss, two or three dice checks, side quests, and a report. Chapter 1 (Whisperwood, `src/game/story/chapter1.ts`) is the reference.
+
+Everything a chapter adds goes in **its own files** and registers itself. The only shared files you touch are one line in `src/game/chapterList.ts`, plus `src/content/campaign.ts` if the chapter's description changes.
+
+## Files for a chapter `chN`
+
+```
+curriculum/grade4/chN-<region>/01-<lesson>.md … 04-<lesson>.md   lessons (format: curriculum/README.md)
+src/chapters/chN/
+  index.ts      the ChapterModule: story, hooks, quests, battle hooks; registerChapter(...)
+  maps.ts       its maps (MapDef), added to MAPS; terrain and props it needs
+  art.ts        defineGround / defineProp / defineSprite / defineBackdrop calls (cel-shaded SVG, src/art/cel.ts)
+  skills.ts     riddle builders and checks with misconception tags; defineRiddleSpec + definePractice
+  battle.ts     its battle mode(s) in BATTLE_MODES, and its foes added to FOES
+  *.test.ts     unit tests: every generator's answers pass their own checks, misconceptions are caught, lessons parse
+scripts/bots/chN.js   a bot that plays the chapter from the #chN demo link
+```
+
+## The pieces, and where they plug in
+
+| Need | Use | Defined in |
+|---|---|---|
+| Chapter story and hooks | `registerChapter({ id, maps, start, mainQuest, talk, interact, onEnter, onStep, canLeave, npcMark, backdrop, lessonSpots, minimap, complete, report, demo })` | `src/game/chapters.ts` |
+| Maps | `Object.assign(MAPS, { docks: docksMap() })`; map ids must be unique across chapters | `src/content/maps.ts` (`MapDef`, `FOOTPRINT`, `WALKABLE_PROPS`) |
+| New ground | `defineTerrain('w', { tiles: ['planks', 'planks2'], height: 1, color: '#a0703a' })` + `defineGround('planks', () => svgBody)` | `src/content/terrain.ts`, `src/art/world.ts` |
+| New props | `defineProp('crate', () => ({ w, h, svg }))`; big props: `FOOTPRINT.warehouse = [5, 3]`; walk-through: `WALKABLE_PROPS.add('plank')` | `src/art/world.ts` |
+| Props that change with the story | `PROP_STATE['myChest'] = () => flag('ch2:chest') ? 'chestOpen' : 'chest'` | `src/game/propState.ts` |
+| Foe and NPC sprites, battle art | `defineSprite(key, () => svgDoc, w, h)`; battle backdrops `defineBackdrop(key, () => svgDoc)` (1280×720) | `src/art/registry.ts`, `src/art/battlers.ts` |
+| NPC look on the map | add a `Look` to `LOOKS` in your art.ts (`LOOKS.captain = {...}`); textures are built for every look | `src/art/walkers.ts` |
+| Foes | `Object.assign(FOES, { crab: { name, mode: 'mult', sprite: { world, battle }, atk, xp, glimmer, drop, data } })` | `src/game/battle/foes.ts` |
+| Battle rules | `BATTLE_MODES.mult = { init, hpHtml, commands, act, check, nextPhase }`, using the kit: `ask`, `blog`, `renderEHP`, `scene()`, `pickCards`, `markPerfect`, `battleSay` | `src/game/battle/battle.ts` (see `fractions.ts`) |
+| Riddles | a `Riddle` with `blanks: [{ kind: 'whole' }]` or `'decimal'`, `check()` returning a `mistake` tag, two hints and a worked example, and an optional `visual` (HTML) | `src/learning/riddles.ts`, `src/ui/riddle.ts` |
+| Lesson riddle lines | `defineRiddleSpec({ example: 'multiply 23 x 4', test: /^multiply (\d+) x (\d+)$/, parse })` and `definePractice('mult2x1', (tier, rng) => riddle)` | `src/content/lessons.ts` |
+| Lessons in the game | `await playLesson('lesson-id')` (checkpoint + variant choice), and `RESUME['lesson-id'] = fn` so a defeat replays it with its story | `src/game/lessons.ts` |
+| Quests | `Object.assign(QUESTS, { 'ch2-main': { id, kind: 'main', title, giver, steps, reward } })` | `src/game/quests.ts` |
+| Dice checks | `skillCheck({ id, stat, dc, title, attempt })` | `src/game/checks.ts` |
+| Items and abilities | `defineItem(id, { name, desc, price })`, `definePower('Array Strike', 'desc')` | `src/hero/hero.ts` |
+| Skills (learner model) | listed in `SKILLS` in `src/learning/skills.ts` (already added for chapters 2–4) | |
+
+## Rules of the road
+
+- **Flags** start with the chapter id (`ch2:metCaptain`), so chapters never collide.
+- **3/4 view:** maps are grids of terrain codes; heights come from the terrain table, and front faces and shadows are drawn automatically. Give raised areas a `face` (`earth`, `stone`, `rock`); a raised face over a terrain with `steps: true` is drawn as stairs.
+- **Every riddle must be gradeable by code.** The learner model and the learning log depend on `check()` and the `mistake` tags. Name the common misconception for each skill (for example `forgotRegroup`, `placeValueShift`, `remainderTooBig`).
+- **Exact hits are Perfect Strikes.** Keep the core idea: a foe's health is a number in the chapter's math, and hitting it exactly earns bonus loot.
+- **Lessons are checkpoints, and defeat replays them** in a different variant. Each lesson needs at least three variants. `npm test` checks the files.
+- **Tone:** warm, short lines for 9–10-year-olds; Echo the owl is the guide. Never shame a mistake.
+- **Done means:** `npm run typecheck` and `npm test` pass; `npx vite build --mode game && node scripts/inline.mjs game` builds; `SCENARIO=chN node scripts/playtest.mjs` finishes the chapter with no page errors; and you looked at screenshots of each map and battle.

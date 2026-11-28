@@ -1,17 +1,37 @@
-/** Foes of chapter 1. Health is a fraction bar; `mode` decides which riddles fight them. */
+/**
+ * Foe definitions. `mode` picks the battle mode (battle.ts BATTLE_MODES) that
+ * decides what the foe's health looks like and which riddles hurt it. Chapter 1's
+ * modes are in fractions.ts; other chapters register their own and add foes here
+ * with Object.assign(FOES, {...}). Keys must be unique across chapters.
+ */
 import type { ItemId } from '../../hero/hero';
 
 export interface FoeDef {
   name: string;
-  hue: 'teal' | 'veil' | 'gold' | 'boss' | 'warden';
-  /** like: same-denominator runes; unlike: Twin Strike territory; trial: three seals */
-  mode: 'like' | 'unlike' | 'trial';
+  /** Chapter 1's Shardling colors; other foes give `sprite` instead. */
+  hue?: 'teal' | 'veil' | 'gold' | 'boss' | 'warden';
+  /** Texture keys: on the map, and in battle. */
+  sprite?: { world: string; battle: string; battleScale?: number };
+  /** like: same-denominator runes; unlike: Twin Strike territory; trial: three seals; or a chapter's own mode. */
+  mode: string;
   veil?: boolean;
   atk: [number, number];
   xp: number;
   glimmer: [number, number];
   drop?: ItemId;
   phases?: number;
+  /** Anything a battle mode wants to know (number ranges, special rules...). */
+  data?: Record<string, unknown>;
+}
+
+/** Texture keys for a foe, with chapter 1's Shardling defaults. */
+export function foeTextures(def: FoeDef, veiled = !!def.veil): { world: string; battle: string } {
+  if (def.sprite) return def.sprite;
+  const hue = def.hue ?? 'teal';
+  return {
+    world: hue === 'boss' ? 'boss' : `shard-${veiled ? 'veil' : hue}`,
+    battle: hue === 'warden' ? 'wardenB' : hue === 'boss' ? 'bossB' : `shardB-${veiled ? 'veil' : hue}`,
+  };
 }
 
 export const FOES: Record<string, FoeDef> = {

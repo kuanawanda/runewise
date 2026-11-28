@@ -56,7 +56,7 @@ export function buildProps(m: MapDef, g: Ground, art: Art): Props {
         if (p.kind === 'tree') tree(V, cx + jx, y0, cz + jz, s, rot, r);
         else if (p.kind === 'pine') pine(V, cx + jx, y0, cz + jz, s, rot, r);
         else bush(V, cx + jx * 0.4, y0, cz + jz * 0.4, s, rot);
-        cardSpots[p.kind].push(new THREE.Matrix4().compose(new THREE.Vector3(cx + jx * 0.5, y0, cz + jz * 0.5), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
+        cardSpots[p.kind as 'tree' | 'pine' | 'bush'].push(new THREE.Matrix4().compose(new THREE.Vector3(cx + jx * 0.5, y0, cz + jz * 0.5), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
         break;
       }
       default: break;

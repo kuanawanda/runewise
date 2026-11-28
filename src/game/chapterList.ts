@@ -1,0 +1,5 @@
+/**
+ * Every playable chapter, imported for its side effect of registering itself
+ * (and its maps, foes, art and quests). Add one line per new chapter.
+ */
+import './story/chapter1';

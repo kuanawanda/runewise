@@ -124,7 +124,12 @@ export function bgVillage(): string {
     `<path d="M0 260 H640 M0 310 H640" stroke="#a79e8c" stroke-width="2.5"/>`;
 }
 
-export const battleBackdrop = (k: 'forest' | 'shrine' | 'cave' | 'village'): string =>
+/** Battle backdrops added by chapters (1280×720 SVG documents). */
+export const BACKDROPS: Record<string, () => string> = {};
+export const defineBackdrop = (key: string, svgDoc: () => string): void => { BACKDROPS[key] = svgDoc; };
+export const backdropKeys = (): string[] => ['forest', 'shrine', 'cave', 'village', ...Object.keys(BACKDROPS)];
+export const battleBackdrop = (k: string): string => BACKDROPS[k] ? BACKDROPS[k]!() : builtinBackdrop(k as 'forest');
+const builtinBackdrop = (k: 'forest' | 'shrine' | 'cave' | 'village'): string =>
   svg(1280, 720, k === 'forest' ? bgForest() : k === 'shrine' ? bgShrine() : k === 'cave' ? bgCave() : bgVillage(), '0 0 640 360');
 
 export const heroBattleSvg = (cape?: [string, string]): string => svg(260, 338, heroBattle(cape), '0 0 200 260');

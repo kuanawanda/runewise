@@ -42,6 +42,7 @@ const TOUCH = matchMedia('(pointer: coarse)').matches;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function visuals(q: Riddle): string {
+  if (q.visual !== undefined) return q.visual;
   const lab = (f: Frac): string => `<span class="lab">${markup(`[${f.n}/${f.d}]`)}</span>`;
   const [a, b] = q.parts;
   if (q.kind === 'simplify' && a) return `<div class="vrow">${lab(a)}${fbar(a.n, a.d, 'veil')}</div>`;
@@ -52,9 +53,19 @@ function visuals(q: Riddle): string {
   return '';
 }
 
-function blankHtml(i: number, den?: number): string {
-  const bottom = den ? `<span class="fixed">${den}</span>` : `<input id="qd${i}" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="bottom number ${i + 1}">`;
-  return `<span class="blank"><input id="qn${i}" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="top number ${i + 1}"><span class="bar"></span>${bottom}</span>`;
+const MAXLEN = { frac: 3, whole: 7, decimal: 7 } as const;
+function blankHtml(i: number, b: Riddle['blanks'][number]): string {
+  const kind = b.kind ?? 'frac';
+  if (kind !== 'frac') return `<span class="blank one"><input id="qn${i}" data-kind="${kind}" inputmode="${kind === 'decimal' ? 'decimal' : 'numeric'}" autocomplete="off" maxlength="${MAXLEN[kind]}" aria-label="answer ${i + 1}"></span>`;
+  const bottom = b.den ? `<span class="fixed">${b.den}</span>` : `<input id="qd${i}" data-kind="frac" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="bottom number ${i + 1}">`;
+  return `<span class="blank"><input id="qn${i}" data-kind="frac" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="top number ${i + 1}"><span class="bar"></span>${bottom}</span>`;
+}
+/** "0.75" → 75/100, "2.5" → 25/10; null if it isn't a plain decimal. */
+function parseDecimal(s: string): { n: number; d: number } | null {
+  const m = s.trim().match(/^(\d*)(?:\.(\d+))?$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  const places = m[2]?.length ?? 0;
+  return { n: Number((m[1] || '0') + (m[2] ?? '')), d: 10 ** places };
 }
 
 export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult> {
@@ -65,10 +76,11 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
   // Style the operators before markup, via placeholders, so HTML attributes (class="...") are never touched.
   let expr = markup(q.expr.replace(/ \+ /g, ' \u0001 ').replace(/ = /g, ' \u0002 '))
     .replace(/\u0001/g, '<span class="op">+</span>').replace(/\u0002/g, '<span class="op">=</span>');
-  q.blanks.forEach((b, i) => (expr = expr.replace(`%${i}`, blankHtml(i, b.den))));
+  q.blanks.forEach((b, i) => (expr = expr.replace(`%${i}`, blankHtml(i, b))));
+  const hasDecimal = q.blanks.some(b => b.kind === 'decimal');
   el.innerHTML = `<h3>${q.title}</h3><div class="qprompt">${markup(q.prompt)}</div><div class="qvis">${visuals(q)}</div>
     <div class="qexpr">${expr}</div>
-    <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" data-k="del">Del</button><button type="button" data-k="next">Next box</button></div>
+    <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}${hasDecimal ? '<button type="button" data-k=".">.</button>' : ''}<button type="button" data-k="del">Del</button><button type="button" data-k="next">Next box</button></div>
     <div class="qrow"><button type="button" class="qbtn go" id="qGo">${opts.goLabel ?? 'Answer'} <kbd>Enter</kbd></button><button type="button" class="qbtn" id="qHint">Ask Echo <kbd>H</kbd></button><span class="dim small">Tab or / moves between boxes</span></div>
     <div class="qfb" id="qfb" aria-live="polite"></div><div id="qh"></div>`;
 
@@ -123,10 +135,12 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
 
     function submit(): void {
       if (closed) return;
-      const raw = q.blanks.map((b, i) => ({
-        n: parseInt(($(`#qn${i}`) as HTMLInputElement).value, 10),
-        d: b.den ?? parseInt(($(`#qd${i}`) as HTMLInputElement).value, 10),
-      }));
+      const raw = q.blanks.map((b, i) => {
+        const top = ($(`#qn${i}`) as HTMLInputElement).value;
+        if (b.kind === 'whole') return { n: top.trim() === '' ? NaN : Number(top), d: 1 };
+        if (b.kind === 'decimal') return parseDecimal(top) ?? { n: NaN, d: 1 };
+        return { n: parseInt(top, 10), d: b.den ?? parseInt(($(`#qd${i}`) as HTMLInputElement).value, 10) };
+      });
       const problem = validateEntry(raw);
       if (problem) { feedback(problem, 'no'); return; }
       const vals = raw.map(v => F(v.n, v.d));
@@ -143,7 +157,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       mistakes.push(r.mistake);
       if (r.partial) { helped = true; feedback(markup(r.msg), 'no'); return; }
       wrong++;
-      feedback(`${markup(r.msg)} <span class="dim">+3 XP for trying</span>`, 'no');
+      feedback(`${markup(r.msg)} <span class="dim">+1 XP for trying</span>`, 'no');
       if (!opts.battle) { if (hintLevel === 0) hint(); return; }
       if (feathers > 0 && opts.useFeather) {
         owlNote(`Use a <b>Phoenix Feather</b> to try again without losing your turn? You have ${feathers}. <button type="button" class="qbtn" id="qFea">Use it</button> <button type="button" class="qbtn" id="qNo">No thanks</button>`);
@@ -160,13 +174,15 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
     };
     inputs.forEach((inp, i) => {
       inp.addEventListener('focus', () => (focus = i));
-      inp.addEventListener('input', () => (inp.value = inp.value.replace(/\D/g, '').slice(0, 2)));
+      const kind = inp.dataset.kind as keyof typeof MAXLEN;
+      inp.addEventListener('input', () => (inp.value = (kind === 'decimal' ? inp.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') : inp.value.replace(/\D/g, '')).slice(0, MAXLEN[kind])));
     });
     el.querySelectorAll<HTMLButtonElement>('.keypad button').forEach(b => (b.onclick = () => {
       const k = b.dataset.k!, inp = inputs[focus]!;
       if (k === 'next') nextBox();
       else if (k === 'del') inp.value = inp.value.slice(0, -1);
-      else if (inp.value.length < 2) inp.value += k;
+      else if (k === '.' && (inp.dataset.kind !== 'decimal' || inp.value.includes('.'))) return;
+      else if (inp.value.length < MAXLEN[inp.dataset.kind as keyof typeof MAXLEN]) inp.value += k;
     }));
     $('#qGo').onclick = () => submit();
     $('#qHint').onclick = () => hint();

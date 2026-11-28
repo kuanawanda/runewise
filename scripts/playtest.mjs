@@ -5,6 +5,7 @@
 //      SNAP=label1,label2 (moments to screenshot; default: a standard set), STOP=label (halt there),
 //      SCENARIO=cave (start from the #cave shortcut: gate lesson, boss, Lumen puzzle, finale, report),
 //      SCENARIO=defeat (like cave, but lose to the boss first: rewind, respawn, a different lesson variant).
+//      SCENARIO=ch2 (or any scripts/bots/<name>.js): a chapter's own bot, starting from the #<name> demo link.
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -29,7 +30,10 @@ await page.exposeFunction('__snap', async label => {
   await page.screenshot({ path: join(shots, `${String(++snapped).padStart(2, '0')}-${label.replace(/[^a-z0-9]+/gi, '_')}.png`) });
 });
 await page.addInitScript(`window.__RW_TEST__ = true; window.__BOT_STOP = ${JSON.stringify(process.env.STOP || '')}; window.__BOT_SCENARIO = ${JSON.stringify(process.env.SCENARIO || '')};`);
-await page.goto('file://' + resolve('dist/game.html') + (['cave', 'defeat'].includes(process.env.SCENARIO) ? '#cave' : ''));
+const scen = process.env.SCENARIO || '';
+const plugFile = scen && existsSync(`scripts/bots/${scen}.js`) ? `scripts/bots/${scen}.js` : '';
+await page.goto('file://' + resolve('dist/game.html') + (['cave', 'defeat'].includes(scen) ? '#cave' : plugFile ? `#${scen}` : ''));
+if (plugFile) await page.addScriptTag({ content: readFileSync(plugFile, 'utf8') });
 const done = new Promise(res => page.on('console', m => { if (/^BOT (DONE|FAILED|STOPPED)/.test(m.text())) res(m.text()); }));
 await page.addScriptTag({ content: readFileSync('scripts/gamebot.js', 'utf8') });
 const result = await Promise.race([done, new Promise(r => setTimeout(() => r('TIMEOUT'), Number(process.env.TIMEOUT || 900000)))]);

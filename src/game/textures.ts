@@ -3,10 +3,12 @@
  * textures; the dialog uses some as portraits. Swapping in real artwork later
  * means loading PNG atlases under the same keys instead.
  */
-import { battleBackdrop, heroBattleSvg, owlBattleSvg, wardenBattleSvg } from '../art/battlers';
+import { backdropKeys, battleBackdrop, heroBattleSvg, owlBattleSvg, wardenBattleSvg } from '../art/battlers';
+import { SPRITES } from '../art/registry';
 import { CAPES, LOOKS, gloomshardSvg, owlWalkerSvg, shardlingSvg, walkerSvg, type Facing, type Frame } from '../art/walkers';
 import { GROUND_KEYS, PROP_KINDS, groundSvg, propArt, type GroundKey } from '../art/world';
 import { INK } from '../art/cel';
+import { FACES, faceKey, faceSvg } from '../art/depth';
 
 export const T = 64;
 
@@ -55,7 +57,9 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
   for (const [cape, cols] of Object.entries(CAPES)) jobs.push([`heroB:${cape}`, heroBattleSvg(cols), 260, 338]);
   for (const k of PROP_KINDS) { const p = propArt(k); jobs.push([`prop-${k}`, p.svg, p.w, p.h]); }
   for (const k of GROUND_KEYS) jobs.push([`ground-${k}`, groundSvg(k), T, T]);
-  for (const k of ['forest', 'shrine', 'cave', 'village'] as const) jobs.push([`bg-${k}`, battleBackdrop(k), 1280, 720]);
+  for (const [kind, h, water] of FACES) jobs.push([faceKey(kind, h, water), faceSvg(kind, h, water), T, h]);
+  for (const k of backdropKeys()) jobs.push([`bg-${k}`, battleBackdrop(k), 1280, 720]);
+  for (const [k, sp] of Object.entries(SPRITES)) jobs.push([k, sp.svg(), sp.w, sp.h]);
   jobs.push(['mark', `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="40" viewBox="0 0 28 40"><path d="M14 2 L26 14 L14 38 L2 14 Z" fill="#f5c451" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 8 V22 M14 27 V29" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/></svg>`, 28, 40]);
 
   const canvases: Record<string, HTMLCanvasElement> = {};
@@ -72,6 +76,9 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
   const g = tileset.getContext('2d')!;
   const tileIndex = {} as Record<GroundKey, number>;
   GROUND_KEYS.forEach((k, i) => { g.drawImage(canvases[`ground-${k}`]!, (i % cols) * T, Math.floor(i / cols) * T); tileIndex[k] = i; });
+
+  // cast shadows for props (3/4 view: sun from the upper left, shadows fall down and to the right)
+  for (const k of PROP_KINDS) if (!FLAT_PROPS.has(k)) canvases[`shadow-${k}`] = castShadow(canvases[`prop-${k}`]!);
 
   // cave darkness: a soft vignette, and a small dot for particles
   canvases.vignette = radial(1280, 720, 'rgba(8,6,22,0)', 'rgba(8,6,22,0.62)');
@@ -91,6 +98,32 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
   portraits.gloom = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d')!.drawImage(canvases.boss!, 0, 4, 96, 108); return c; })();
   portraits.warden = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d')!.drawImage(canvases.wardenB!, 70, 20, 150, 150, 0, 0, 96, 96); return c; })();
   return { canvases, tileset, tileIndex, portraits };
+}
+
+/** Props that lie flat on the ground and cast no shadow. */
+const FLAT_PROPS = new Set(['bridge', 'bridgeBroken', 'caveMouth']);
+/** How far a shadow leans right and how long it falls, per pixel of height. */
+export const SHADOW_SHEAR = 0.62, SHADOW_LENGTH = 0.3;
+
+/**
+ * A prop's silhouette sheared onto the ground: solid, so the world can draw all
+ * shadows into one layer and fade that layer once (overlaps don't get darker).
+ * Points at the prop's base stay put, so it's drawn at the prop's top-left.
+ */
+function castShadow(src: HTMLCanvasElement): HTMLCanvasElement {
+  const W = src.width, H = src.height;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(W + SHADOW_SHEAR * H) + 2; c.height = Math.ceil(H * (1 + SHADOW_LENGTH)) + 2;
+  const g = c.getContext('2d')!;
+  g.setTransform(1, 0, -SHADOW_SHEAR, -SHADOW_LENGTH, SHADOW_SHEAR * H, (1 + SHADOW_LENGTH) * H);
+  g.filter = 'blur(1.2px)';
+  g.drawImage(src, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.filter = 'none';
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#1a1238';
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
 }
 
 function radial(w: number, h: number, inner: string, outer: string): HTMLCanvasElement {

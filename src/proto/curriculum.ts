@@ -10,7 +10,7 @@ import { LESSONS, buildRiddle, lessonList, practiceFor, type Lesson, type Lesson
 import { FOES } from '../game/battle/foes';
 import { BOUNTIES, QUESTS } from '../game/quests';
 import { DC, successChance } from '../hero/checks';
-import { BASE_HP, FIELD_VERBS, GEAR, HP_PER_LEVEL, ITEMS, LEVEL_XP, MAX_INSPIRATION, TALENTS, XP_PER_MISS, xpForRiddle } from '../hero/hero';
+import { BASE_HP, FIELD_VERBS, GEAR, itemDef, HP_PER_LEVEL, ITEMS, LEVEL_XP, MAX_INSPIRATION, TALENTS, XP_PER_MISS, xpForRiddle } from '../hero/hero';
 import { F, type Frac } from '../learning/fraction';
 import { makeRng } from '../learning/rng';
 import type { Riddle } from '../learning/riddles';
@@ -112,9 +112,9 @@ function oddsTable(): string {
   </tbody></table></div><p class="small muted">Chance to succeed with one d20, then (→) with advantage: roll two, keep the higher. A natural 20 always succeeds, a natural 1 always fails.</p>`;
 }
 function foesTable(): string {
-  const mode = { like: 'Rune Combo (same denominators)', unlike: 'Twin Strike (different denominators)', trial: 'Three seals (one riddle each)' };
+  const mode: Record<string, string> = { like: 'Rune Combo (same denominators)', unlike: 'Twin Strike (different denominators)', trial: 'Three seals (one riddle each)' };
   return `<div class="scroll"><table><thead><tr><th>Foe</th><th>How to beat it</th><th class="num">Hits for</th><th class="num">XP</th><th class="num">Glimmer</th><th>Drop</th></tr></thead><tbody>
-    ${Object.entries(FOES).map(([, f]) => `<tr><td><b>${esc(f.name)}</b>${f.veil ? ' <span class="muted small">(disguised: True Sight first)</span>' : ''}${f.phases ? ` <span class="muted small">(${f.phases} phases)</span>` : ''}</td><td>${mode[f.mode]}</td><td class="num">${f.atk[0]}–${f.atk[1]} HP</td><td class="num">${f.xp}</td><td class="num">${f.glimmer[0]}${f.glimmer[1] !== f.glimmer[0] ? `–${f.glimmer[1]}` : ''}</td><td>${f.drop ? ITEMS[f.drop].name : ''}</td></tr>`).join('')}
+    ${Object.entries(FOES).map(([, f]) => `<tr><td><b>${esc(f.name)}</b>${f.veil ? ' <span class="muted small">(disguised: True Sight first)</span>' : ''}${f.phases ? ` <span class="muted small">(${f.phases} phases)</span>` : ''}</td><td>${mode[f.mode] ?? f.mode}</td><td class="num">${f.atk[0]}–${f.atk[1]} HP</td><td class="num">${f.xp}</td><td class="num">${f.glimmer[0]}${f.glimmer[1] !== f.glimmer[0] ? `–${f.glimmer[1]}` : ''}</td><td>${f.drop ? itemDef(f.drop).name : ''}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function rulesHtml(): string {
@@ -148,13 +148,13 @@ function rulesHtml(): string {
   <div class="card rule"><h3>Foes</h3><p>A foe’s health is a fraction bar. A hit that matches its health exactly is a <b>Perfect Strike</b>: bonus Glimmer and Shard Dust, and every second one earns Inspiration. Foes strike back after every turn, so misses cost HP.</p>${foesTable()}</div>
   <div class="grid2">
     <div class="card rule"><h3>Glimmer ◆: what it buys</h3><p class="small muted">Earned in play only. There is no way to buy it.</p>
-      <div class="scroll"><table><tbody>${Object.values(ITEMS).filter(i => i.price).map(i => `<tr><td><b>${esc(i.name)}</b><div class="muted small">${esc(i.desc)}</div></td><td class="num">${i.price}</td></tr>`).join('')}
+      <div class="scroll"><table><tbody>${Object.values(ITEMS).filter((i): i is NonNullable<typeof i> => !!i?.price).map(i => `<tr><td><b>${esc(i.name)}</b><div class="muted small">${esc(i.desc)}</div></td><td class="num">${i.price}</td></tr>`).join('')}
       ${Object.values(GEAR).filter(g => g.price).map(g => `<tr><td><b>${esc(g.name)}</b><div class="muted small">${esc(g.desc)}</div></td><td class="num">${g.price}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted">Gear helps dice checks and HP, never riddles, so friends at different levels can play together fairly.</p></div>
     <div class="card rule"><h3>Talents (one per level-up)</h3><div class="scroll"><table><tbody>${Object.values(TALENTS).map(t => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.desc)}</td></tr>`).join('')}</tbody></table></div></div>
   </div>
   <div class="card rule"><h3>Quests and bounties</h3><div class="scroll"><table><thead><tr><th>Quest</th><th>Kind</th><th>Steps</th><th>Reward</th></tr></thead><tbody>
-    ${Object.values(QUESTS).map(q => `<tr><td><b>${esc(q.title)}</b><div class="muted small">${esc(q.giver)}</div></td><td>${q.kind}</td><td>${q.steps.length > 2 ? `${q.steps.length} steps` : q.steps.map(esc).join(' ')}</td><td>${q.reward ? [q.reward.glimmer ? `${q.reward.glimmer} ◆` : '', q.reward.xp ? `${q.reward.xp} XP` : '', ...Object.entries(q.reward.items ?? {}).map(([k, n]) => `${n} ${ITEMS[k as keyof typeof ITEMS].name}`), q.reward.inspiration ? `${q.reward.inspiration} ✦` : ''].filter(Boolean).join(', ') : ''}</td></tr>`).join('')}
+    ${Object.values(QUESTS).map(q => `<tr><td><b>${esc(q.title)}</b><div class="muted small">${esc(q.giver)}</div></td><td>${q.kind}</td><td>${q.steps.length > 2 ? `${q.steps.length} steps` : q.steps.map(esc).join(' ')}</td><td>${q.reward ? [q.reward.glimmer ? `${q.reward.glimmer} ◆` : '', q.reward.xp ? `${q.reward.xp} XP` : '', ...Object.entries(q.reward.items ?? {}).map(([k, n]) => `${n} ${itemDef(k as keyof typeof ITEMS).name}`), q.reward.inspiration ? `${q.reward.inspiration} ✦` : ''].filter(Boolean).join(', ') : ''}</td></tr>`).join('')}
   </tbody></table></div><p class="small muted">Bounties (${BOUNTIES.length}) are short practice goals on the village board; they’re where spaced review will live.</p></div>`;
 }
 

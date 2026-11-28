@@ -12,13 +12,16 @@
 import { STATS, type StatId } from '../learning/skills';
 import type { Outcome } from '../learning/learner';
 
-export type ItemId = 'bun' | 'lens' | 'feather' | 'dust' | 'glowcap';
-export type PowerId = 'Rune Combo' | 'True Sight' | 'Twin Strike';
+export type BaseItemId = 'bun' | 'lens' | 'feather' | 'dust' | 'glowcap';
+/** Chapter 1's items, plus any a chapter adds with defineItem (quest items, collectibles). */
+export type ItemId = BaseItemId | (string & {});
+/** Battle abilities. Chapters add theirs with definePower. */
+export type PowerId = 'Rune Combo' | 'True Sight' | 'Twin Strike' | (string & {});
 export type GearSlot = 'charm' | 'boots' | 'cape';
 export type GearId = 'abacus' | 'quill' | 'pebble' | 'boots' | 'cape-ember' | 'cape-tide' | 'cape-royal' | 'cape-sun';
 export type TalentId = 'lucky' | 'patience' | 'hearty' | 'glimmerSense' | 'keenEye' | 'bargain';
 
-export const ITEMS: Record<ItemId, { name: string; desc: string; price?: number }> = {
+export const ITEMS: Record<string, ItemDef> = {
   bun: { name: 'Honey Bun', desc: 'Restores 15 HP', price: 10 },
   lens: { name: 'Lens of Clues', desc: 'Shows a worked example during a riddle', price: 15 },
   feather: { name: 'Phoenix Feather', desc: 'Retry a missed battle riddle without losing your turn', price: 40 },
@@ -26,7 +29,12 @@ export const ITEMS: Record<ItemId, { name: string; desc: string; price?: number 
   glowcap: { name: 'Glowcap', desc: 'A glowing mushroom. Wren wants three.' },
 };
 
-export const POWERS: Record<PowerId, string> = {
+export interface ItemDef { name: string; desc: string; price?: number }
+export const defineItem = (id: string, def: ItemDef): void => { ITEMS[id] = def; };
+/** An item's definition, with a plain fallback for ids from mods or newer saves. */
+export const itemDef = (id: string): ItemDef => ITEMS[id] ?? { name: id, desc: '' };
+export const definePower = (name: string, desc: string): void => { POWERS[name] = desc; };
+export const POWERS: Record<string, string> = {
   'Rune Combo': 'Add two runes with the same slice size.',
   'True Sight': 'Name a fraction’s simplest form to strip a disguise.',
   'Twin Strike': 'Join your rune with Echo’s. Re-slice to add them.',
@@ -81,7 +89,7 @@ export interface Hero {
   maxHp: number;
   stats: Record<StatId, number>;
   powers: PowerId[];
-  items: Record<ItemId, number>;
+  items: Record<BaseItemId, number> & Record<string, number | undefined>;
   /** In-game currency. Earned by playing; there is no way to buy it. */
   glimmer: number;
   /** D&D-style Inspiration: spend one for advantage on a dice check. */

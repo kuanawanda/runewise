@@ -3,7 +3,11 @@ import type { PropKind } from '../art/world';
 import type { PropDef } from '../content/maps';
 import { flag, world } from './state';
 
+/** Story-driven looks for props with an id, registered by chapters: PROP_STATE.myChest = () => flag('ch2:chest') ? 'chestOpen' : 'chest'. */
+export const PROP_STATE: Record<string, (p: PropDef) => PropKind | null> = {};
+
 export function propState(p: PropDef): PropKind | null {
+  if (p.id && PROP_STATE[p.id]) return PROP_STATE[p.id]!(p);
   const done = (id: string): boolean => !!world().checks[id]?.done;
   switch (p.id) {
     case 'chest1': return flag('chest1') ? 'chestOpen' : 'chest';

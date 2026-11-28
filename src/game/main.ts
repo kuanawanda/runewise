@@ -15,7 +15,9 @@ import * as quests from './quests';
 import { BattleScene } from './scenes/BattleScene';
 import { WorldScene } from './scenes/WorldScene';
 import { G, changed, freshSave, hero, onLevelUp, saveNow, setFlag, setToaster, toast } from './state';
-import { bindWorld, installChapter1, opening } from './story/chapter1';
+import { bindWorld, opening } from './story/chapter1';
+import './chapterList';
+import { CHAPTERS, installChapters, travelTo, type ChapterModule } from './chapters';
 import { buildArt } from './textures';
 import { initHud, renderHud, toastUI } from './ui/hud';
 import { heroSheet, journal, toggleBrain } from './ui/panels';
@@ -74,7 +76,7 @@ async function boot(): Promise<void> {
   game.scene.add('battle', BattleScene, false);
   await new Promise<void>(res => { game.events.once('world-ready', () => res()); game.scene.start('world', { map: 'village', x: startMap.x, y: startMap.y, dir: startMap.dir }); });
   bindWorld(() => game.scene.getScene('world') as WorldScene);
-  installChapter1();
+  installChapters();
   $('#loading').hidden = true;
 
   onAction(a => {
@@ -91,6 +93,8 @@ async function boot(): Promise<void> {
   const W = (): WorldScene => game.scene.getScene('world') as WorldScene;
   const hash = location.hash.slice(1);
   if (['forest', 'cave', 'report'].includes(hash)) { await demoJump(hash, W); return; }
+  const demoCh = CHAPTERS.find(c => c.id === hash && c.demo);
+  if (demoCh) { await chapterDemo(demoCh); return; }
 
   const r = await titleScreen();
   G.save = r.save;
@@ -102,6 +106,19 @@ async function boot(): Promise<void> {
   await W().goMap(w.map, w.x, w.y, w.dir);
   if (r.isNew) { await saveNow('new'); await opening(); }
   else G.mode = 'explore';
+  renderHud();
+}
+
+/** #ch2, #ch3...: start a later chapter with a plausible hero. Nothing is saved. */
+async function chapterDemo(c: ChapterModule): Promise<void> {
+  G.demo = true;
+  G.save = freshSave('Juniper', 0);
+  c.demo!();
+  refreshMaxHp(hero()); hero().hp = hero().maxHp;
+  $('#hud').hidden = false;
+  changed();
+  await travelTo(c);
+  G.mode = 'explore';
   renderHud();
 }
 

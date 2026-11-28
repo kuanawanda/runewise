@@ -29,7 +29,7 @@ describe('curriculum lessons', () => {
       });
       it('keeps sums within one whole (grade 4)', () => {
         for (const v of lesson.variants) for (const s of v.steps) {
-          if (s.type === 'riddle' && s.spec.kind === 'add') expect(s.spec.a.n / s.spec.a.d + s.spec.b.n / s.spec.b.d).toBeLessThanOrEqual(1);
+          if (s.type === 'riddle' && s.spec.kind === 'add') { const { a, b } = s.spec.data as { a: { n: number; d: number }; b: { n: number; d: number } }; expect(a.n / a.d + b.n / b.d).toBeLessThanOrEqual(1); }
         }
       });
     });
@@ -43,9 +43,9 @@ describe('curriculum lessons', () => {
   });
 
   it('parses riddle specs', () => {
-    expect(parseSpec('simplify 6/8')).toEqual({ kind: 'simplify', given: F(6, 8) });
-    expect(parseSpec('add 1/3 + 1/6')).toMatchObject({ kind: 'add', D: 6, open: false });
-    expect(parseSpec('add 1/3 + 1/4 over 24 open')).toMatchObject({ D: 24, open: true });
+    expect(parseSpec('simplify 6/8')).toMatchObject({ kind: 'simplify', data: { given: F(6, 8) } });
+    expect(parseSpec('add 1/3 + 1/6')).toMatchObject({ kind: 'add', data: { D: 6, open: false } });
+    expect(parseSpec('add 1/3 + 1/4 over 24 open')).toMatchObject({ data: { D: 24, open: true } });
     expect(typeof parseSpec('add 1/3 + 1/4 over 10')).toBe('string');
     expect(LESSONS['true-names']!.teaches).toBe('True Sight');
   });

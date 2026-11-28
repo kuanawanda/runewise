@@ -7,7 +7,9 @@
  */
 import { GRADE4, ROADS, type Chapter, type RoadId } from '../../content/campaign';
 import { LESSONS } from '../../content/lessons';
-import { FOOTPRINT, LESSON_SPOTS, MAPS, BOSS_SPOT, type MapDef } from '../../content/maps';
+import { FOOTPRINT, MAPS, type MapDef } from '../../content/maps';
+import { CHAPTERS, currentChapter, travelTo, unlocked, type ChapterModule } from '../chapters';
+import { terrainOf } from '../../content/terrain';
 import type { StatId } from '../../learning/skills';
 import { $, esc } from '../../ui/markup';
 import { sfx } from '../audio';
@@ -19,20 +21,15 @@ import { openPanel, tabs } from './panels';
 /* ---------- region view ---------- */
 
 const T = 10; // minimap pixels per tile
-const GROUND_COLOR: Record<string, string> = {
-  '.': '#62b354', ',': '#69ba58', '"': '#73c45f', g: '#3f8a4a', '=': '#dcb77e', s: '#aaa4bb', p: '#d4c7a7', '~': '#3f86d6', c: '#4c426c', C: '#1c172e',
-};
+
 const PROP_COLOR: Partial<Record<string, string>> = {
   tree: '#2a6b35', pine: '#235c33', bush: '#3f9a45', rock: '#8a8798', stump: '#8a5a2e', fence: '#a8743f', well: '#8f8a9c', sign: '#a8743f', board: '#a8743f',
   house: '#c0504d', bakery: '#d98a3d', elderhouse: '#5b6bc0', pedestal: '#efe9ff', shrine: '#8f8ca8', shrineLit: '#79e4ff', chest: '#f5c451', chestOpen: '#7a5a3a',
   crystals: '#7fe8dc', bridge: '#a8743f', bridgeBroken: '#6a4a2a', thicket: '#3c5a2a', glowcap: '#ffe08a', monolith: '#9a97b4', runebox: '#b48cf0', runeboxOpen: '#6a5a8a',
   runegate: '#a98ae0', runegateOpen: '#79e4ff', caveMouth: '#2a2340',
 };
-const LAYOUT: { id: string; x: number; y: number; seen: () => boolean }[] = [
-  { id: 'village', x: 20, y: 44, seen: () => true },
-  { id: 'forest', x: 390, y: 54, seen: () => flag('forest') },
-  { id: 'cave', x: 920, y: 70, seen: () => flag('cave') },
-];
+let LAYOUT: ChapterModule['minimap'] = [];
+let SPOTS: ChapterModule['lessonSpots'] = {};
 const W_PX = 1160, H_PX = 270;
 
 function drawRegion(cv: HTMLCanvasElement): void {
@@ -40,16 +37,16 @@ function drawRegion(cv: HTMLCanvasElement): void {
   g.clearRect(0, 0, W_PX, H_PX);
   // exits between maps
   g.strokeStyle = '#e8e4ff88'; g.lineWidth = 3; g.setLineDash([6, 6]);
-  const exitAt = (m: MapDef, i: number, L: (typeof LAYOUT)[number]): [number, number] => [L.x + (m.exits[i]!.x + 0.5) * T, L.y + (m.exits[i]!.y + 0.5) * T];
-  const [v, f, c] = [MAPS.village!, MAPS.forest!, MAPS.cave!];
   const seg = (a: [number, number], b: [number, number]): void => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
-  seg(exitAt(v, 0, LAYOUT[0]!), exitAt(f, 0, LAYOUT[1]!));
-  seg(exitAt(f, 1, LAYOUT[1]!), exitAt(c, 0, LAYOUT[2]!));
+  for (const L of LAYOUT) for (const e of MAPS[L.id]!.exits) {
+    const to = LAYOUT.find(l => l.id === e.to);
+    if (to && L.id < e.to) seg([L.x + (e.x + 0.5) * T, L.y + (e.y + 0.5) * T], [to.x + (e.tx + 0.5) * T, to.y + (e.ty + 0.5) * T]);
+  }
   g.setLineDash([]);
   for (const L of LAYOUT) {
     const m = MAPS[L.id]!;
     g.fillStyle = '#0b0d2a'; g.fillRect(L.x - 4, L.y - 4, m.w * T + 8, m.h * T + 8);
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { g.fillStyle = GROUND_COLOR[m.ground[y]![x]!] ?? '#62b354'; g.fillRect(L.x + x * T, L.y + y * T, T, T); }
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { g.fillStyle = terrainOf(m.ground[y]![x]).color; g.fillRect(L.x + x * T, L.y + y * T, T, T); }
     for (const p of m.props) {
       const k = propState(p);
       if (!k) continue;
@@ -64,7 +61,8 @@ function drawRegion(cv: HTMLCanvasElement): void {
       else g.fillRect(cx - T * 0.35, cy - T * 0.35, T * 0.7, T * 0.7);
     }
     for (const n of m.npcs) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(L.x + (n.x + 0.5) * T, L.y + (n.y + 0.5) * T, T * 0.42, 0, 7); g.fill(); g.strokeStyle = '#1b1530'; g.lineWidth = 2; g.stroke(); }
-    if (L.id === BOSS_SPOT.map && !flag('boss')) { g.fillStyle = '#ff5d8f'; g.beginPath(); g.arc(L.x + (BOSS_SPOT.x + 0.5) * T, L.y + (BOSS_SPOT.y + 0.5) * T, T * 0.9, 0, 7); g.fill(); g.strokeStyle = '#1b1530'; g.lineWidth = 2; g.stroke(); }
+    const bs = m.boss;
+    if (bs && !flag(bs.flag)) { g.fillStyle = '#ff5d8f'; g.beginPath(); g.arc(L.x + (bs.x + 0.5) * T, L.y + (bs.y + 0.5) * T, T * 0.9, 0, 7); g.fill(); g.strokeStyle = '#1b1530'; g.lineWidth = 2; g.stroke(); }
     if (!L.seen()) {
       g.fillStyle = '#0b0d2ae6'; g.fillRect(L.x, L.y, m.w * T, m.h * T);
       g.fillStyle = '#847fae'; g.font = '700 42px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.fillText('?', L.x + (m.w * T) / 2, L.y + (m.h * T) / 2 + 14);
@@ -82,7 +80,7 @@ function spotStyle(map: string, x: number, y: number): string {
 
 function regionHtml(): string {
   const w = world();
-  const lessons = Object.entries(LESSON_SPOTS).filter(([id]) => LESSONS[id]);
+  const lessons = Object.entries(SPOTS).filter(([id]) => LESSONS[id]);
   const badges = lessons.map(([id, s], i) => {
     const L = LESSONS[id]!, lit = lessonDone(id), seen = LAYOUT.find(l => l.id === s.map)!.seen();
     if (!seen) return '';
@@ -95,7 +93,7 @@ function regionHtml(): string {
   }).join('');
   return `<div class="mmwrap"><canvas id="mmCanvas" width="${W_PX}" height="${H_PX}"></canvas>
       ${badges}<div class="mmhero" style="${spotStyle(w.map, w.x, w.y)}" aria-label="You are here"></div></div>
-    <div class="mmkey small"><span><i class="k hero"></i>You</span><span><i class="k npc"></i>People</span><span><i class="k lit"></i>Lesson done (fast travel)</span><span><i class="k gate"></i>Lesson waiting</span><span><i class="k chest"></i>Chest</span><span><i class="k boss"></i>Gloomshard</span></div>
+    <div class="mmkey small"><span><i class="k hero"></i>You</span><span><i class="k npc"></i>People</span><span><i class="k lit"></i>Lesson done (fast travel)</span><span><i class="k gate"></i>Lesson waiting</span><span><i class="k chest"></i>Chest</span><span><i class="k boss"></i>Boss</span></div>
     <ol class="mmlist">${list}</ol>
     <p class="dim small">Every lesson is a checkpoint. If you lose a battle, you wake up at your last checkpoint and go over that lesson again, told a different way. Glimmer, items and progress since then rewind; what you learned doesn’t.</p>`;
 }
@@ -127,8 +125,12 @@ function smooth(pts: [number, number][]): string {
   return d;
 }
 
+const moduleFor = (c: Chapter): ChapterModule | undefined => CHAPTERS.find(m => m.grade === GRADE4.grade && m.road === c.road && m.n === roadIndex(c));
+/** A chapter's position on its road (1, 2, ...), in campaign order. */
+const roadIndex = (c: Chapter): number => GRADE4.chapters.filter(x => x.road === c.road && x.n <= c.n).length;
 function realmSvg(sel: number): string {
-  const here = 1; // the chapter being played
+  const cur = currentChapter();
+  const here = GRADE4.chapters.find(c => moduleFor(c) === cur)?.n ?? 1;
   let roads = '', nodes = '';
   for (const r of ROADS) {
     const ns = roadNodes(r.id);
@@ -137,7 +139,7 @@ function realmSvg(sel: number): string {
     for (const n of ns) {
       const c = n.chapter;
       if (!c) { nodes += `<g class="slot"><circle cx="${n.x}" cy="${n.y}" r="15" fill="#14122a" stroke="${r.color}" stroke-width="3" stroke-dasharray="4 4"/><text x="${n.x}" y="${n.y + 34}" class="sl">unit to plan</text></g>`; continue; }
-      const play = c.status === 'playable';
+      const play = !!moduleFor(c);
       nodes += `<g class="node ${play ? 'play' : 'plan'} ${c.n === sel ? 'sel' : ''}" data-ch="${c.n}" tabindex="0" role="button" aria-label="Chapter ${c.n}, ${esc(c.region)}">
         ${c.n === here ? `<circle cx="${n.x}" cy="${n.y}" r="38" fill="${r.color}" opacity=".25" class="halo"/>` : ''}
         <circle cx="${n.x + 3}" cy="${n.y + 4}" r="26" fill="#07061a"/>
@@ -188,7 +190,9 @@ function scenery(): string {
 function chapterInfo(n: number): string {
   const c = GRADE4.chapters.find(x => x.n === n)!;
   const road = ROADS.find(r => r.id === c.road);
-  return `<div class="r"><b>Chapter ${c.n} · ${esc(c.region)}: ${esc(c.title)}</b><span class="tag">${c.status === 'playable' ? 'Playable' : 'Planned'}</span></div>
+  const mod = moduleFor(c), open = mod && unlocked(mod), here = mod && mod === currentChapter();
+  const tag = mod ? (here ? 'You are here' : open ? `<button type="button" class="qbtn" data-travel="${mod.id}">Travel here</button>` : 'Finish the chapter before it to open') : 'Planned';
+  return `<div class="r"><b>Chapter ${c.n} · ${esc(c.region)}: ${esc(c.title)}</b><span class="tag">${tag}</span></div>
     <div class="small">${road ? `<span style="color:${road.color}">${esc(road.name)}</span> · ` : ''}${esc(c.focus)} <span class="dim">(${esc(c.standards)}, about ${c.weeks} weeks; raises ${c.stats.join(', ')})</span></div>`;
 }
 
@@ -201,15 +205,19 @@ function realmHtml(sel: number): string {
 
 let realmSel = 1;
 export function openMap(start: 'region' | 'realm' = 'region'): Promise<void> {
-  let travelTo: string | null = null;
+  let goLesson: string | null = null, goChapter: ChapterModule | null = null;
+  const cur = currentChapter();
+  LAYOUT = cur?.minimap ?? [];
+  realmSel = GRADE4.chapters.find(c => moduleFor(c) === cur)?.n ?? realmSel;
+  SPOTS = cur?.lessonSpots ?? {};
   return openPanel((el, close) => {
     el.classList.add('mappanel');
-    tabs(el, [['region', `Chapter 1 · ${MAPS.forest!.name}`], ['realm', `Grade ${GRADE4.grade} realm`]], start, tab => (tab === 'region' ? regionHtml() : realmHtml(realmSel)), (tab, rerender) => {
+    tabs(el, [['region', cur ? `${cur.region}` : 'Region'], ['realm', `Grade ${GRADE4.grade} realm`]], start, tab => (tab === 'region' ? regionHtml() : realmHtml(realmSel)), (tab, rerender) => {
       if (tab === 'region') {
         drawRegion(el.querySelector('#mmCanvas') as HTMLCanvasElement);
         const go = (id: string): void => {
           if (!lessonDone(id)) return;
-          travelTo = id; sfx('ok'); el.classList.remove('mappanel'); close();
+          goLesson = id; sfx('ok'); el.classList.remove('mappanel'); close();
         };
         el.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => (b.onclick = () => go(b.dataset.go!)));
         el.querySelectorAll<HTMLButtonElement>('.mmbadge').forEach(b => (b.onclick = () => go(b.dataset.lesson!)));
@@ -219,12 +227,14 @@ export function openMap(start: 'region' | 'realm' = 'region'): Promise<void> {
           g.addEventListener('click', pick);
           g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         });
+        el.querySelectorAll<HTMLButtonElement>('[data-travel]').forEach(b => (b.onclick = () => { goChapter = CHAPTERS.find(m => m.id === b.dataset.travel) ?? null; sfx('ok'); el.classList.remove('mappanel'); close(); }));
       }
     }, () => { el.classList.remove('mappanel'); close(); }, 'Map');
   }).then(async () => {
     $('#panel').classList.remove('mappanel');
-    if (!travelTo) return;
-    const s = LESSON_SPOTS[travelTo]!;
+    if (goChapter) { await travelTo(goChapter); return; }
+    if (!goLesson) return;
+    const s = SPOTS[goLesson]!;
     G.mode = 'script';
     await G.hooks.goMap!(s.map, s.x, s.y, s.dir);
     G.mode = 'explore';

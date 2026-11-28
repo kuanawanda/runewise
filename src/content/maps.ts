@@ -6,6 +6,7 @@
  *
  * Ground legend: . grass  , flowers  " more flowers  g forest floor  = path
  *                s stone  p plaza  ~ water  c cave floor  C cave wall
+ *                H high ground (a raised, tree-covered border; 3/4 view draws its cliff)
  */
 import { makeRng } from '../learning/rng';
 import type { PropKind } from '../art/world';
@@ -34,7 +35,10 @@ export interface MapDef {
   foes: FoeDef[];
   exits: ExitDef[];
   dark?: boolean;
-  battle: 'forest' | 'shrine' | 'cave' | 'village';
+  /** Battle backdrop key (see art/battlers.ts defineBackdrop). */
+  battle: string;
+  /** A boss standing on the map until its flag is set. It blocks the 3×3 tiles around it. */
+  boss?: { x: number; y: number; sprite: string; flag: string; minis?: string; scale?: number };
   start: { x: number; y: number; dir: Dir };
 }
 
@@ -78,6 +82,11 @@ function scatterGround(m: MapDef, from: string, to: string, p: number, seed: num
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.ground[y]![x] === from && r.next() < p) m.ground[y]![x] = to;
 }
 const ring = (m: MapDef, x: number, y: number): boolean => x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1;
+/** Raises the tree-covered map border into high ground, except at exits and cave rock. */
+function raiseBorder(m: MapDef): void {
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++)
+    if (ring(m, x, y) && m.ground[y]![x] !== 'C' && !m.exits.some(e => e.x === x && e.y === y)) m.ground[y]![x] = 'H';
+}
 
 function village(): MapDef {
   const m = newMap('village', 'Emberfall Village', 32, 20, '.', 'village');
@@ -101,6 +110,7 @@ function village(): MapDef {
   ];
   m.exits = [{ x: 31, y: 10, to: 'forest', tx: 1, ty: 9, dir: 'right' }];
   m.start = { x: 15, y: 11, dir: 'up' };
+  raiseBorder(m);
   return m;
 }
 
@@ -153,6 +163,7 @@ function forest(): MapDef {
     { x: 43, y: 10, to: 'cave', tx: 11, ty: 13, dir: 'up' },
   ];
   m.start = { x: 1, y: 9, dir: 'right' };
+  raiseBorder(m);
   return m;
 }
 
@@ -172,6 +183,7 @@ function cave(): MapDef {
   m.props.push({ kind: 'pedestal', x: 11, y: 3, id: 'heart' }, { kind: 'runebox', x: 5, y: 5, id: 'runebox' });
   m.props.push({ kind: 'runegate', x: 11, y: 11, id: 'gateWholes' });
   m.dark = true;
+  m.boss = { x: 11, y: 6, sprite: 'boss', flag: 'boss', minis: 'mini-teal', scale: 1.2 };
   m.exits = [{ x: 11, y: 14, to: 'forest', tx: 42, ty: 10, dir: 'left' }];
   m.start = { x: 11, y: 13, dir: 'up' };
   return m;
@@ -179,10 +191,9 @@ function cave(): MapDef {
 
 export const MAPS: Record<string, MapDef> = { village: village(), forest: forest(), cave: cave() };
 export const START_MAP = 'village';
-/** Where the boss waits in the cave. */
-export const BOSS_SPOT = { map: 'cave', x: 11, y: 6 };
 
-/** Where the hero stands for each lesson checkpoint: the respawn and fast-travel spot. */
+
+/** Chapter 1: where the hero stands for each lesson checkpoint (the respawn and fast-travel spot). */
 export const LESSON_SPOTS: Record<string, { map: string; x: number; y: number; dir: Dir }> = {
   'true-names': { map: 'village', x: 7, y: 6, dir: 'up' },
   'rune-combo': { map: 'forest', x: 3, y: 9, dir: 'right' },

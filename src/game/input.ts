@@ -4,12 +4,12 @@
  * emits one-shot actions, ignoring keys typed into text fields.
  */
 export type Dir4 = 'up' | 'down' | 'left' | 'right';
-export type Action = Dir4 | 'ok' | 'back' | 'sheet' | 'journal' | 'brain' | 'map' | 'mute' | 'hint';
+export type Action = Dir4 | 'ok' | 'back' | 'sheet' | 'journal' | 'brain' | 'map' | 'mute' | 'hint' | 'fx';
 
 const KEYMAP: Record<string, Action> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Space: 'ok', Enter: 'ok', NumpadEnter: 'ok', KeyZ: 'ok', Escape: 'back', KeyX: 'back',
-  KeyC: 'sheet', KeyJ: 'journal', KeyB: 'brain', KeyM: 'map', KeyN: 'mute', KeyH: 'hint',
+  KeyC: 'sheet', KeyJ: 'journal', KeyB: 'brain', KeyM: 'map', KeyN: 'mute', KeyH: 'hint', KeyF: 'fx',
 };
 const DIRS: Dir4[] = ['up', 'down', 'left', 'right'];
 

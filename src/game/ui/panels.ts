@@ -1,7 +1,7 @@
 /** Full-window panels: hero sheet, journal, shops, talent picks, and the brain view. */
 import { GRADE4 } from '../../content/campaign';
 import {
-  FIELD_VERBS, GEAR, ITEMS, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
+  FIELD_VERBS, GEAR, ITEMS, itemDef, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
   type GearId, type GearSlot, type ItemId, type TalentId,
 } from '../../hero/hero';
 import { SKILLS, STATS, type SkillId, type StatId } from '../../learning/skills';
@@ -77,7 +77,7 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <h4>Owned</h4>${h.owned.map(id => `<div class="srow"><span><b>${GEAR[id].name}</b> <span class="dim">${GEAR[id].desc}</span></span>${h.gear[GEAR[id].slot] === id ? '<span class="dim">Equipped</span>' : `<button type="button" class="qbtn" data-equip="${id}">Equip</button>`}</div>`).join('')}`;
     }
     if (tab === 'items') {
-      return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${ITEMS[i].name}</b> <span class="dim">${ITEMS[i].desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
+      return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
         `<p class="dim small">Honey Buns can be eaten here or in battle. Lenses and Feathers are offered inside riddles.</p>${h.items.bun && h.hp < h.maxHp ? '<button type="button" class="qbtn" id="eatBun">Eat a Honey Bun (+15 HP)</button>' : ''}`;
     }
     if (h.talentPicks && !choices.length) choices = talentChoices(h, G.rng.next);
@@ -126,8 +126,8 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
       el.innerHTML = `<div class="phead"><h2>${esc(title)}</h2><span class="purse"><span class="gl">◆</span> ${h.glimmer} Glimmer</span><button type="button" class="pclose">Leave <kbd>Esc</kbd></button></div>
         <div class="pbody"><p class="dim">${esc(greeting)}${haggled ? ' <span class="tl">(25% off: you talked a good deal)</span>' : ''}</p>
         ${stock.map((s, i) => {
-          const def = s.kind === 'item' ? ITEMS[s.id] : GEAR[s.id];
-          const base = s.kind === 'item' ? ITEMS[s.id].price ?? 0 : GEAR[s.id].price;
+          const def = s.kind === 'item' ? itemDef(s.id) : GEAR[s.id];
+          const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : GEAR[s.id].price;
           const price = priceFor(h, base, haggled);
           const owned = s.kind === 'gear' && h.owned.includes(s.id);
           const have = s.kind === 'item' ? ` <span class="dim">(have ${h.items[s.id] ?? 0})</span>` : '';
@@ -137,12 +137,12 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
       (el.querySelector('.pclose') as HTMLButtonElement).onclick = close;
       el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => (b.onclick = () => {
         const s = stock[Number(b.dataset.i)]!;
-        const base = s.kind === 'item' ? ITEMS[s.id].price ?? 0 : GEAR[s.id].price;
+        const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : GEAR[s.id].price;
         if (!spendGlimmer(priceFor(hero(), base, haggled))) return;
         sfx('coin');
         if (s.kind === 'item') giveItem(s.id, 1, true);
         else { hero().owned.push(s.id); if (!hero().gear[GEAR[s.id].slot] || GEAR[s.id].slot === 'cape') equip(hero(), s.id); G.hooks.refreshWorld?.(); }
-        toast(`Bought ${s.kind === 'item' ? ITEMS[s.id].name : GEAR[s.id].name}`, 'leaf');
+        toast(`Bought ${s.kind === 'item' ? itemDef(s.id).name : GEAR[s.id].name}`, 'leaf');
         changed(); autosave('shop'); render();
       }));
     };

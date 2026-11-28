@@ -41,6 +41,8 @@ export interface Game {
   rng: Rng;
   sessionStart: number;
   muted: boolean;
+  /** Camera effects (tilt-shift, vignette). Off helps slow devices. */
+  fx: boolean;
   brainLines: { text: string; cls: string }[];
   hooks: Partial<Hooks>;
   listeners: Set<() => void>;
@@ -69,10 +71,27 @@ export const G: Game = {
   rng: makeRng((Date.now() ^ 0x5eed) >>> 0),
   sessionStart: Date.now(),
   muted: false,
+  fx: fxDefault(),
   brainLines: [],
   hooks: {},
   listeners: new Set(),
 };
+
+/**
+ * Camera effects start on, unless the player turned them off before or the
+ * browser is drawing in software (common on managed Chromebooks), where the
+ * tilt-shift blur would make the game crawl.
+ */
+function fxDefault(): boolean {
+  try { const v = localStorage.getItem('rw-fx'); if (v === '0' || v === '1') return v === '1'; } catch { /* storage may be blocked */ }
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return false;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    return !/swiftshader|llvmpipe|software|basic render/i.test(r);
+  } catch { return false; }
+}
 
 export const hero = (): Hero => G.save.hero;
 export const world = (): WorldState => G.save.world;

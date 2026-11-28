@@ -93,11 +93,14 @@ export function bountyProgress(id: string): { have: number; need: number } {
 }
 
 /** The line shown in the HUD. */
+/** Which main quest the HUD follows: the current chapter's (set by chapters.ts). */
+let mainQuest: () => string = () => 'lumen';
+export const setMainQuest = (f: () => string): void => { mainQuest = f; };
 export function questLine(): string {
-  const s = questState('lumen');
+  const id = mainQuest(), s = questState(id);
   if (!s) return '';
-  if (s.status === 'done') return 'Chapter complete! Explore, finish side quests, or start the next chapter.';
-  return QUESTS.lumen!.steps[s.step] ?? '';
+  if (s.status === 'done') return 'Chapter complete! Explore, finish side quests, or travel to the next chapter from the map (M).';
+  return QUESTS[id]?.steps[s.step] ?? '';
 }
 
 export const allQuests = (): QuestDef[] => Object.values(QUESTS);

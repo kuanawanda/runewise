@@ -134,6 +134,21 @@
     log('could not reach', foeKey);
   }
 
+  // Chapter scenarios live in scripts/bots/<name>.js and register themselves in
+  // window.__botScenarios[name] = async bot => { ... }. They start from the #<name> demo link.
+  const bot = { sleep, $, $$, vis, log, key, tap, halt, settle, at, use, walk, fight, stats, get R() { return R; }, get W() { return R.world(); } };
+  const plug = window.__botScenarios?.[window.__BOT_SCENARIO];
+  if (plug) {
+    try {
+      for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.mode === 'explore' && vis('#hud')); i++) await sleep(100);
+      await sleep(800); await settle();
+      log('scenario', window.__BOT_SCENARIO, 'start; map', R.world().def.id);
+      await plug(bot);
+      log('DONE');
+    } catch (e) { log('FAILED', e.message, e.stack?.split('\n').slice(0, 3).join(' / ')); }
+    return;
+  }
+
   async function caveScenario() { // starts from the #cave demo shortcut
     for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.mode === 'explore' && vis('#hud')); i++) await sleep(100);
     await sleep(800); await settle();

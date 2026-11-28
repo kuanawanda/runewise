@@ -7,11 +7,13 @@ import { addLikeRiddle } from '../../learning/riddles';
 import { takeHintOffer } from '../../learning/learner';
 import { askRiddle } from '../../ui/riddle';
 import { AFTER, BATTLE_INTRO, battle } from '../battle/battle';
+import '../battle/fractions';
 import { RESUME, lessonDone, playLesson } from '../lessons';
 import { checkLocked, checkCrit, checkPassed, skillCheck, type CheckDef } from '../checks';
 import { CHECKS } from '../../content/chapter1';
 import { equip } from '../../hero/hero';
-import { MAPS } from '../../content/maps';
+import { LESSON_SPOTS, MAPS } from '../../content/maps';
+import { registerChapter, type ChapterModule } from '../chapters';
 import { sfx } from '../audio';
 import { owlCanvas } from '../portraits';
 import { BOUNTIES, QUESTS, bountyProgress, completeQuest, isActive, isDone, questState, setStep, startQuest } from '../quests';
@@ -358,15 +360,18 @@ async function bossScene(): Promise<void> {
 }
 
 /* ---------------- battle hooks ---------------- */
-BATTLE_INTRO.e1 = async f => {
+type FracFoe = { hp: { n: number }; disp: number; D: number; k: number };
+BATTLE_INTRO.e1 = async foe => {
   if (flag('tut1')) return; setFlag('tut1');
+  const f = foe.s as unknown as FracFoe;
   const h = f.hp.n * (f.disp / f.D);
   await say('echo', `Its health bar is a *fraction bar*. It has [${h}/${f.disp}] left.`);
   await say('echo', `Choose *Rune Combo*, pick two runes, and add them. Hit exactly [${h}/${f.disp}] for a *Perfect Strike* and bonus loot!`);
   endTalk();
 };
-BATTLE_INTRO.e2 = async f => {
+BATTLE_INTRO.e2 = async foe => {
   if (flag('tut2')) return; setFlag('tut2');
+  const f = foe.s as unknown as FracFoe;
   await say('echo', `This one is *disguised*. Its bar says [${f.hp.n * f.k}/${f.disp}], but that’s not its true name.`);
   await say('echo', 'Use *True Sight* first, like Wren taught you. Then your runes will bite.');
   endTalk();
@@ -425,24 +430,35 @@ async function finale(): Promise<void> {
   await showReport();
 }
 
-/* ---------------- hooks ---------------- */
-export function installChapter1(): void {
-  G.hooks.talk = async id => { await TALK[id]?.(); endTalk(); };
-  G.hooks.interact = async (id, x, y) => {
+/* ---------------- the chapter module ---------------- */
+export const CH1: ChapterModule = {
+  id: 'ch1', grade: 4, road: 'math', n: 1, title: 'The First Shard', region: 'Whisperwood',
+  maps: ['village', 'forest', 'cave'],
+  start: { map: 'village', x: 15, y: 11, dir: 'up' },
+  mainQuest: 'lumen',
+  talk: TALK,
+  async interact(id, x, y) {
     if (id.startsWith('glowcap')) await pickGlowcap(id);
     else await INTERACT[id]?.(x, y);
     endTalk();
     autosave('interact');
-  };
-  G.hooks.canLeave = canLeave;
-  G.hooks.onEnter = onEnter;
-  G.hooks.onStep = onStep;
-  G.hooks.encounter = async key => battle(key, MAPS[world().map]?.battle ?? 'forest');
-  G.hooks.npcMark = id => {
+  },
+  canLeave, onEnter, onStep,
+  npcMark(id) {
     if (id === 'hollis') return !flag('met') || (flag('heart') && !isDone('lumen'));
     if (id === 'wren') return !flag('wren') || (isActive('glowcaps') && hero().items.glowcap >= 3);
     if (id === 'tamsin') return !questState('pie');
     if (id === 'fennick') return !flag('fennick') || (hero().items.dust >= 2 && !isDone('dust'));
     return false;
-  };
-}
+  },
+  backdrop: map => MAPS[map]?.battle ?? 'forest',
+  lessonSpots: LESSON_SPOTS,
+  minimap: [
+    { id: 'village', x: 20, y: 44, seen: () => true },
+    { id: 'forest', x: 390, y: 54, seen: () => flag('forest') },
+    { id: 'cave', x: 920, y: 70, seen: () => flag('cave') },
+  ],
+  complete: () => isDone('lumen'),
+  report: { skills: ['simplify', 'addLike', 'addUnlike'], heading: 'The Lumen shines again' },
+};
+registerChapter(CH1);

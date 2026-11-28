@@ -22,9 +22,22 @@ import type { Rng } from '../learning/rng';
 import { addLikeRiddle, addUnlikeRiddle, simplifyRiddle, type Riddle } from '../learning/riddles';
 import { SKILL_IDS, type SkillId, type Tier } from '../learning/skills';
 
-export type RiddleSpec =
-  | { kind: 'simplify'; given: Frac }
-  | { kind: 'add'; a: Frac; b: Frac; /** common denominator for the re-slice boxes */ D?: number; open?: boolean };
+/** A fixed riddle written in a lesson, e.g. "simplify 6/8". `data` is whatever the spec parsed. */
+export interface RiddleSpec { kind: string; data: Record<string, unknown>; make(): Riddle }
+
+/**
+ * Riddle formats lessons can use. Chapters add theirs with defineRiddleSpec,
+ * e.g. /^multiply (\d+) x (\d+)$/ → a multiplication riddle. `parse` returns
+ * the spec or an error message in plain words.
+ */
+export interface SpecFormat { example: string; test: RegExp; parse(m: RegExpMatchArray, src: string): RiddleSpec | string }
+const FORMATS: SpecFormat[] = [];
+export const defineRiddleSpec = (f: SpecFormat): void => { FORMATS.push(f); };
+export const riddleFormats = (): string[] => FORMATS.map(f => f.example);
+
+/** Practice riddles: one generator per skill, at the player's tier. Chapters add theirs with definePractice. */
+const PRACTICE: Record<string, (tier: Tier, rng: Rng) => Riddle> = {};
+export const definePractice = (skill: SkillId, gen: (tier: Tier, rng: Rng) => Riddle): void => { PRACTICE[skill] = gen; };
 
 export type LessonStep =
   | { type: 'say'; who: string | null; text: string }
@@ -67,43 +80,55 @@ const lcm = (a: number, b: number): number => (a * b) / gcd(a, b);
 
 export function parseSpec(src: string): RiddleSpec | string {
   const t = src.trim().replace(/\s+/g, ' ');
-  let m = t.match(/^simplify (\d+\/\d+)$/);
-  if (m) {
-    const given = frac(m[1]!);
-    if (!given) return `bad fraction in "${src}"`;
-    if (isSimplest(given)) return `${m[1]} is already in simplest form, so there's nothing to simplify`;
-    return { kind: 'simplify', given };
-  }
-  m = t.match(/^add (\d+\/\d+) \+ (\d+\/\d+)( over \d+)?( open)?$/);
-  if (m) {
-    const a = frac(m[1]!), b = frac(m[2]!);
-    if (!a || !b) return `bad fraction in "${src}"`;
-    const D = m[3] ? Number(m[3].replace(' over ', '')) : a.d === b.d ? a.d : lcm(a.d, b.d);
-    if (D % a.d || D % b.d) return `${D} is not a common denominator of ${a.d} and ${b.d}`;
-    return { kind: 'add', a, b, D, open: !!m[4] };
-  }
-  return `don't know the riddle "${src}" (try "simplify 6/8" or "add 1/3 + 1/6")`;
+  for (const f of FORMATS) { const m = t.match(f.test); if (m) return f.parse(m, src); }
+  return `don't know the riddle "${src}" (try ${FORMATS.map(f => `"${f.example}"`).join(', ')})`;
 }
 
 /** The riddle a spec describes, with the lesson's own title and prompt. */
 export function buildRiddle(spec: RiddleSpec, title: string, prompt: string): Riddle {
-  const base = spec.kind === 'simplify' ? simplifyRiddle(spec.given)
-    : spec.a.d === spec.b.d ? addLikeRiddle(spec.a, spec.b)
-      : addUnlikeRiddle(spec.a, spec.b, spec.D ?? lcm(spec.a.d, spec.b.d), !spec.open);
+  const base = spec.make();
   return { ...base, title, prompt: prompt || base.prompt };
 }
 
+/* ---- chapter 1's fraction formats ---- */
+defineRiddleSpec({
+  example: 'simplify 6/8', test: /^simplify (\d+\/\d+)$/,
+  parse(m, src) {
+    const given = frac(m[1]!);
+    if (!given) return `bad fraction in "${src}"`;
+    if (isSimplest(given)) return `${m[1]} is already in simplest form, so there's nothing to simplify`;
+    return { kind: 'simplify', data: { given }, make: () => simplifyRiddle(given) };
+  },
+});
+defineRiddleSpec({
+  example: 'add 1/3 + 1/6', test: /^add (\d+\/\d+) \+ (\d+\/\d+)( over \d+)?( open)?$/,
+  parse(m, src) {
+    const a = frac(m[1]!), b = frac(m[2]!);
+    if (!a || !b) return `bad fraction in "${src}"`;
+    const D = m[3] ? Number(m[3].replace(' over ', '')) : a.d === b.d ? a.d : lcm(a.d, b.d);
+    if (D % a.d || D % b.d) return `${D} is not a common denominator of ${a.d} and ${b.d}`;
+    const open = !!m[4];
+    return { kind: 'add', data: { a, b, D, open }, make: () => (a.d === b.d ? addLikeRiddle(a, b) : addUnlikeRiddle(a, b, D, !open)) };
+  },
+});
+
 /** A "Practice" riddle: made fresh at the player's tier, so it's different every time. */
 export function practiceFor(skill: SkillId, tier: Tier, rng: Rng): Riddle {
-  if (skill === 'simplify') return simplifyRiddle(genSimplify(tier, rng).given);
-  if (skill === 'addLike') {
-    const D = likeDen(tier, rng), a = rng.int(1, D - 2), b = rng.int(1, D - 1 - a);
-    return addLikeRiddle(F(a, D), F(b, D));
-  }
+  const gen = PRACTICE[skill];
+  if (!gen) throw new Error(`no practice generator for skill "${skill}" (definePractice)`);
+  return gen(tier, rng);
+}
+definePractice('simplify', (tier, rng) => simplifyRiddle(genSimplify(tier, rng).given));
+definePractice('addLike', (tier, rng) => {
+  const D = likeDen(tier, rng), a = rng.int(1, D - 2), b = rng.int(1, D - 1 - a);
+  return addLikeRiddle(F(a, D), F(b, D));
+});
+definePractice('addUnlike', (tier, rng) => {
   const D = rng.pick(tier === 1 ? [4, 6, 8] : [6, 8, 12]);
   const p = twinPair(D, rng.int(Math.ceil(D / 2), D), tier, rng);
   return addUnlikeRiddle(p.a, p.b, D, tier < 3);
-}
+});
+export const hasPractice = (skill: string): boolean => !!PRACTICE[skill];
 
 export function parseLesson(md: string, file = ''): Lesson {
   const errors: string[] = [];
@@ -151,6 +176,7 @@ export function parseLesson(md: string, file = ''): Lesson {
     } else if (pr) {
       const sk = pr[1]!.trim() as SkillId;
       if (!SKILL_IDS.includes(sk)) errors.push(`${where}: unknown practice skill "${sk}"`);
+      else if (!hasPractice(sk)) errors.push(`${where}: no practice riddles exist yet for "${sk}"`);
       else v.steps.push({ type: 'practice', skill: sk, prompt: said });
     } else if (label in SPEAKERS) {
       if (!said) errors.push(`${where}: ${label} has nothing to say`);

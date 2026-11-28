@@ -27,9 +27,16 @@ export type Feedback =
 export interface Blank {
   /** Fixed denominator shown instead of an input box. */
   den?: number;
+  /**
+   * frac (default): top and bottom boxes. whole: one box for a whole number
+   * (the value arrives as n/1). decimal: one box that accepts a point; "0.75"
+   * arrives as 75/100.
+   */
+  kind?: 'frac' | 'whole' | 'decimal';
 }
 
-export type RiddleKind = 'simplify' | 'addLike' | 'addUnlike';
+/** The fraction riddles of chapter 1, plus any kind a chapter adds (multiply, divide, ...). */
+export type RiddleKind = 'simplify' | 'addLike' | 'addUnlike' | (string & {});
 
 export interface Riddle {
   kind: RiddleKind;
@@ -43,6 +50,8 @@ export interface Riddle {
   hints: readonly [string, string, string];
   /** The fractions involved, for the UI to draw bars. */
   parts: Frac[];
+  /** HTML drawn instead of fraction bars (an area model, a number line...). */
+  visual?: string;
   answer: Frac;
   check(values: Frac[]): Feedback;
 }

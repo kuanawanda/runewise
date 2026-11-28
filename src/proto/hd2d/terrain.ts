@@ -58,7 +58,7 @@ export function buildGround(m: MapDef, art: Art): Ground {
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
     const hh = h[y]![x]!, ch = m.ground[y]![x]!;
     if (ch === '~') water.quadUp(x, y, hh, [0, 0, 1, 1]);
-    else top.quadUp(x, y, hh, art.uv[key[y]![x]!]);
+    else top.quadUp(x, y, hh, art.uv[key[y]![x]!]!);
     const side = ch === '=' || ch === 'p' || ch === 's' ? earth : turf;
     for (const d of DIRS) {
       const n = at(x + d.dx, y + d.dy);
