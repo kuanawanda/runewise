@@ -24,10 +24,10 @@ export const QUESTS: Record<string, QuestDef> = {
     steps: [
       'Talk to Elder Hollis in the square.',
       'Visit Wren at the bakery, northwest of the square.',
-      'Head east into Whisperwood.',
+      'Head east to Whisperwood and open the rune gate.',
       'Pass the trial at the Shrine of Thirds.',
       'Enter Glimmerdeep Cave at the end of the path.',
-      'Defeat the Gloomshard.',
+      'Open the Gate of Wholes and defeat the Gloomshard.',
       'Rebuild the Lumen at the cave pedestal.',
       'Bring the Lumen home to Elder Hollis.',
     ],

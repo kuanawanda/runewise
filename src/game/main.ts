@@ -19,6 +19,7 @@ import { bindWorld, installChapter1, opening } from './story/chapter1';
 import { buildArt } from './textures';
 import { initHud, renderHud, toastUI } from './ui/hud';
 import { heroSheet, journal, toggleBrain } from './ui/panels';
+import { openMap } from './ui/realmMap';
 import { showReport } from './ui/report';
 import { titleScreen } from './ui/title';
 import { install as installTestHooks } from './testHooks';
@@ -82,6 +83,7 @@ async function boot(): Promise<void> {
     if (G.mode !== 'explore') return;
     if (a === 'sheet') { sfx('open'); void heroSheet(); }
     if (a === 'journal') { sfx('open'); void journal(); }
+    if (a === 'map') { sfx('open'); void openMap(); }
   });
   onLevelUp(() => { if (G.mode === 'explore') toast('Talent ready! Open your Hero sheet (C).', 'gold'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) void saveNow('hidden'); });
@@ -108,12 +110,12 @@ async function demoJump(where: string, W: () => WorldScene): Promise<void> {
   G.demo = true;
   G.save = freshSave('Juniper', 0);
   const h = hero();
-  Object.assign(G.save.world.flags, { met: true, wren: true, forest: true, boardTip: true, fennick: true });
+  Object.assign(G.save.world.flags, { met: true, wren: true, forest: true, boardTip: true, fennick: true, 'lesson:true-names': true });
   h.powers.push('True Sight');
   h.items.bun = 3; h.items.lens = 2; h.glimmer = 60;
   quests.startQuest('lumen', true); quests.setStep('lumen', 3); quests.startQuest('glowcaps', true); quests.startQuest('dust', true);
   if (where !== 'forest') {
-    Object.assign(G.save.world.flags, { trial: true, cave: true });
+    Object.assign(G.save.world.flags, { trial: true, cave: true, keysTip: true, 'lesson:rune-combo': true, 'lesson:twin-strike': true });
     h.powers.push('Twin Strike'); h.stats.Logic = 2; h.level = 3; h.xp = 150; h.talentPicks = 2; learnTalent(h, 'lucky'); refreshMaxHp(h); h.hp = h.maxHp;
     quests.setStep('lumen', 5);
   }

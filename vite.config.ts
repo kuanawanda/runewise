@@ -6,12 +6,16 @@ import { defineConfig } from 'vitest/config';
  *   npx vite build --mode game       (the game, index.html)
  *   npx vite build --mode levels     (subject prototypes)
  *   npx vite build --mode artsheet   (art contact sheet, dev tool)
+ *   npx vite build --mode curriculum (lessons and mechanics, for review)
+ *   npx vite build --mode hd2d       (2.5D rendering spike)
  * `base` is relative so builds work at /, at a subpath, or opened from a folder.
  */
 export const ENTRIES: Record<string, string> = {
   game: 'index.html',
   levels: 'prototypes/levels/index.html',
   artsheet: 'prototypes/artsheet/index.html',
+  curriculum: 'prototypes/curriculum/index.html',
+  hd2d: 'prototypes/hd2d/index.html',
 };
 
 export default defineConfig(({ mode }) => {

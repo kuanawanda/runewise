@@ -5,6 +5,7 @@
  */
 import * as Phaser from 'phaser';
 import { BOSS_SPOT, FOOTPRINT, MAPS, WALKABLE_PROPS, type Dir, type MapDef, type PropDef } from '../../content/maps';
+import { propState } from '../propState';
 import type { GroundKey } from '../../art/world';
 import type { PropKind } from '../../art/world';
 import { FOES } from '../battle/foes';
@@ -165,27 +166,13 @@ export class WorldScene extends Phaser.Scene {
         crystal.setVisible(p.id === 'lumen' || flag('boss'));
       }
       const seal = img.getData('seal') as Phaser.GameObjects.Rectangle | undefined;
-      if (seal) seal.setVisible(!flag('trial'));
+      if (seal) seal.setVisible(!flag('lesson:twin-strike'));
     }
     if (this.tint) this.tint.setVisible(!flag('restored'));
   }
 
   /** What a prop should look like now, or null if it's gone. */
-  propKind(p: PropDef): PropKind | null {
-    const done = (id: string): boolean => !!world().checks[id]?.done;
-    switch (p.id) {
-      case 'chest1': return flag('chest1') ? 'chestOpen' : 'chest';
-      case 'gladeChest': return flag('gladeChest') ? 'chestOpen' : 'chest';
-      case 'nookChest': return flag('nookChest') ? 'chestOpen' : 'chest';
-      case 'bridge': return done('bridge') ? 'bridge' : 'bridgeBroken';
-      case 'thicket': return done('thicket') ? null : 'thicket';
-      case 'runebox': return done('runebox') ? 'runeboxOpen' : 'runebox';
-      case 'shrine': return flag('trial') ? 'shrineLit' : 'shrine';
-      default:
-        if (p.id?.startsWith('glowcap')) return flag(`picked:${p.id}`) ? null : 'glowcap';
-        return p.kind;
-    }
-  }
+  propKind(p: PropDef): PropKind | null { return propState(p); }
 
   setSolid(p: PropDef, v: boolean): void {
     const [w, h] = FOOTPRINT[p.kind] ?? [1, 1];
@@ -296,7 +283,12 @@ export class WorldScene extends Phaser.Scene {
     const tx = p.x + dx, ty = p.y + dy;
     const foe = this.foeAt(tx, ty);
     if (foe) { void this.encounter(foe); return; }
-    if (!this.walkable(tx, ty)) return;
+    if (!this.walkable(tx, ty)) {
+      // walking into a closed lesson gate opens its lesson, so nobody gets stuck not knowing to press Space
+      const gate = this.propAt(tx, ty);
+      if (gate?.id && this.propKind(gate) === 'runegate') void this.run(() => G.hooks.interact!(gate.id!, tx, ty));
+      return;
+    }
     const ox = this.owlPos.x, oy = this.owlPos.y;
     this.owlPos = { x: p.x, y: p.y };
     p.x = tx; p.y = ty; p.moving = true; p.step ^= 1;

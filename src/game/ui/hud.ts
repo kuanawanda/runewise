@@ -14,6 +14,7 @@ export function initHud(): void {
     <div class="hudR">
       <button type="button" class="hbtn" data-a="sheet">Hero <kbd>C</kbd></button>
       <button type="button" class="hbtn" data-a="journal">Journal <kbd>J</kbd></button>
+      <button type="button" class="hbtn" data-a="map">Map <kbd>M</kbd></button>
       <button type="button" class="hbtn" data-a="brain">Brain <kbd>B</kbd></button>
       <button type="button" class="hbtn" data-a="mute" id="bSnd">Sound</button>
     </div>`;

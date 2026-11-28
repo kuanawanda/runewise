@@ -2,13 +2,16 @@
 
 A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are spells, stats grow from real mastery, and an adaptive "game master" tunes difficulty to each player.
 
-**Status:** Grade 4, Chapter 1 (*The First Shard*) is playable: a walking map, turn-based battles, dice checks, Glimmer and shops, gear and talents, quests and bounties, saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
+**Status:** Grade 4, Chapter 1 (*The First Shard*) is playable: a walking map, turn-based battles, four lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
 
-Design docs: `docs/game-design.md` (progression, dice, currency, campaign), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
+Design docs: `docs/game-design.md` (progression, dice, currency, realms and roads, checkpoints), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
+
+**Lessons are Markdown** in `curriculum/` so teachers can review and edit them; see `curriculum/README.md`. The curriculum review page shows every lesson and variant with playable riddles, plus the rules tables.
 
 ## Layout
 
 ```
+curriculum/              lessons in Markdown (read by the game; checked by the tests)
 index.html + src/game/   the game (Phaser): scenes, battles, dice checks, quests, story, UI panels
 src/art/                 cel-shaded SVG art: walkers, scenery, battle sprites (rasterized at boot)
 src/content/             maps, the grade 4 campaign outline, subject content (reading passage, history facts)
@@ -31,7 +34,9 @@ npm run typecheck
 npm run dev              # dev server: / is the game, /prototypes/levels/ the subject prototypes
 npx vite build --mode game && node scripts/inline.mjs game       # one-file build: dist/game.html
 npx vite build --mode levels && node scripts/inline.mjs levels   # dist/levels.html
+npx vite build --mode curriculum && node scripts/inline.mjs curriculum   # review page: dist/curriculum.html
 node scripts/playtest.mjs   # bot plays Chapter 1 in headless Chromium; screenshots in dist/shots/
+SCENARIO=defeat node scripts/playtest.mjs   # lose to the boss on purpose: checks rewind, respawn, new lesson variant
 ```
 
 Demo shortcuts (nothing is saved): add `#forest`, `#cave` or `#report` to the game's URL.

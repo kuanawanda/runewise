@@ -128,8 +128,11 @@ export function refreshMaxHp(h: Hero): void {
 }
 
 /** XP for a riddle: effort always earns something. */
+/** A miss still earns a little XP (effort counts), far less than solving, so guessing doesn't pay. */
+export const XP_PER_MISS = 1;
+
 export function xpForRiddle(outcome: Outcome | 'tryAgain', tidy = false): number {
-  if (outcome === 'tryAgain') return 3;
+  if (outcome === 'tryAgain') return XP_PER_MISS;
   return (outcome === 'ok' ? 10 : 6) + (tidy ? 2 : 0);
 }
 

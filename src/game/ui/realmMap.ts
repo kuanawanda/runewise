@@ -1,0 +1,232 @@
+/**
+ * The map (M). Two zoom levels:
+ *  - Region: the chapter's maps drawn from the real tile data, with lesson
+ *    checkpoints you can fast-travel to once they're done.
+ *  - Realm: the whole grade. Each subject is a road out of the home town, with
+ *    its chapters in order; every road ends at the finale dungeon.
+ */
+import { GRADE4, ROADS, type Chapter, type RoadId } from '../../content/campaign';
+import { LESSONS } from '../../content/lessons';
+import { FOOTPRINT, LESSON_SPOTS, MAPS, BOSS_SPOT, type MapDef } from '../../content/maps';
+import type { StatId } from '../../learning/skills';
+import { $, esc } from '../../ui/markup';
+import { sfx } from '../audio';
+import { lessonDone } from '../lessons';
+import { propState } from '../propState';
+import { G, flag, hero, world } from '../state';
+import { openPanel, tabs } from './panels';
+
+/* ---------- region view ---------- */
+
+const T = 10; // minimap pixels per tile
+const GROUND_COLOR: Record<string, string> = {
+  '.': '#62b354', ',': '#69ba58', '"': '#73c45f', g: '#3f8a4a', '=': '#dcb77e', s: '#aaa4bb', p: '#d4c7a7', '~': '#3f86d6', c: '#4c426c', C: '#1c172e',
+};
+const PROP_COLOR: Partial<Record<string, string>> = {
+  tree: '#2a6b35', pine: '#235c33', bush: '#3f9a45', rock: '#8a8798', stump: '#8a5a2e', fence: '#a8743f', well: '#8f8a9c', sign: '#a8743f', board: '#a8743f',
+  house: '#c0504d', bakery: '#d98a3d', elderhouse: '#5b6bc0', pedestal: '#efe9ff', shrine: '#8f8ca8', shrineLit: '#79e4ff', chest: '#f5c451', chestOpen: '#7a5a3a',
+  crystals: '#7fe8dc', bridge: '#a8743f', bridgeBroken: '#6a4a2a', thicket: '#3c5a2a', glowcap: '#ffe08a', monolith: '#9a97b4', runebox: '#b48cf0', runeboxOpen: '#6a5a8a',
+  runegate: '#a98ae0', runegateOpen: '#79e4ff', caveMouth: '#2a2340',
+};
+const LAYOUT: { id: string; x: number; y: number; seen: () => boolean }[] = [
+  { id: 'village', x: 20, y: 44, seen: () => true },
+  { id: 'forest', x: 390, y: 54, seen: () => flag('forest') },
+  { id: 'cave', x: 920, y: 70, seen: () => flag('cave') },
+];
+const W_PX = 1160, H_PX = 270;
+
+function drawRegion(cv: HTMLCanvasElement): void {
+  const g = cv.getContext('2d')!;
+  g.clearRect(0, 0, W_PX, H_PX);
+  // exits between maps
+  g.strokeStyle = '#e8e4ff88'; g.lineWidth = 3; g.setLineDash([6, 6]);
+  const exitAt = (m: MapDef, i: number, L: (typeof LAYOUT)[number]): [number, number] => [L.x + (m.exits[i]!.x + 0.5) * T, L.y + (m.exits[i]!.y + 0.5) * T];
+  const [v, f, c] = [MAPS.village!, MAPS.forest!, MAPS.cave!];
+  const seg = (a: [number, number], b: [number, number]): void => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+  seg(exitAt(v, 0, LAYOUT[0]!), exitAt(f, 0, LAYOUT[1]!));
+  seg(exitAt(f, 1, LAYOUT[1]!), exitAt(c, 0, LAYOUT[2]!));
+  g.setLineDash([]);
+  for (const L of LAYOUT) {
+    const m = MAPS[L.id]!;
+    g.fillStyle = '#0b0d2a'; g.fillRect(L.x - 4, L.y - 4, m.w * T + 8, m.h * T + 8);
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { g.fillStyle = GROUND_COLOR[m.ground[y]![x]!] ?? '#62b354'; g.fillRect(L.x + x * T, L.y + y * T, T, T); }
+    for (const p of m.props) {
+      const k = propState(p);
+      if (!k) continue;
+      const col = PROP_COLOR[k] ?? '#888';
+      const [w, h] = FOOTPRINT[p.kind] ?? [1, 1];
+      g.fillStyle = col;
+      if (w > 1) { g.fillRect(L.x + p.x * T + 1, L.y + p.y * T + 1, w * T - 2, h * T - 2); continue; }
+      const cx = L.x + (p.x + 0.5) * T, cy = L.y + (p.y + 0.5) * T;
+      if (k === 'tree' || k === 'pine' || k === 'bush') { g.beginPath(); g.arc(cx, cy, T * 0.48, 0, 7); g.fill(); }
+      else if (k === 'glowcap') { g.beginPath(); g.arc(cx, cy, T * 0.28, 0, 7); g.fill(); }
+      else if (k === 'chest' || k === 'runegate' || k === 'runegateOpen') { g.fillRect(cx - T * 0.4, cy - T * 0.4, T * 0.8, T * 0.8); g.strokeStyle = '#1b1530'; g.lineWidth = 1.5; g.strokeRect(cx - T * 0.4, cy - T * 0.4, T * 0.8, T * 0.8); }
+      else g.fillRect(cx - T * 0.35, cy - T * 0.35, T * 0.7, T * 0.7);
+    }
+    for (const n of m.npcs) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(L.x + (n.x + 0.5) * T, L.y + (n.y + 0.5) * T, T * 0.42, 0, 7); g.fill(); g.strokeStyle = '#1b1530'; g.lineWidth = 2; g.stroke(); }
+    if (L.id === BOSS_SPOT.map && !flag('boss')) { g.fillStyle = '#ff5d8f'; g.beginPath(); g.arc(L.x + (BOSS_SPOT.x + 0.5) * T, L.y + (BOSS_SPOT.y + 0.5) * T, T * 0.9, 0, 7); g.fill(); g.strokeStyle = '#1b1530'; g.lineWidth = 2; g.stroke(); }
+    if (!L.seen()) {
+      g.fillStyle = '#0b0d2ae6'; g.fillRect(L.x, L.y, m.w * T, m.h * T);
+      g.fillStyle = '#847fae'; g.font = '700 42px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.fillText('?', L.x + (m.w * T) / 2, L.y + (m.h * T) / 2 + 14);
+    }
+    g.fillStyle = '#f5c451'; g.font = '700 17px Cinzel, Georgia, serif'; g.textAlign = 'left';
+    g.fillText(L.seen() ? m.name : '???', L.x, L.y - 12);
+  }
+}
+
+const pct = (px: number, total: number): string => `${((100 * px) / total).toFixed(3)}%`;
+function spotStyle(map: string, x: number, y: number): string {
+  const L = LAYOUT.find(l => l.id === map)!;
+  return `left:${pct(L.x + (x + 0.5) * T, W_PX)};top:${pct(L.y + (y + 0.5) * T, H_PX)}`;
+}
+
+function regionHtml(): string {
+  const w = world();
+  const lessons = Object.entries(LESSON_SPOTS).filter(([id]) => LESSONS[id]);
+  const badges = lessons.map(([id, s], i) => {
+    const L = LESSONS[id]!, lit = lessonDone(id), seen = LAYOUT.find(l => l.id === s.map)!.seen();
+    if (!seen) return '';
+    return `<button type="button" class="mmbadge ${lit ? 'lit' : ''}" data-lesson="${id}" style="${spotStyle(s.map, s.x, s.y)}" title="${esc(L.title)}">${i + 1}</button>`;
+  }).join('');
+  const cp = G.save.checkpoint;
+  const list = lessons.map(([id], i) => {
+    const L = LESSONS[id]!, lit = lessonDone(id);
+    return `<li class="${lit ? 'lit' : ''}"><b class="n">${i + 1}</b> <b>${esc(L.title)}</b> <span class="dim">${esc(L.place)}</span>${cp?.id === id ? ' <span class="tag cp">Checkpoint</span>' : ''}${lit ? ` <button type="button" class="qbtn" data-go="${id}">Travel</button>` : ' <span class="dim small">not yet</span>'}</li>`;
+  }).join('');
+  return `<div class="mmwrap"><canvas id="mmCanvas" width="${W_PX}" height="${H_PX}"></canvas>
+      ${badges}<div class="mmhero" style="${spotStyle(w.map, w.x, w.y)}" aria-label="You are here"></div></div>
+    <div class="mmkey small"><span><i class="k hero"></i>You</span><span><i class="k npc"></i>People</span><span><i class="k lit"></i>Lesson done (fast travel)</span><span><i class="k gate"></i>Lesson waiting</span><span><i class="k chest"></i>Chest</span><span><i class="k boss"></i>Gloomshard</span></div>
+    <ol class="mmlist">${list}</ol>
+    <p class="dim small">Every lesson is a checkpoint. If you lose a battle, you wake up at your last checkpoint and go over that lesson again, told a different way. Glimmer, items and progress since then rewind; what you learned doesn’t.</p>`;
+}
+
+/* ---------- realm view ---------- */
+
+interface Node { x: number; y: number; chapter?: Chapter }
+/** Hand-placed slots along each road (hub at the bottom, the Spire at the top). Empty slots are units still to plan. */
+const SLOTS: Record<RoadId, [number, number][]> = {
+  reading: [[390, 520], [215, 420], [175, 285], [320, 170]],
+  history: [[540, 440], [520, 265]],
+  science: [[740, 440], [760, 265]],
+  math: [[890, 520], [1065, 420], [1105, 285], [960, 170]],
+};
+const HUB: [number, number] = [640, 585], SPIRE: [number, number] = [640, 92];
+
+function roadNodes(road: RoadId): Node[] {
+  const chs = GRADE4.chapters.filter(c => c.road === road);
+  return SLOTS[road].map(([x, y], i) => ({ x, y, chapter: chs[i] }));
+}
+/** Smooth path through points (Catmull-Rom as cubic Béziers). */
+function smooth(pts: [number, number][]): string {
+  let d = `M${pts[0]![0]} ${pts[0]![1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!, p1 = pts[i]!, p2 = pts[i + 1]!, p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]!.toFixed(1)} ${c1[1]!.toFixed(1)} ${c2[0]!.toFixed(1)} ${c2[1]!.toFixed(1)} ${p2[0]} ${p2[1]}`;
+  }
+  return d;
+}
+
+function realmSvg(sel: number): string {
+  const here = 1; // the chapter being played
+  let roads = '', nodes = '';
+  for (const r of ROADS) {
+    const ns = roadNodes(r.id);
+    const path = smooth([HUB, ...ns.map(n => [n.x, n.y] as [number, number]), SPIRE]);
+    roads += `<path d="${path}" stroke="#1b1530" stroke-width="15" fill="none" stroke-linecap="round"/><path d="${path}" stroke="${r.color}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".85"/><path d="${path}" stroke="#ffffff" stroke-width="2" fill="none" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55"/>`;
+    for (const n of ns) {
+      const c = n.chapter;
+      if (!c) { nodes += `<g class="slot"><circle cx="${n.x}" cy="${n.y}" r="15" fill="#14122a" stroke="${r.color}" stroke-width="3" stroke-dasharray="4 4"/><text x="${n.x}" y="${n.y + 34}" class="sl">unit to plan</text></g>`; continue; }
+      const play = c.status === 'playable';
+      nodes += `<g class="node ${play ? 'play' : 'plan'} ${c.n === sel ? 'sel' : ''}" data-ch="${c.n}" tabindex="0" role="button" aria-label="Chapter ${c.n}, ${esc(c.region)}">
+        ${c.n === here ? `<circle cx="${n.x}" cy="${n.y}" r="38" fill="${r.color}" opacity=".25" class="halo"/>` : ''}
+        <circle cx="${n.x + 3}" cy="${n.y + 4}" r="26" fill="#07061a"/>
+        <circle cx="${n.x}" cy="${n.y}" r="26" fill="${play ? r.color : '#3a3766'}" stroke="#1b1530" stroke-width="4"/>
+        <path d="M${n.x - 26} ${n.y} A26 26 0 0 0 ${n.x + 18} ${n.y + 19} A30 30 0 0 1 ${n.x - 26} ${n.y}Z" fill="#000" opacity=".18"/>
+        <text x="${n.x}" y="${n.y + 9}" class="cn" fill="${play ? '#1b1530' : '#b9b4de'}">${c.n}</text>
+        <text x="${n.x}" y="${n.y + 46}" class="rn">${esc(c.region)}</text></g>`;
+    }
+  }
+  const req = Object.entries(GRADE4.finale.requires) as [StatId, number][];
+  const h = hero();
+  const reqTxt = req.map(([s, v]) => `<tspan class="${h.stats[s] >= v ? 'met' : ''}">${s} ${v}</tspan>`).join('<tspan> · </tspan>');
+  return `<svg viewBox="0 0 1280 640" class="realm" role="img" aria-label="Grade ${GRADE4.grade} realm map">
+    <defs><radialGradient id="sea" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#26307a"/><stop offset="1" stop-color="#11143e"/></radialGradient></defs>
+    <rect width="1280" height="640" fill="url(#sea)"/>
+    <path d="M120 600 C60 470 70 260 170 150 C260 50 460 30 640 30 C820 30 1020 50 1110 150 C1210 260 1220 470 1160 600 C1000 640 280 640 120 600Z" fill="#3f7f4a" stroke="#1b1530" stroke-width="6"/>
+    <path d="M120 600 C60 470 70 260 170 150 C200 120 230 100 260 86 C180 200 160 420 230 600Z" fill="#2f6a3c" opacity=".7"/>
+    <path d="M300 590 C380 560 520 560 640 610 C760 560 900 560 980 590" fill="none" stroke="#5aa25a" stroke-width="3" opacity=".6"/>
+    ${scenery()}
+    ${roads}
+    ${nodes}
+    <g class="spire"><path d="M${SPIRE[0]} ${SPIRE[1] - 70} L${SPIRE[0] + 34} ${SPIRE[1] + 26} L${SPIRE[0] - 34} ${SPIRE[1] + 26}Z" fill="#8a96aa" stroke="#1b1530" stroke-width="5"/>
+      <path d="M${SPIRE[0]} ${SPIRE[1] - 70} L${SPIRE[0] - 8} ${SPIRE[1] + 26} L${SPIRE[0] - 34} ${SPIRE[1] + 26}Z" fill="#5a6478"/>
+      <path d="M${SPIRE[0] - 4} ${SPIRE[1] - 40} L${SPIRE[0] + 6} ${SPIRE[1] - 14} L${SPIRE[0] - 2} ${SPIRE[1] + 4} L${SPIRE[0] + 8} ${SPIRE[1] + 22}" stroke="#1b1530" stroke-width="3" fill="none"/>
+      <text x="${SPIRE[0]}" y="${SPIRE[1] + 52}" class="rn big">${esc(GRADE4.finale.name)}</text>
+      <text x="${SPIRE[0]}" y="${SPIRE[1] + 72}" class="req">Doors need ${reqTxt}</text></g>
+    <g class="hub"><rect x="${HUB[0] - 34}" y="${HUB[1] - 18}" width="68" height="34" rx="4" fill="#d98a3d" stroke="#1b1530" stroke-width="4"/><path d="M${HUB[0] - 42} ${HUB[1] - 16} L${HUB[0]} ${HUB[1] - 44} L${HUB[0] + 42} ${HUB[1] - 16}Z" fill="#c0504d" stroke="#1b1530" stroke-width="4"/>
+      <text x="${HUB[0]}" y="${HUB[1] + 42}" class="rn big">${esc(GRADE4.hub)} · home</text></g>
+    <g class="legend">${ROADS.map((r, i) => i < 2
+      ? `<g transform="translate(36 ${i % 2 ? 620 : 596})"><rect width="22" height="10" y="-9" rx="3" fill="${r.color}" stroke="#1b1530" stroke-width="2"/><text x="30" class="lg">${esc(r.name)} · ${esc(r.subject)} (${r.stat})</text></g>`
+      : `<g transform="translate(1244 ${i % 2 ? 620 : 596})"><rect width="22" height="10" x="-22" y="-9" rx="3" fill="${r.color}" stroke="#1b1530" stroke-width="2"/><text x="-30" class="lg end">${esc(r.name)} · ${esc(r.subject)} (${r.stat})</text></g>`).join('')}</g>
+  </svg>`;
+}
+
+/** Hills, woods and water so the realm reads as a place, not a diagram. */
+function scenery(): string {
+  const tree = (x: number, y: number, r = 9): string => `<circle cx="${x}" cy="${y + 3}" r="${r}" fill="#1b1530"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2f7a3a"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 2.6}" fill="#4fae4f"/>`;
+  const hill = (x: number, y: number, w: number, h: number): string => `<path d="M${x - w} ${y} Q${x} ${y - h * 2} ${x + w} ${y}Z" fill="#6a8a5a" stroke="#1b1530" stroke-width="4"/><path d="M${x - w * .2} ${y - h * .9} Q${x + w * .3} ${y - h * .8} ${x + w} ${y}" fill="none" stroke="#4a6a3e" stroke-width="3"/>`;
+  const peak = (x: number, y: number, s: number): string => `<path d="M${x - s} ${y} L${x} ${y - s * 1.4} L${x + s} ${y}Z" fill="#8a86a6" stroke="#1b1530" stroke-width="4"/><path d="M${x - s * .32} ${y - s * .95} L${x} ${y - s * 1.4} L${x + s * .32} ${y - s * .95} L${x + s * .1} ${y - s * .8} L${x - s * .12} ${y - s * .9}Z" fill="#f4f1ff"/>`;
+  let out = '';
+  out += peak(572, 118, 30) + peak(708, 118, 34) + peak(522, 124, 20) + peak(760, 126, 22);
+  out += hill(330, 330, 60, 34) + hill(950, 340, 64, 30) + hill(640, 300, 70, 26);
+  out += `<path d="M560 470 C600 440 690 440 720 470 C740 500 690 520 640 520 C590 520 545 500 560 470Z" fill="#3f86d6" stroke="#1b1530" stroke-width="4"/><path d="M590 470 q20 -8 40 0" stroke="#9fd0ff" stroke-width="3" fill="none"/>`;
+  for (const [x, y] of [[250, 250], [270, 270], [235, 285], [1020, 250], [1045, 275], [1000, 290], [430, 520], [455, 540], [830, 520], [855, 500], [300, 450], [985, 455], [160, 470], [1120, 470], [400, 230], [880, 230]] as const) out += tree(x, y);
+  return out;
+}
+
+function chapterInfo(n: number): string {
+  const c = GRADE4.chapters.find(x => x.n === n)!;
+  const road = ROADS.find(r => r.id === c.road);
+  return `<div class="r"><b>Chapter ${c.n} · ${esc(c.region)}: ${esc(c.title)}</b><span class="tag">${c.status === 'playable' ? 'Playable' : 'Planned'}</span></div>
+    <div class="small">${road ? `<span style="color:${road.color}">${esc(road.name)}</span> · ` : ''}${esc(c.focus)} <span class="dim">(${esc(c.standards)}, about ${c.weeks} weeks; raises ${c.stats.join(', ')})</span></div>`;
+}
+
+function realmHtml(sel: number): string {
+  return `<div class="realmwrap">${realmSvg(sel)}</div><div class="realminfo">${chapterInfo(sel)}</div>
+    <p class="dim small">A draft of how a grade could fit together: each subject is its own road, so a class can be in its fractions unit and its poetry unit at the same time. Roads open independently and all meet at the Spire, whose doors need stats from every road. Dashed circles are units still to plan.</p>`;
+}
+
+/* ---------- panel ---------- */
+
+let realmSel = 1;
+export function openMap(start: 'region' | 'realm' = 'region'): Promise<void> {
+  let travelTo: string | null = null;
+  return openPanel((el, close) => {
+    el.classList.add('mappanel');
+    tabs(el, [['region', `Chapter 1 · ${MAPS.forest!.name}`], ['realm', `Grade ${GRADE4.grade} realm`]], start, tab => (tab === 'region' ? regionHtml() : realmHtml(realmSel)), (tab, rerender) => {
+      if (tab === 'region') {
+        drawRegion(el.querySelector('#mmCanvas') as HTMLCanvasElement);
+        const go = (id: string): void => {
+          if (!lessonDone(id)) return;
+          travelTo = id; sfx('ok'); el.classList.remove('mappanel'); close();
+        };
+        el.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => (b.onclick = () => go(b.dataset.go!)));
+        el.querySelectorAll<HTMLButtonElement>('.mmbadge').forEach(b => (b.onclick = () => go(b.dataset.lesson!)));
+      } else {
+        el.querySelectorAll<SVGGElement>('[data-ch]').forEach(g => {
+          const pick = (): void => { realmSel = Number(g.dataset.ch); sfx('blip'); rerender(); };
+          g.addEventListener('click', pick);
+          g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+        });
+      }
+    }, () => { el.classList.remove('mappanel'); close(); }, 'Map');
+  }).then(async () => {
+    $('#panel').classList.remove('mappanel');
+    if (!travelTo) return;
+    const s = LESSON_SPOTS[travelTo]!;
+    G.mode = 'script';
+    await G.hooks.goMap!(s.map, s.x, s.y, s.dir);
+    G.mode = 'explore';
+  });
+}

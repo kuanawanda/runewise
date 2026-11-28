@@ -36,7 +36,7 @@ export function openPanel(render: (el: HTMLElement, close: () => void) => void, 
   });
 }
 
-function tabs(el: HTMLElement, names: [string, string][], active: string, draw: (tab: string) => string, wire: (tab: string, rerender: () => void) => void, close: () => void, title: string): void {
+export function tabs(el: HTMLElement, names: [string, string][], active: string, draw: (tab: string) => string, wire: (tab: string, rerender: () => void) => void, close: () => void, title: string): void {
   let cur = active;
   const render = (): void => {
     el.innerHTML = `<div class="phead"><h2>${title}</h2><div class="ptabs" role="tablist">${names.map(([k, n]) => `<button type="button" role="tab" data-t="${k}" aria-selected="${k === cur}">${n}</button>`).join('')}</div>

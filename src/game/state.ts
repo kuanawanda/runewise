@@ -3,7 +3,7 @@
  * the one place where results of play are recorded. Scenes and scripts talk to
  * each other through `G` and its hooks, which keeps import cycles out.
  */
-import { addInspiration, gainXP, notePerfect, statUp, xpForRiddle, type Hero, type ItemId } from '../hero/hero';
+import { XP_PER_MISS, addInspiration, gainXP, notePerfect, statUp, xpForRiddle, type Hero, type ItemId } from '../hero/hero';
 import { newAttemptId, type Attempt } from '../learning/attempts';
 import { describe as describeEvent, newLearnerState, record as lmRecord, recover, type LearnerEvent, type LearnerState } from '../learning/learner';
 import { makeRng, type Rng } from '../learning/rng';
@@ -54,6 +54,8 @@ export function freshSave(name: string, slot: number): SaveFile {
     hero: newHero(name),
     world: { map: START_MAP, x: start.x, y: start.y, dir: start.dir, flags: {}, defeated: [], quest: '', counters: {}, quests: {}, checks: {} },
     learner: newLearnerState(),
+    checkpoint: null,
+    lessons: {},
   };
 }
 
@@ -164,7 +166,7 @@ export function recordRiddle(q: Riddle, r: RiddleResult, context: string, lesson
   };
   void G.saves?.appendLog(G.slot, [entry]).catch(() => {});
   logCache.push(entry);
-  const xp = (r.solved ? xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome, r.tidy) : 0) + 3 * r.wrong;
+  const xp = (r.solved ? xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome, r.tidy) : 0) + XP_PER_MISS * r.wrong;
   if (xp) giveXP(xp);
   changed();
 }

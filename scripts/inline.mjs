@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const PAGES = { game: 'index.html', levels: 'prototypes/levels/index.html', artsheet: 'prototypes/artsheet/index.html' };
+const PAGES = { game: 'index.html', levels: 'prototypes/levels/index.html', artsheet: 'prototypes/artsheet/index.html', curriculum: 'prototypes/curriculum/index.html', hd2d: 'prototypes/hd2d/index.html' };
 const entry = process.argv[2] ?? 'game';
 if (!PAGES[entry]) throw new Error(`unknown entry ${entry}`);
 const page = join('dist', entry, PAGES[entry]);

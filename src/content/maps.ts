@@ -41,7 +41,7 @@ export interface MapDef {
 /** Footprint in tiles (w×h from x,y) for props bigger than one tile. */
 export const FOOTPRINT: Partial<Record<PropKind, [number, number]>> = { house: [5, 3], bakery: [5, 3], elderhouse: [5, 3] };
 /** Props you can walk over or through. */
-export const WALKABLE_PROPS = new Set<PropKind>(['bridge', 'caveMouth', 'chestOpen']);
+export const WALKABLE_PROPS = new Set<PropKind>(['bridge', 'caveMouth', 'chestOpen', 'runegateOpen']);
 
 function newMap(id: string, name: string, w: number, h: number, fill: string, battle: MapDef['battle']): MapDef {
   return { id, name, w, h, ground: Array.from({ length: h }, () => Array<string>(w).fill(fill)), props: [], npcs: [], foes: [], exits: [], battle, start: { x: 1, y: 1, dir: 'down' } };
@@ -131,6 +131,9 @@ function forest(): MapDef {
   m.props.push({ kind: 'monolith', x: 34, y: 4, id: 'monolith' });
   for (const [i, [x, y]] of ([[11, 6], [21, 8], [26, 11], [31, 6], [37, 3]] as const).entries()) m.props.push({ kind: 'glowcap', x, y, id: `glowcap${i}` });
   m.props.push({ kind: 'sign', x: 2, y: 8, id: 'forestSign' });
+  // the Gate of Sums (lesson + checkpoint) across the path, in a wall of pines
+  m.props.push({ kind: 'runegate', x: 4, y: 9, id: 'gateSums' });
+  for (let y = 1; y < m.h - 1; y++) if (y !== 9) m.props.push({ kind: y === 8 || y === 10 ? 'rock' : 'pine', x: 4, y });
   // walls of trees: the map edge, and around the two secrets so the only way in is the bridge or the thicket
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++)
     if (ring(m, x, y) && !(x === 0 && y === 9) && m.ground[y]![x] !== 'C') m.props.push({ kind: 'pine', x, y });
@@ -159,12 +162,15 @@ function cave(): MapDef {
   for (let y = 0; y < m.h; y++) { put(m, 0, y, 'C'); put(m, 21, y, 'C'); }
   for (let x = 0; x < m.w; x++) if (x !== 11) put(m, x, 14, 'C');
   scatterGround(m, 'c', 'c', 0, 1);
+  // a rock wall across the cave; the Gate of Wholes (lesson + checkpoint) is the only way through
+  for (let x = 1; x < 21; x++) if (x !== 11) put(m, x, 11, 'C');
   const r = makeRng(31);
   for (let y = 2; y < 14; y++) for (let x = 1; x < 21; x++) {
-    const edge = x === 1 || x === 20 || y === 2 || y === 13;
-    if (edge && !(x >= 9 && x <= 13) && r.next() < 0.4) m.props.push({ kind: 'crystals', x, y });
+    const edge = x === 1 || x === 20 || y === 2 || y === 13 || y === 10;
+    if (edge && m.ground[y]![x] === 'c' && !(x >= 9 && x <= 13) && r.next() < 0.4) m.props.push({ kind: 'crystals', x, y });
   }
   m.props.push({ kind: 'pedestal', x: 11, y: 3, id: 'heart' }, { kind: 'runebox', x: 5, y: 5, id: 'runebox' });
+  m.props.push({ kind: 'runegate', x: 11, y: 11, id: 'gateWholes' });
   m.dark = true;
   m.exits = [{ x: 11, y: 14, to: 'forest', tx: 42, ty: 10, dir: 'left' }];
   m.start = { x: 11, y: 13, dir: 'up' };
@@ -175,3 +181,11 @@ export const MAPS: Record<string, MapDef> = { village: village(), forest: forest
 export const START_MAP = 'village';
 /** Where the boss waits in the cave. */
 export const BOSS_SPOT = { map: 'cave', x: 11, y: 6 };
+
+/** Where the hero stands for each lesson checkpoint: the respawn and fast-travel spot. */
+export const LESSON_SPOTS: Record<string, { map: string; x: number; y: number; dir: Dir }> = {
+  'true-names': { map: 'village', x: 7, y: 6, dir: 'up' },
+  'rune-combo': { map: 'forest', x: 3, y: 9, dir: 'right' },
+  'twin-strike': { map: 'forest', x: 23, y: 10, dir: 'up' },
+  'one-whole': { map: 'cave', x: 11, y: 12, dir: 'up' },
+};

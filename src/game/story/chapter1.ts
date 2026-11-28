@@ -3,12 +3,13 @@
  * secrets (dice checks), shops, bounties, battles and the ending.
  */
 import { F } from '../../learning/fraction';
-import { simplifyRiddle, addLikeRiddle } from '../../learning/riddles';
+import { addLikeRiddle } from '../../learning/riddles';
 import { takeHintOffer } from '../../learning/learner';
 import { askRiddle } from '../../ui/riddle';
 import { AFTER, BATTLE_INTRO, battle } from '../battle/battle';
+import { RESUME, lessonDone, playLesson } from '../lessons';
 import { checkLocked, checkCrit, checkPassed, skillCheck, type CheckDef } from '../checks';
-import { DC } from '../../hero/checks';
+import { CHECKS } from '../../content/chapter1';
 import { equip } from '../../hero/hero';
 import { MAPS } from '../../content/maps';
 import { sfx } from '../audio';
@@ -102,7 +103,7 @@ const TALK: Record<string, () => Promise<void>> = {
     const c = await ask('fennick', 'What’ll it be?', opts);
     endTalk();
     if (c === 1 && !flag('haggled')) {
-      const r = await check({ id: 'haggle', stat: 'Eloquence', dc: DC.medium, title: 'Haggle with Fennick', attempt: 'Talk Fennick into a better price. Peddlers love a good story.' });
+      const r = await check(CHECKS.haggle);
       if (r === 'pass') { setFlag('haggled'); await say('fennick', 'Ha! You’ve a silver tongue. A quarter off, for you, for good.'); }
       else if (r === 'fail') await say('fennick', 'Nice try, friend. Prices are prices. Come back when you’ve a better story.');
       else if (r === 'locked') await say('fennick', 'Again? Win a few battles and we’ll talk.');
@@ -118,20 +119,11 @@ const TALK: Record<string, () => Promise<void>> = {
   },
 };
 
+/** Lesson 1 (curriculum/grade4/ch1-whisperwood/01-true-names.md), then Wren's gifts. */
 async function wrenLesson(): Promise<void> {
-  await say('wren', '{name}! Perfect timing. I’m baking Honey Buns for your journey, but this old recipe is driving me batty.');
-  await say('wren', 'It says [6/8] cup of honey. My measuring cups only come in *fourths*!');
-  await say('wren', 'Every fraction has a *true name*: its simplest form. Divide the top and the bottom by the same number, and the amount stays the same.');
-  endTalk();
-  for (const [given, line] of [[F(6, 8), 'The recipe says [6/8] cup. What is its true name, in fourths?'], [F(4, 6), 'The cinnamon says [4/6] cup. What is its true name?']] as const) {
-    const q = { ...simplifyRiddle(given), title: 'Wren’s recipe', prompt: line };
-    const r = await askRiddle(q, { ...lessonOpts('Tell Wren'), offerHint: takeHintOffer(learner(), 'simplify') });
-    recordRiddle(q, r, 'npc:wren', true);
-    if (given.n === 6) { await say('wren', '[3/4]! Same honey, bigger slices. That’s *True Sight*: seeing a fraction’s true name.'); await say('wren', 'One more so it sticks.'); endTalk(); }
-  }
-  hero().powers.push('True Sight');
+  await playLesson('true-names');
+  if (!hero().powers.includes('True Sight')) hero().powers.push('True Sight');
   toast('Ability learned: True Sight', 'teal'); sfx('lvl');
-  await say('wren', 'You’ve got it! Some Shardlings hide behind disguises like [6/8]. Use True Sight to see their true form, and your runes will bite.');
   giveItem('bun', 3);
   await say('wren', 'Take these Honey Buns. Each one restores 15 HP. I sell more if you run out.');
   await say('wren', 'Oh! And if you see *Glowcaps* in Whisperwood, bring me three. I’ll make Moon Buns and pay you in Glimmer.');
@@ -139,6 +131,42 @@ async function wrenLesson(): Promise<void> {
   setFlag('wren');
   setStep('lumen', 2);
 }
+
+/** Lesson 2: the Gate of Sums at the forest's edge. */
+async function gateSums(): Promise<void> {
+  if (lessonDone('rune-combo')) return;
+  await playLesson('rune-combo');
+  sfx('open'); W().refresh();
+  setStep('lumen', 3);
+  await say('echo', 'The gate is open! Shardlings live past here. Walk into one to battle, and use your *Rune Combo*.');
+  if (!flag('keysTip')) { setFlag('keysTip'); await say('echo', 'Open your *Hero sheet* with C, your *Journal* with J, the *Map* with M, and my *Brain* view with B to see how the game adapts to you.'); }
+  endTalk();
+}
+
+/** Lesson 3: right after the Shrine's trial, the Shrine teaches Twin Strike. */
+async function shrineLesson(): Promise<void> {
+  await playLesson('twin-strike');
+  if (!hero().powers.includes('Twin Strike')) hero().powers.push('Twin Strike');
+  toast('Ability learned: Twin Strike', 'teal'); sfx('lvl');
+  setStep('lumen', 4);
+  W().refresh();
+  await say('echo', 'And listen: the cave seal broke! Glimmerdeep Cave is at the end of the path.');
+  endTalk();
+}
+
+/** Lesson 4: the Gate of Wholes inside the cave, the checkpoint before the Gloomshard. */
+async function gateWholes(): Promise<void> {
+  if (lessonDone('one-whole')) return;
+  await playLesson('one-whole');
+  sfx('open'); W().refresh();
+  await say('echo', 'The door is open. I can feel the Gloomshard up ahead. Your HP is full; let’s go!');
+  endTalk();
+}
+
+RESUME['true-names'] = wrenLesson;
+RESUME['rune-combo'] = gateSums;
+RESUME['twin-strike'] = shrineLesson;
+RESUME['one-whole'] = gateWholes;
 
 /* ---------------- dice checks with story around them ---------------- */
 async function check(def: CheckDef) {
@@ -169,20 +197,23 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     await say('echo', 'When I run out of hints in a riddle, a Lens shows a worked example. Loot that helps you learn!');
   },
   async shrine() {
-    if (flag('trial')) { await say(null, 'The Shrine of Thirds hums softly. Its rune glows teal.'); return; }
+    if (lessonDone('twin-strike')) { await say(null, 'The Shrine of Thirds hums softly. Its rune glows teal.'); return; }
+    if (flag('trial')) { await shrineLesson(); return; }
     await say('echo', 'The Shrine of Thirds! It tests travelers before the cave will open. It’s a *mastery check*: three riddles, one for each skill you’ve learned.');
     const c = await ask('echo', 'Ready to face the trial?', ['Face the trial', 'Not yet']);
     endTalk();
     if (c === 0) await battle('warden', 'shrine');
   },
-  async caveMouth() { if (!flag('trial')) { await say(null, 'A shimmering seal blocks the cave.'); await say('echo', 'The Shrine of Thirds holds the key. It’s back along the path.'); } },
+  async gateSums() { await gateSums(); },
+  async gateWholes() { await gateWholes(); },
+  async caveMouth() { if (!lessonDone('twin-strike')) { await say(null, 'A shimmering seal blocks the cave.'); await say('echo', 'The Shrine of Thirds holds the key. It’s back along the path.'); } },
   async bridge() {
     if (checkPassed('bridge')) return;
     if (!questState('bridge')) startQuest('bridge');
     if (checkLocked('bridge')) { await lockedLine(); return; }
     await say('echo', 'An old bridge, planks missing. There’s a glade on the other side, and something glints over there!');
     endTalk();
-    const r = await check({ id: 'bridge', stat: 'Artifice', dc: DC.medium, title: 'The Old Bridge', attempt: 'Wedge loose planks into the gaps and lash them with vine. Tinkering is an Artifice check.' });
+    const r = await check(CHECKS.bridge);
     if (r === 'pass') {
       sfx('open'); setStep('bridge', 1);
       await say(null, checkCrit('bridge') ? 'The planks click into place like they were waiting for you. Under one, a forgotten coin purse!' : 'The planks hold. The bridge creaks, but it’s whole.');
@@ -204,7 +235,7 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (checkLocked('thicket')) { await lockedLine(); return; }
     await say('echo', 'A thorny thicket. I spy a chest behind it! Pushing through will sting.');
     endTalk();
-    const r = await check({ id: 'thicket', stat: 'Grit', dc: DC.easy + 2, title: 'The Thorny Thicket', attempt: 'Push through the thorns without turning back. Endurance is a Grit check, and Grit grows every time you keep going after a miss.' });
+    const r = await check(CHECKS.thicket);
     if (r === 'pass') { sfx('ok'); await say(null, 'You shoulder through. The thorns give way!'); }
     else if (r === 'fail') { const h = hero(); h.hp = Math.max(1, h.hp - 5); changed(); sfx('hurt'); await say(null, 'Ouch! The thorns push you back. (−5 HP)'); }
     else if (r === 'locked') await lockedLine();
@@ -223,7 +254,7 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (checkLocked('monolith')) { await lockedLine(); return; }
     await say(null, 'An old standing stone, carved with worn runes and pictures of a crystal.');
     endTalk();
-    const r = await check({ id: 'monolith', stat: 'Lore', dc: DC.medium, title: 'The Speaking Stone', attempt: 'Remember the old stories Elder Hollis tells. Do these carvings match one? Recalling history is a Lore check.' });
+    const r = await check(CHECKS.monolith);
     if (r === 'pass') {
       await say('echo', 'You remember! “When the first Lumen broke, a child gathered every piece and made it whole. Where the child knelt, they hid a gift.”');
       sfx('open'); giveItem('feather'); giveInspiration(1, 'the legend inspires you');
@@ -249,7 +280,7 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (checkLocked('runebox')) { await lockedLine(); return; }
     await say(null, 'A stone box sealed with a turning rune lock. The symbols look like fraction bars!');
     endTalk();
-    const r = await check({ id: 'runebox', stat: 'Logic', dc: DC.medium, title: 'The Rune Lock', attempt: 'Line up the rune rings so the slices make a whole. Puzzles like this are Logic checks.' });
+    const r = await check(CHECKS.runebox);
     if (r === 'pass') { sfx('open'); giveGlimmer(40); giveInspiration(1); if (checkCrit('runebox')) giveItem('lens'); await say(null, 'Click, click, CLUNK. The lid slides open!'); }
     else if (r === 'fail') await say(null, 'The rings spin back to the start.');
     else if (r === 'locked') await lockedLine();
@@ -258,7 +289,7 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
 
 async function pickGlowcap(id: string): Promise<void> {
   if (checkLocked(id)) { await say(null, 'You’re not sure about this one. Win a battle, then look again.'); return; }
-  const r = await check({ id, stat: 'Insight', dc: DC.easy, title: 'Glowcap or Sneezecap?', attempt: 'Look closely: real Glowcaps have white speckles and a cool glow. Telling them apart is an Insight check.' });
+  const r = await check({ ...CHECKS.glowcap, id });
   if (r === 'pass') { setFlag(`picked:${id}`); giveItem('glowcap'); if (!questState('glowcaps')) startQuest('glowcaps'); if (hero().items.glowcap >= 3 && isActive('glowcaps')) toast('Bring the Glowcaps to Wren!', 'teal'); }
   else if (r === 'fail') { sfx('bad'); await say(null, 'Achoo! It was a *Sneezecap*. You put it back, sneezing.'); }
 }
@@ -288,23 +319,23 @@ async function bountyBoard(): Promise<void> {
 /* ---------------- moving around ---------------- */
 async function canLeave(to: string): Promise<boolean> {
   if (to === 'forest' && !flag('wren')) { await say('echo', 'Hoo, wait! Elder Hollis said to visit Wren first. Her bakery is northwest of the square.'); endTalk(); return false; }
-  if (to === 'cave' && !flag('trial')) { await say(null, 'A shimmering seal blocks the cave.'); await say('echo', 'The Shrine of Thirds holds the key. It’s back along the path.'); endTalk(); return false; }
+  if (to === 'cave' && !lessonDone('twin-strike')) { await say(null, 'A shimmering seal blocks the cave.'); await say('echo', 'The Shrine of Thirds holds the key. It’s back along the path.'); endTalk(); return false; }
   return true;
 }
 
 async function onEnter(map: string): Promise<void> {
   if (map === 'forest' && !flag('forest')) {
-    setFlag('forest'); setStep('lumen', 3);
+    setFlag('forest');
     G.mode = 'script';
-    await say('echo', 'Whisperwood! Look, a *Shardling* on the path. Walk into it to battle.');
-    await say('echo', 'Open your *Hero sheet* with C, your *Journal* with J, and my *Brain* view with B to see how the game adapts to you.');
+    await say('echo', 'Whisperwood! Hoo, a *rune gate* blocks the path. Gates like that are lessons. Walk up to it.');
+    await say('echo', 'Every lesson is also a *checkpoint*. If a battle ever goes badly, we come back to the last one and go over it again.');
     endTalk();
     G.mode = 'explore';
   }
   if (map === 'cave' && !flag('cave')) {
     setFlag('cave'); setStep('lumen', 5);
     G.mode = 'script';
-    await say('echo', 'So dark… I can feel the big shard. Stay close, {name}.');
+    await say('echo', 'So dark… I can feel the big shard. Stay close, {name}. And look: another rune gate.');
     endTalk();
     G.mode = 'explore';
   }
@@ -342,7 +373,7 @@ BATTLE_INTRO.e2 = async f => {
 };
 BATTLE_INTRO.warden = async () => {
   await say('warden', 'TRAVELER. BREAK THREE SEALS, AND THE CAVE SHALL OPEN.');
-  await say('echo', 'Each seal is a riddle. Take your time. Misses only cost a little HP.');
+  await say('echo', 'Each seal is a riddle. Take your time: there’s no clock. But every miss gives the Warden a turn to strike.');
   endTalk();
 };
 BATTLE_INTRO.e3 = async () => {
@@ -352,19 +383,17 @@ BATTLE_INTRO.e3 = async () => {
 };
 AFTER.e1 = async () => {
   if (flag('tut1b')) return; setFlag('tut1b');
-  await say('echo', 'Nice! Every riddle earns XP, even the misses. And look: *Glimmer* ◆. Spend it at Wren’s bakery or Fennick’s shop.');
+  await say('echo', 'Nice! Solving riddles earns XP, and right on the first try earns the most. A miss earns just 1. And look: *Glimmer* ◆. Spend it at Wren’s bakery or Fennick’s shop.');
   await say('echo', 'Perfect Strikes also drop *Shard Dust*, and every two of them earn *Inspiration* ✦ for dice rolls.');
   endTalk();
 };
 AFTER.warden = async () => {
   setFlag('trial'); raiseStat('Logic', 'trial passed');
-  hero().powers.push('Twin Strike');
-  setStep('lumen', 4);
+  W().refresh();
   await new Promise(r => setTimeout(r, 500));
-  toast('Ability learned: Twin Strike', 'teal');
-  await say('echo', 'Logic 2! That’s how stats grow: by *proving* what you’ve learned. Now we can *Twin Strike*: your rune plus mine.');
-  await say('echo', 'And listen: the cave seal broke!');
+  await say('echo', 'Logic 2! That’s how stats grow: by *proving* what you’ve learned.');
   endTalk();
+  await shrineLesson();
 };
 AFTER.boss = async () => {
   setFlag('boss'); raiseStat('Logic', 'Gloomshard defeated');

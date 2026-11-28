@@ -16,6 +16,8 @@ function newSave(name = 'Juniper'): SaveFile {
     hero: newHero(name),
     world: { map: 'village', x: 15, y: 11, dir: 'up', flags: {}, defeated: [], quest: 'Talk to Elder Hollis', counters: {}, quests: {}, checks: {} },
     learner: newLearnerState(),
+    checkpoint: null,
+    lessons: {},
   };
 }
 
@@ -40,7 +42,7 @@ describe('hero rules', () => {
     expect(xpForRiddle('ok')).toBe(10);
     expect(xpForRiddle('hint')).toBe(6);
     expect(xpForRiddle('ok', true)).toBe(12);
-    expect(xpForRiddle('tryAgain')).toBe(3);
+    expect(xpForRiddle('tryAgain')).toBe(1);
   });
   it('raises a stat', () => {
     const h = newHero('A');

@@ -4,7 +4,7 @@
  * Every level uses the same record() call, which is the point: the subject
  * changes, the plumbing doesn't.
  */
-import { gainXP, levelProgress, newHero, statUp, xpForRiddle, type Hero } from '../../hero/hero';
+import { XP_PER_MISS, gainXP, levelProgress, newHero, statUp, xpForRiddle, type Hero } from '../../hero/hero';
 import { newAttemptId, type Attempt } from '../../learning/attempts';
 import { describe as describeEvent, newLearnerState, record as lmRecord, recover, type LearnerEvent, type LearnerState, type Outcome } from '../../learning/learner';
 import { SKILLS, type SkillId, type StatId, type Tier } from '../../learning/skills';
@@ -103,7 +103,7 @@ export function record(r: Result): void {
     if (e.type === 'tierUp') toast(`Harder riddles ahead: ${SKILLS[e.skill].label}`, 'crystal');
     if (e.type === 'gritUp') { statUp(S.hero, 'Grit', 'kept going after misses'); toast('Grit +1 · you kept going', 'good'); bumpStat('Grit'); }
   }
-  const xp = xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome) + 3 * r.wrong;
+  const xp = xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome) + XP_PER_MISS * r.wrong;
   for (const e of gainXP(S.hero, xp)) if (e.type === 'levelUp') toast(`Level up! Lv ${e.level}`, '');
   renderTop();
   renderDrawer();

@@ -254,3 +254,39 @@ ol.steps li.todo { color: var(--dim); }
   .hudR { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- defeat ---------- */
+#defeat { z-index: 50; background: radial-gradient(ellipse at 50% 30%, #4a1f45ee 0%, #12122af7 72%); }
+#defeat h1 { color: var(--rose); }
+
+/* ---------- map (M) ---------- */
+#panel.mappanel { inset: 3%; }
+.mmwrap { position: relative; width: 100%; aspect-ratio: 1160 / 270; flex: none; }
+.mmwrap canvas { width: 100%; height: 100%; display: block; }
+.mmbadge { position: absolute; transform: translate(-50%, -50%); width: calc(var(--u) * 11); height: calc(var(--u) * 11); min-width: 18px; min-height: 18px; border-radius: 50%; border: max(2px, calc(var(--u) * 1)) solid var(--ink); background: #3a3766; color: var(--dim); font-size: .7em; font-weight: 900; padding: 0; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #e8e4ff88; }
+.mmbadge.lit { background: var(--teal); color: var(--ink); box-shadow: 0 0 0 2px #fff, 0 0 calc(var(--u) * 6) var(--teal); cursor: pointer; }
+.mmhero { position: absolute; z-index: 2; transform: translate(-50%, -50%); width: calc(var(--u) * 16); height: calc(var(--u) * 16); min-width: 24px; min-height: 24px; border-radius: 50%; border: max(3px, calc(var(--u) * 1.6)) solid var(--gold); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); animation: mmpulse 1.1s infinite; pointer-events: none; }
+@keyframes mmpulse { 0%, 100% { box-shadow: 0 0 0 0 #f5c451cc; } 50% { box-shadow: 0 0 0 calc(var(--u) * 5) #f5c45100; } }
+.mmkey { display: flex; flex-wrap: wrap; gap: .2em 1em; color: var(--dim); }
+.mmkey .k { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .3em; vertical-align: -.05em; border: 1.5px solid var(--ink); }
+.k.hero { background: none; border: 2.5px solid var(--gold); box-shadow: 0 0 0 1px var(--ink); } .k.npc { background: #fff; } .k.lit { background: var(--teal); } .k.gate { background: var(--veil); border-radius: 2px; } .k.chest { background: var(--gold); border-radius: 2px; } .k.boss { background: #ff5d8f; }
+.mmlist { list-style: none; padding: 0; margin: 0; display: grid; gap: .25em; }
+.mmlist li { display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+.mmlist .n { display: inline-flex; width: 1.4em; height: 1.4em; border-radius: 50%; align-items: center; justify-content: center; background: #3a3766; color: var(--dim); font-size: .8em; }
+.mmlist li.lit .n { background: var(--teal); color: var(--ink); }
+.mmlist .tag.cp { font-size: .72em; background: var(--gold); color: var(--ink); border-radius: 999px; padding: 0 .5em; }
+.realmwrap svg { width: 100%; height: auto; display: block; border-radius: calc(var(--u) * 3); }
+.realm text { font-family: var(--ui); text-anchor: middle; paint-order: stroke; stroke: #1b1530; stroke-width: 4px; stroke-linejoin: round; }
+.realm .cn { font: 900 22px var(--ui); stroke-width: 0; }
+.realm .rn { font: 800 15px var(--ui); fill: #f4f1ff; }
+.realm .rn.big { font: 700 18px var(--display); fill: var(--gold); }
+.realm .sl { font: 700 12px var(--ui); fill: #847fae; }
+.realm .req { font: 700 13px var(--ui); fill: #b9b4de; }
+.realm .req .met { fill: var(--leaf); }
+.realm .lg { font: 700 13px var(--ui); fill: #f4f1ff; text-anchor: start; } .realm .lg.end { text-anchor: end; }
+.realm .node { cursor: pointer; outline: none; }
+.realm .node.sel circle[r="26"], .realm .node:focus-visible circle[r="26"] { stroke: #ffffff; stroke-width: 5; }
+.realm .halo { animation: halo 1.6s infinite; }
+@keyframes halo { 50% { opacity: .05; } }
+.realminfo { flex: none; }
+.realminfo .tag { font-size: .72em; color: var(--ink); background: var(--faint); border-radius: 999px; padding: 0 .5em; }

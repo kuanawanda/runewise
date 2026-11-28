@@ -7,7 +7,7 @@ How stats, levels, dice, currency, gear and quests fit together so that playing 
 | | **Level and XP** | **Stats** |
 |---|---|---|
 | Measures | Effort and time played | Proven mastery |
-| Grows from | Every riddle (misses too: +3), battles, quests | Chapter trials (mastery checks) ✅, Grit after recovering from misses ✅ |
+| Grows from | Solving riddles (10 first try, 6 with help; a miss earns just 1, so guessing doesn't pay) ✅, battles, quests | Chapter trials (mastery checks) ✅, Grit after recovering from misses ✅ |
 | Gives | More HP, a **talent** pick every level ✅ | Bigger dice bonuses ✅, new abilities ✅, access to harder regions |
 | Can be "ground out"? | Yes, and that's fine | No. Only learning moves them |
 
@@ -67,16 +67,28 @@ Chapter 1 checks: fix the old bridge (Artifice), push through the thorns (Grit),
 | **Side quests** ✅ | Enrichment, secrets, stories; optional | Tamsin's pie riddle, Moon Buns, Fennick's Shard Dust, The Old Bridge, The Speaking Stone |
 | **Bounties** ✅ | Short practice goals for rewards; the place for spaced review | Shardling Sweep, Sharp Eye, Steady Mind |
 
-## 8. A whole grade as one campaign
+## 8. A whole grade as one realm
 
-- One campaign per grade, ~9 chapters, ~4 weeks each at 3 sessions a week of 15–20 minutes. The grade 4 outline is in `src/content/campaign.ts` and in the game's Journal → Grade 4 campaign. ✅
-- Each chapter is a region built around a curriculum unit. Chapters interleave subjects (a history chapter still has reading).
-- The year ends at a finale that mixes every chapter's skills.
-- The hero carries over from grade to grade: stats, level, gear, talents. The world grows; it doesn't reset.
+**Recommendation: one realm per grade, one road per subject, one continuous world, and a map you can zoom out to.**
+
+- **Realms = grades.** Grade 4 is one realm with a home town (Emberfall). The hero carries over to the next realm: stats, level, gear, talents. The world grows; it doesn't reset.
+- **Roads = subjects, running side by side.** Each subject (math, reading and writing, science, social studies) is a road out of the home town, with its chapters in curriculum order. Roads open independently, so the game can follow each subject's own pacing: a class can be in its fractions unit and its poetry unit at the same time, and a kid who is ahead in math isn't held up by reading. A single ladder that alternates subjects would force an order that won't match any real class's calendar. Fully separate worlds per subject would feel like a menu of worksheets and lose the cross-subject stats.
+- **Mixing happens in the world, not in the order.** Side quests, bounties, dice checks and review foes pull from every road (a Lore check on the math road, a reading clue in a science cave), and spaced review (§9) sends players back along old roads.
+- **The finale dungeon needs every road.** All roads end at the realm's dungeon (the Shattered Spire). Its doors need stats from each road (draft: Logic 6, Eloquence 4, Insight 4, Lore 3, Grit 3). Stats only come from mastery, so the dungeon is a cumulative exam players actually want to reach. Gear can't open those doors.
+- **Continuous world, SNES-style overview.** You walk a continuous world inside each region (what Chapter 1 is now). **M** opens the map ✅ with two zoom levels: the region, drawn from the real map data, with lesson checkpoints you can fast-travel to; and the realm, a node map of roads and chapters (planned chapters greyed out, units still to plan shown as dashed slots). This keeps exploration and still gives the at-a-glance progress of a Mario-style world map.
+- Data: `src/content/campaign.ts` (`ROADS`, each chapter's `road`, `finale`). The grade 4 draft maps the existing 9 chapters onto roads. It's lopsided on purpose (4 math, 1 reading, 2 science, 1 history) so the gaps are visible: reading and history need more units to run all year.
+
+## 8b. Lessons, checkpoints and defeat ✅
+
+- **Lessons are required stops**: a person (Wren) or a rune gate across the path. Each one teaches a skill with a short script, two or three fixed riddles and one practice riddle made at the player's level. Chapter 1 has four: True names (Wren), the Gate of Sums, the Shrine's secret, the Gate of Wholes.
+- **Every lesson is a checkpoint**, snapshotted when the lesson begins. Finishing it restores HP.
+- **Losing a battle rewinds to the last checkpoint.** A short screen ("Echo carries you to safety") explains it; the hero wakes up in front of the lesson and takes it again in a **different variant** (never the one just played), then carries on.
+- **Defeat rewinds the adventure, never the learning.** Rewound: Glimmer, items, XP and level, chests, quests and map progress since the checkpoint. Kept: the learner model, the learning log, the hero's stats, which variants were seen, and the learning tallies for reports (riddles, first tries, hints, Perfect Strikes, lessons, defeats).
+- **Lessons are written in Markdown** under `curriculum/` (format in `curriculum/README.md`), with at least three variants each. Tests check every file. The curriculum review page (`npx vite build --mode curriculum`) shows every lesson and variant with playable riddles, plus the rules tables, generated from the same files the game uses.
 
 ## 9. Spaced review: "Fading" *(designed, not built)*
 
-The learner model tracks when each skill was last practiced. When a skill is due for review, the region that taught it visibly **dims** on the world map and "echo" foes appear there with review riddles. Relighting a region (winning a few review battles) restores it and pays Glimmer. Spacing becomes something kids can see on the map.
+The learner model tracks when each skill was last practiced. When a skill is due for review, the region that taught it visibly **dims** on the realm map (M) and "echo" foes appear there with review riddles. Relighting a region (winning a few review battles) restores it and pays Glimmer. Spacing becomes something kids can see on the map.
 
 ## 10. Playing together *(planned)*
 
@@ -84,7 +96,7 @@ Parties of 2–4. Every player gets riddles at **their own** tier; battle damage
 
 ## 11. Guardrails
 
-- No game over (Echo revives you), no streak-shaming, no timers on riddles.
+- No game over: defeat sends you back to the last lesson (§8b), which costs progress, not learning. No streak-shaming, no timers on riddles.
 - Session nudges at ~20 minutes, with natural stopping points (autosave on every map change).
 - Parent/teacher report after each chapter ✅. In the full product it becomes a dashboard.
 - AI drafts content and explains mistakes, but code grades every answer.

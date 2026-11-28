@@ -56,6 +56,32 @@ export interface SaveFile {
   hero: Hero;
   world: WorldState;
   learner: LearnerState;
+  /**
+   * The last lesson checkpoint: the hero and world as they were when the lesson
+   * began, standing in front of it. Losing a battle rewinds to here (see
+   * checkpoint.ts). Learning is never rewound.
+   */
+  checkpoint: Checkpoint | null;
+  /** Which lesson variants this player has seen, so a retry is a different version. Never rewound. */
+  lessons: Record<string, LessonRecord>;
+}
+
+export interface Checkpoint {
+  /** Lesson id. */
+  id: string;
+  /** Where it is, for the HUD and the map ("Wren's bakery"). */
+  label: string;
+  at: string;
+  hero: Hero;
+  /** Includes map, x, y and dir: where the hero respawns. */
+  world: WorldState;
+}
+
+export interface LessonRecord {
+  /** Variant keys in the order they were played. */
+  seen: string[];
+  /** Times finished. */
+  done: number;
 }
 
 /** What the "Continue" menu shows, without loading the whole log. */

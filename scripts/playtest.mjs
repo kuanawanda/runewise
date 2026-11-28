@@ -3,7 +3,8 @@
 //   npx vite build --mode game && node scripts/inline.mjs game && node scripts/playtest.mjs
 // Env: CHROME=/path/to/chromium (defaults to Playwright's cached build), SHOTS=dir (default dist/shots),
 //      SNAP=label1,label2 (moments to screenshot; default: a standard set), STOP=label (halt there),
-//      SCENARIO=cave (start from the #cave shortcut: boss, Lumen puzzle, finale, report).
+//      SCENARIO=cave (start from the #cave shortcut: gate lesson, boss, Lumen puzzle, finale, report),
+//      SCENARIO=defeat (like cave, but lose to the boss first: rewind, respawn, a different lesson variant).
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -13,7 +14,7 @@ const guess = join(homedir(), 'Library/Caches/ms-playwright/chromium_headless_sh
 const executablePath = process.env.CHROME || (existsSync(guess) ? guess : undefined);
 const shots = resolve(process.env.SHOTS || 'dist/shots');
 mkdirSync(shots, { recursive: true });
-const snapList = (process.env.SNAP ?? 'village,dialog,battlemenu,runes,riddle:addLike,dice,diceResult,shop,talents,cave,puzzle,report').split(',').filter(Boolean);
+const snapList = (process.env.SNAP ?? 'village,dialog,battlemenu,runes,riddle:addLike,dice,diceResult,shop,talents,cave,map,realm,defeat,puzzle,report').split(',').filter(Boolean);
 
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1300, height: 820 } });
@@ -28,7 +29,7 @@ await page.exposeFunction('__snap', async label => {
   await page.screenshot({ path: join(shots, `${String(++snapped).padStart(2, '0')}-${label.replace(/[^a-z0-9]+/gi, '_')}.png`) });
 });
 await page.addInitScript(`window.__RW_TEST__ = true; window.__BOT_STOP = ${JSON.stringify(process.env.STOP || '')}; window.__BOT_SCENARIO = ${JSON.stringify(process.env.SCENARIO || '')};`);
-await page.goto('file://' + resolve('dist/game.html') + (process.env.SCENARIO === 'cave' ? '#cave' : ''));
+await page.goto('file://' + resolve('dist/game.html') + (['cave', 'defeat'].includes(process.env.SCENARIO) ? '#cave' : ''));
 const done = new Promise(res => page.on('console', m => { if (/^BOT (DONE|FAILED|STOPPED)/.test(m.text())) res(m.text()); }));
 await page.addScriptTag({ content: readFileSync('scripts/gamebot.js', 'utf8') });
 const result = await Promise.race([done, new Promise(r => setTimeout(() => r('TIMEOUT'), Number(process.env.TIMEOUT || 900000)))]);

@@ -8,7 +8,7 @@
 import { newHero, type Hero, type ItemId } from '../hero/hero';
 import { newLearnerState, newSkillState, type LearnerState } from '../learning/learner';
 import { SKILL_IDS, STATS, type StatId } from '../learning/skills';
-import { GAME_ID, SAVE_VERSION, type SaveFile, type WorldState } from './schema';
+import { GAME_ID, SAVE_VERSION, type Checkpoint, type LessonRecord, type SaveFile, type WorldState } from './schema';
 
 type Json = Record<string, unknown>;
 export type Migration = (old: Json) => Json;
@@ -49,16 +49,6 @@ export function normalize(data: Json): SaveFile {
   if (!isObj(hero) || typeof hero.name !== 'string') throw new SaveError('The save is missing its hero.', 'corrupt');
   if (!isObj(world) || typeof world.map !== 'string') throw new SaveError('The save is missing its world.', 'corrupt');
 
-  const base = newHero(hero.name);
-  const h = { ...base, ...hero } as Hero;
-  h.stats = { ...base.stats, ...(isObj(hero.stats) ? hero.stats : {}) } as Record<StatId, number>;
-  h.items = { ...base.items, ...(isObj(hero.items) ? hero.items : {}) } as Record<ItemId, number>;
-  h.gear = { ...base.gear, ...(isObj(hero.gear) ? hero.gear : {}) } as Hero['gear'];
-  for (const s of Object.keys(STATS) as StatId[]) if (typeof h.stats[s] !== 'number') h.stats[s] = 1;
-  if (!Array.isArray(h.powers)) h.powers = base.powers;
-  if (!Array.isArray(h.owned)) h.owned = base.owned;
-  if (!Array.isArray(h.talents)) h.talents = base.talents;
-
   const l = (isObj(learner) ? { ...newLearnerState(), ...learner } : newLearnerState()) as LearnerState;
   l.skills = { ...(isObj(learner) && isObj(learner.skills) ? learner.skills : {}) } as LearnerState['skills'];
   for (const id of SKILL_IDS) l.skills[id] = { ...newSkillState(), ...(l.skills[id] ?? {}) };
@@ -72,19 +62,54 @@ export function normalize(data: Json): SaveFile {
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : now,
     savedAt: typeof data.savedAt === 'string' ? data.savedAt : now,
     playTimeMs: typeof data.playTimeMs === 'number' ? data.playTimeMs : 0,
-    hero: h,
-    world: {
-      map: world.map,
-      x: typeof world.x === 'number' ? world.x : 0,
-      y: typeof world.y === 'number' ? world.y : 0,
-      dir: world.dir === 'up' || world.dir === 'left' || world.dir === 'right' ? world.dir : 'down',
-      flags: isObj(world.flags) ? (world.flags as Record<string, boolean>) : {},
-      defeated: Array.isArray(world.defeated) ? (world.defeated as string[]) : [],
-      quest: typeof world.quest === 'string' ? world.quest : '',
-      counters: isObj(world.counters) ? (world.counters as Record<string, number>) : {},
-      quests: isObj(world.quests) ? (world.quests as WorldState['quests']) : {},
-      checks: isObj(world.checks) ? (world.checks as WorldState['checks']) : {},
-    },
+    hero: normalizeHero(hero as Json & { name: string }),
+    world: normalizeWorld(world as Json & { map: string }),
     learner: l,
+    checkpoint: normalizeCheckpoint(data.checkpoint),
+    lessons: isObj(data.lessons) ? normalizeLessons(data.lessons) : {},
   };
+}
+
+function normalizeHero(hero: Json & { name: string }): Hero {
+  const base = newHero(hero.name);
+  const h = { ...base, ...hero } as Hero;
+  h.stats = { ...base.stats, ...(isObj(hero.stats) ? hero.stats : {}) } as Record<StatId, number>;
+  h.items = { ...base.items, ...(isObj(hero.items) ? hero.items : {}) } as Record<ItemId, number>;
+  h.gear = { ...base.gear, ...(isObj(hero.gear) ? hero.gear : {}) } as Hero['gear'];
+  for (const s of Object.keys(STATS) as StatId[]) if (typeof h.stats[s] !== 'number') h.stats[s] = 1;
+  if (!Array.isArray(h.powers)) h.powers = base.powers;
+  if (!Array.isArray(h.owned)) h.owned = base.owned;
+  if (!Array.isArray(h.talents)) h.talents = base.talents;
+  return h;
+}
+
+function normalizeWorld(world: Json & { map: string }): WorldState {
+  return {
+    map: world.map,
+    x: typeof world.x === 'number' ? world.x : 0,
+    y: typeof world.y === 'number' ? world.y : 0,
+    dir: world.dir === 'up' || world.dir === 'left' || world.dir === 'right' ? world.dir : 'down',
+    flags: isObj(world.flags) ? (world.flags as Record<string, boolean>) : {},
+    defeated: Array.isArray(world.defeated) ? (world.defeated as string[]) : [],
+    quest: typeof world.quest === 'string' ? world.quest : '',
+    counters: isObj(world.counters) ? (world.counters as Record<string, number>) : {},
+    quests: isObj(world.quests) ? (world.quests as WorldState['quests']) : {},
+    checks: isObj(world.checks) ? (world.checks as WorldState['checks']) : {},
+  };
+}
+
+/** A broken checkpoint is dropped rather than failing the whole save. */
+function normalizeCheckpoint(c: unknown): Checkpoint | null {
+  if (!isObj(c) || typeof c.id !== 'string' || !isObj(c.hero) || typeof c.hero.name !== 'string' || !isObj(c.world) || typeof c.world.map !== 'string') return null;
+  const world = normalizeWorld(c.world as Json & { map: string });
+  return { id: c.id, label: typeof c.label === 'string' ? c.label : c.id, at: typeof c.at === 'string' ? c.at : new Date().toISOString(), hero: normalizeHero(c.hero as Json & { name: string }), world };
+}
+
+function normalizeLessons(raw: Json): Record<string, LessonRecord> {
+  const out: Record<string, LessonRecord> = {};
+  for (const [id, r] of Object.entries(raw)) {
+    if (!isObj(r)) continue;
+    out[id] = { seen: Array.isArray(r.seen) ? r.seen.filter((k): k is string => typeof k === 'string') : [], done: typeof r.done === 'number' ? r.done : 0 };
+  }
+  return out;
 }

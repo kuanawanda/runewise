@@ -117,7 +117,7 @@ function house(kind: 'plain' | 'bakery' | 'elder'): PropArt {
 
 export type PropKind = 'tree' | 'pine' | 'bush' | 'rock' | 'house' | 'bakery' | 'elderhouse' | 'fence' | 'well' | 'sign' | 'board' | 'pedestal'
   | 'lumen' | 'lumenCracked' | 'shrine' | 'shrineLit' | 'chest' | 'chestOpen' | 'caveMouth' | 'crystals' | 'bridge' | 'bridgeBroken'
-  | 'thicket' | 'glowcap' | 'monolith' | 'runebox' | 'runeboxOpen' | 'stump';
+  | 'thicket' | 'glowcap' | 'monolith' | 'runebox' | 'runeboxOpen' | 'stump' | 'runegate' | 'runegateOpen';
 
 export function propArt(k: PropKind): PropArt {
   switch (k) {
@@ -156,6 +156,19 @@ export function propArt(k: PropKind): PropArt {
         (open ? cel(`<path d="M8 28 L14 8 H50 L56 28 Z"/>`, '#c98a4a', '#8a5a2e') + fill(`<rect x="12" y="28" width="40" height="8"/>`, '#2a1a0a') + glint(`<path d="M20 30 l6 -10 l6 10 Z"/>`, '#f5c451')
           : cel(`<path d="M8 30 Q8 14 32 14 Q56 14 56 30 Z"/>`, '#c98a4a', '#8a5a2e') + line('M8 30 H56', 3) + flat(`<rect x="27" y="26" width="10" height="12" rx="2"/>`, '#f5c451', 2))) };
     }
+    case 'runegate':
+    case 'runegateOpen': {
+      // A lesson gate: two stone posts and a lintel. Closed, a violet rune barrier fills it; open, the runes glow teal.
+      const open = k === 'runegateOpen';
+      const rune = open ? '#79e4ff' : '#f5c451';
+      return { w: 64, h: 120, svg: svg(64, 120, shadowBlob(32, 116, 30, 0.32) +
+        (open ? '' : fill(`<rect x="14" y="30" width="36" height="84"/>`, '#a98ae0', 0.55) + `<g stroke="#efe4ff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"><path d="M24 52 H40 M32 44 V48 M32 56 V60 M24 82 H40 M28 74 h2 M34 74 h2 M28 90 h2 M34 90 h2"/></g>` + glint(`<path d="M18 34 L22 34 L18 70 Z"/>`, '#ffffff', 0.45)) +
+        cel(`<rect x="2" y="26" width="14" height="90" rx="3"/>`, '#9a97b4', '#625f7c', { dx: -4 }) +
+        cel(`<rect x="48" y="26" width="14" height="90" rx="3"/>`, '#9a97b4', '#625f7c', { dx: -4 }) +
+        cel(`<path d="M0 30 L4 10 H60 L64 30 Z"/>`, '#b3afc8', '#7a7694', { dy: -4 }) +
+        `<g stroke="${rune}" stroke-width="2.8" stroke-linecap="round" fill="none"><path d="M14 20 H24 M19 15 V25 M32 14 V26 M28 20 H36 M40 20 H50 M45 15 V25"/></g>` +
+        (open ? `<ellipse cx="32" cy="20" rx="30" ry="12" fill="#79e4ff" opacity=".18"/>` : '')) };
+    }
     case 'caveMouth': return { w: 64, h: 96, svg: svg(64, 96, cel(`<path d="M0 96 V30 Q32 -4 64 30 V96 Z"/>`, '#4a4068', '#2a2340') + fill(`<path d="M10 96 V44 Q32 18 54 44 V96 Z"/>`, '#0d0a1c')) };
     case 'crystals': return { w: 64, h: 80, svg: svg(64, 80, shadowBlob(32, 76, 22, 0.3) + cel(`<path d="M12 76 L16 40 L24 30 L30 76 Z"/>`, '#57d9c9', '#2a8a8a', { w: 2.4 }) + cel(`<path d="M24 76 L30 16 L38 6 L44 76 Z"/>`, '#7fe8dc', '#2fa89c', { w: 2.4 }) + cel(`<path d="M40 76 L44 44 L52 38 L56 76 Z"/>`, '#b48cf0', '#6a3fb0', { w: 2.4 }) + glint(`<path d="M32 18 L28 46 L32 46 Z"/>`, '#effffc')) };
     case 'bridge':
@@ -182,4 +195,4 @@ export function propArt(k: PropKind): PropArt {
 }
 
 export const PROP_KINDS: PropKind[] = ['tree', 'pine', 'bush', 'rock', 'stump', 'house', 'bakery', 'elderhouse', 'fence', 'well', 'sign', 'board', 'pedestal', 'lumen', 'lumenCracked', 'shrine', 'shrineLit',
-  'chest', 'chestOpen', 'caveMouth', 'crystals', 'bridge', 'bridgeBroken', 'thicket', 'glowcap', 'monolith', 'runebox', 'runeboxOpen'];
+  'chest', 'chestOpen', 'caveMouth', 'crystals', 'bridge', 'bridgeBroken', 'thicket', 'glowcap', 'monolith', 'runebox', 'runeboxOpen', 'runegate', 'runegateOpen'];

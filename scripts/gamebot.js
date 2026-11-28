@@ -107,6 +107,7 @@
       await sleep(60);
       if (vis('#loading')) continue;
       if (vis('#quiz')) { await solveRiddle(); continue; }
+      if (vis('#defeat')) { await halt('defeat'); log('DEFEAT screen:', $('#defeat p').textContent.slice(0, 120)); $('#defeatGo').click(); await sleep(600); continue; }
       if (vis('#end')) { await halt('report'); log('REPORT', $('#end h1').textContent, '|', [...$$('#end .card')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' | ').slice(0, 600)); $('#keepGoing').click(); await sleep(300); continue; }
       if (vis('#panel')) { await panel(); continue; }
       if (vis('#hand')) { await pickRunes(); continue; }
@@ -138,6 +139,18 @@
     await sleep(800); await settle();
     log('cave scenario start; map', R.world().def.id, 'mode', R.G.mode);
     await halt('cave');
+    await use(11, 12, 'up');    // the Gate of Wholes lesson
+    log('gate', R.flag('lesson:one-whole'), 'checkpoint', R.G.save.checkpoint?.id, 'variants', R.G.save.lessons['one-whole'].seen.join(','));
+    key('KeyM'); await sleep(700); await halt('map'); $('.ptabs [data-t="realm"]')?.click(); await sleep(400); await halt('realm'); $('.pclose')?.click(); await sleep(300);
+    if (window.__BOT_SCENARIO === 'defeat') {
+      // lose to the boss on purpose: 1 HP, then let it hit us
+      const h = R.hero(); h.hp = 1; h.glimmer = 777; R.changed();
+      await at(11, 10, 'up'); await walk('up');
+      const L = R.G.save.lessons['one-whole'];
+      log('after defeat: map', R.world().def.id, 'pos', R.G.save.world.x, R.G.save.world.y, 'hp', `${R.hero().hp}/${R.hero().maxHp}`, 'glimmer', R.hero().glimmer, 'defeats', R.counter('defeats'), 'variants', L.seen.join(','), 'gate open again', R.flag('lesson:one-whole'), 'boss', R.flag('boss'));
+      if (L.seen.length !== 2 || L.seen[0] === L.seen[1]) throw new Error('retry did not use a different variant');
+      if (R.hero().glimmer === 777 || R.counter('defeats') !== 1) throw new Error('rewind did not happen');
+    }
     await use(5, 6, 'up');
     await at(11, 10, 'up'); await walk('up');
     log('boss flag', R.flag('boss'));
@@ -148,7 +161,7 @@
     log('SUMMARY', JSON.stringify({ lv: h.level, glimmer: h.glimmer, insp: h.inspiration, stats: h.stats, quests: Object.fromEntries(Object.entries(R.G.save.world.quests).map(([k, v]) => [k, v.status])), counters: R.G.save.world.counters, checks: stats.checks }));
     log('DONE');
   }
-  if (window.__BOT_SCENARIO === 'cave') { try { await caveScenario(); } catch (e) { log('FAILED', e.message, e.stack?.split('\n').slice(0, 3).join(' / ')); } return; }
+  if (window.__BOT_SCENARIO === 'cave' || window.__BOT_SCENARIO === 'defeat') { try { await caveScenario(); } catch (e) { log('FAILED', e.message, e.stack?.split('\n').slice(0, 3).join(' / ')); } return; }
 
   try {
     for (let i = 0; i < 1200 && !(window.__rwg && vis('#title') && $('[data-new]')); i++) await sleep(100);
@@ -167,6 +180,8 @@
     await at(30, 10, 'right'); await walk('right');
     log('map', R.world().def.id);
     await halt('forest');
+    await use(3, 9, 'right');   // the Gate of Sums lesson (checkpoint)
+    log('gate of sums open', R.flag('lesson:rune-combo'), 'checkpoint', R.G.save.checkpoint?.id, 'variant', R.G.save.lessons['rune-combo']?.seen.join(','));
     await fight('e1');
     await use(12, 7, 'down');   // chest
     for (const [x, y, d] of [[11, 7, 'up'], [21, 9, 'up'], [26, 10, 'down']]) await use(x, y, d); // glowcaps
@@ -185,12 +200,14 @@
     await at(42, 10, 'right'); await walk('right');
     log('map', R.world().def.id);
     await halt('cave');
+    await use(11, 12, 'up');    // the Gate of Wholes lesson (checkpoint)
+    key('KeyM'); await sleep(700); await halt('map'); $('.ptabs [data-t="realm"]')?.click(); await sleep(400); await halt('realm'); $('.pclose')?.click(); await sleep(300);
     await use(5, 6, 'up');      // rune box (Logic)
     await at(11, 10, 'up'); await walk('up'); // boss
     log('boss flag', R.flag('boss'));
     await use(11, 4, 'up');     // rebuild the Lumen -> finale -> report
     log('restored', R.flag('restored'), 'quest', R.quests.questLine());
-    await use(7, 6, 'up');      // Wren: glowcaps turn-in if 3
+    await use(18, 10, 'left');  // Wren (in the square after the finale): glowcaps turn-in if 3
     await use(12, 9, 'up');     // bounties: claim
     const h = R.hero(), w = R.G.save.world;
     log('SUMMARY', JSON.stringify({ lv: h.level, xp: h.xp, hp: `${h.hp}/${h.maxHp}`, glimmer: h.glimmer, insp: h.inspiration, stats: h.stats, items: h.items, gear: h.gear, owned: h.owned, talents: h.talents,

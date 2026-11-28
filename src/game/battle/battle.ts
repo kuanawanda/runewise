@@ -3,7 +3,8 @@
  * fraction bar. Your moves are riddles: Rune Combo (same denominators), True
  * Sight (simplify to strip a disguise), Twin Strike (different denominators).
  * Hitting the exact remaining health is a Perfect Strike: bonus loot and
- * progress toward Inspiration. No game over: Echo picks you up at half HP.
+ * progress toward Inspiration. Losing (0 HP) isn't game over: the game rewinds
+ * to the last lesson checkpoint and replays that lesson (see lessons.ts).
  */
 import type * as Phaser from 'phaser';
 import { F, add, compare, equal, gcd, numeratorOver, reduce, sub, type Frac } from '../../learning/fraction';
@@ -16,6 +17,7 @@ import { sfx } from '../audio';
 import { owlCanvas } from '../portraits';
 import { BattleScene } from '../scenes/BattleScene';
 import { G, autosave, bump, changed, giveGlimmer, giveItem, giveXP, hero, learner, perfectStrike, recordRiddle, toast } from '../state';
+import { onDefeat } from '../lessons';
 import { endTalk, say } from '../talk';
 import { menu } from '../ui/menu';
 import { offerTalents } from '../ui/panels';
@@ -36,6 +38,8 @@ interface Foe {
   disp: number;
   seals: number;
   warned?: boolean;
+  /** The hero ran out of HP. */
+  heroDown?: boolean;
 }
 
 /** Story hooks: lines before a battle starts and after it's won. */
@@ -119,6 +123,18 @@ export async function battle(key: string, bg: string): Promise<boolean> {
       break;
     }
     if (used) await foeTurn(f);
+    if (f.heroDown) break;
+  }
+  if (f.heroDown) {
+    blog('You collapse. Echo swoops down beside you…');
+    await scene.wait(1300);
+    showBattleUI(false);
+    game.scene.stop('battle');
+    game.scene.resume('world');
+    G.mode = 'script';
+    changed();
+    await onDefeat();
+    return false;
   }
   if (!fled) await victory(def, f);
   showBattleUI(false);
@@ -353,11 +369,8 @@ async function foeTurn(f: Foe): Promise<void> {
   h.hp = Math.max(0, h.hp - dmg);
   scene.pop(`−${dmg} HP`, '#ff8fb1', 330, 300); drawParty();
   blog(`${f.def.name} strikes for ${dmg} HP.`);
-  if (h.hp <= 0) {
-    await scene.wait(500);
-    await battleSay('echo', 'Hoo! Up you get, {name}. Nobody loses a quest over one bad fight.');
-    h.hp = Math.ceil(h.maxHp / 2); sfx('heal'); drawParty();
-  } else if (h.hp < h.maxHp * 0.35 && h.items.bun > 0 && !f.warned) { f.warned = true; blog('Low HP! Eat a <span class="hl">Honey Bun</span> from Items.'); }
+  if (h.hp <= 0) { f.heroDown = true; sfx('bad'); await scene.wait(400); }
+  else if (h.hp < h.maxHp * 0.35 && h.items.bun > 0 && !f.warned) { f.warned = true; blog('Low HP! Eat a <span class="hl">Honey Bun</span> from Items.'); }
   changed();
 }
 
