@@ -9,7 +9,7 @@ import { INK, svg } from './cel';
 
 export const STEP = 8;
 
-export type FaceKind = 'earth' | 'rock' | 'stone' | 'stairs';
+export type FaceKind = 'earth' | 'rock' | 'stone' | 'stairs' | (string & {});
 export const faceKey = (kind: FaceKind, h: number, water: boolean): string => `face-${kind}-${h}${water ? 'w' : ''}`;
 
 /** Every face the maps can need: [kind, height in px, over water]. Chapters may push more. */
@@ -18,9 +18,18 @@ export const FACES: [FaceKind, number, boolean][] = [
   ['stone', 16, false], ['stairs', 24, false], ['stone', 24, false],
 ];
 
+/** Faces added by chapters (a pier's pilings over water, a ship's hull...): the SVG body for a 64×h strip. */
+const EXTRA_FACES: Record<string, (h: number, water: boolean) => string> = {};
+/** Adds a face kind for terrain's `face`, drawn at each [height, over water] size listed. Call at module load. */
+export function defineFace(kind: string, draw: (h: number, water: boolean) => string, sizes: [number, boolean][]): void {
+  EXTRA_FACES[kind] = draw;
+  for (const [h, w] of sizes) if (!FACES.some(([k, hh, ww]) => k === kind && hh === h && ww === w)) FACES.push([kind, h, w]);
+}
+
 function rng(seed: number): () => number { let a = seed; return () => { a = (a * 9301 + 49297) % 233280; return a / 233280; }; }
 
 export function faceSvg(kind: FaceKind, h: number, water: boolean): string {
+  if (EXTRA_FACES[kind]) return svg(64, h, EXTRA_FACES[kind]!(h, water));
   const r = rng(h * 31 + (water ? 7 : 0) + (kind === 'rock' ? 101 : 0));
   let b = '';
   if (kind === 'earth') {

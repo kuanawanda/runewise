@@ -7,7 +7,7 @@ import {
 import { SKILLS, STATS, type SkillId, type StatId } from '../../learning/skills';
 import { $, esc } from '../../ui/markup';
 import { sfx } from '../audio';
-import { BOUNTIES, QUESTS, bountyProgress, questState } from '../quests';
+import { BOUNTIES, QUESTS, bountyProgress, mainQuestId, questState } from '../quests';
 import { G, autosave, changed, giveItem, hero, learner, spendGlimmer, toast } from '../state';
 import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, type HairStyle } from '../../hero/appearance';
 import { ensureHeroArt, heroWalkKey } from '../heroArt';
@@ -160,7 +160,7 @@ export function heroSheet(start = 'stats'): Promise<void> {
 export function journal(): Promise<void> {
   return openPanel((el, close) => tabs(el, [['quests', 'Quests'], ['bounties', 'Bounties'], ['campaign', 'Grade 4 campaign']], 'quests', tab => {
     if (tab === 'quests') {
-      const main = QUESTS.lumen!, ms = questState('lumen');
+      const mq = mainQuestId(), main = QUESTS[mq] ?? QUESTS.lumen!, ms = questState(main.id);
       const sides = Object.values(QUESTS).filter(q => q.kind === 'side' && questState(q.id));
       return `<h4>Main quest · ${main.title}</h4><ol class="steps">${main.steps.map((s, i) => {
         const st = !ms ? 'todo' : ms.status === 'done' || i < ms.step ? 'done' : i === ms.step ? 'now' : 'todo';

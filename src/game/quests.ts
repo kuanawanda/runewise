@@ -96,6 +96,8 @@ export function bountyProgress(id: string): { have: number; need: number } {
 /** Which main quest the HUD follows: the current chapter's (set by chapters.ts). */
 let mainQuest: () => string = () => 'lumen';
 export const setMainQuest = (f: () => string): void => { mainQuest = f; };
+/** The main quest of the chapter the hero is in. */
+export const mainQuestId = (): string => mainQuest();
 export function questLine(): string {
   const id = mainQuest(), s = questState(id);
   if (!s) return '';

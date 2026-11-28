@@ -374,3 +374,45 @@ export function fixRiddle(base: Riddle, ns: number[], op: '+' | '−', wrong: nu
 
 /** Digits of a number as cards (for picking a digit in battle). */
 export const digitPlaces = (n: number): number[] => digitsOf(n).map((d, p) => (d ? p : -1)).filter(p => p >= 0);
+
+/** Error analysis (Balance the Books): which mistake did Wim make? The choices name three misconceptions. */
+export const SPOT_CHOICES = ['He forgot to carry', 'He took the smaller digit from the bigger one', 'He lined the numbers up on the left'] as const;
+const SPOT_TAGS: Ch2Mistake[] = ['noCarry', 'smallerFromLarger', 'misaligned'];
+export function spotRiddle(ns: number[], op: '+' | '−', wrong: number, right: 0 | 1 | 2): Riddle {
+  return {
+    kind: 'ch2spot', skill: op === '+' ? 'addMulti' : 'subMulti', title: 'Balance the Books',
+    prompt: `Wim worked out ${ns.map(fmt).join(` ${op} `)} and wrote ${fmt(wrong)}. What went wrong?`,
+    expr: '', blanks: [], parts: [], visual: `<div class="ch2vis">${columnWork(ns, op, { wrong })}</div>`,
+    choices: [...SPOT_CHOICES], answer: F(right, 1),
+    hints: [
+      'Check Wim’s work one column at a time, starting with the ones.',
+      op === '+' ? 'Look at a column that adds up to 10 or more. What happened to the extra ten? And are the numbers lined up by place?' : 'Look at a column where the top digit is smaller than the bottom one. What did Wim do there?',
+      'Worked example: 58 + 67 written as 115 forgot the carry (8 + 7 = 15: write 5, carry 1). 52 − 38 written as 26 took 8 − 2 instead of regrouping to 12 − 8.',
+    ],
+    check([v]) {
+      if ((v?.n ?? -1) === right) return { ok: true, msg: `That’s it! ${SPOT_CHOICES[right]}.` };
+      return { ok: false, mistake: SPOT_TAGS[right]!, msg: 'Not that one. Look at each column of Wim’s work again.' };
+    },
+  };
+}
+
+/** The Kraken's claim: is it close to the estimate, or way off? (4.OA.A.3: judging reasonableness with rounding) */
+export function judgeRiddle(claim: number, est: number, place: number, lie: boolean): Riddle {
+  const p = placeOf(place);
+  return {
+    kind: 'ch2judge', skill: 'roundWhole', title: 'Weigh the Claim',
+    prompt: `The Kraken claims the total is ${fmt(claim)}. Your estimate is about ${fmt(est)}. Does the claim make sense?`,
+    expr: `${fmt(claim)} ◯ about ${fmt(est)}`, blanks: [], parts: [], choices: ['It makes sense', 'Way off: a lie!'], answer: F(lie ? 1 : 0, 1),
+    hints: [
+      'A true total lands close to the estimate. A wild one is far away.',
+      `${fmt(claim)} and ${fmt(est)} are ${fmt(Math.abs(claim - est))} apart. Is that a little (about a ${NEAREST[p]} or less) or a lot?`,
+      'Worked example: 2,912 + 3,075 is about 3,000 + 3,000 = 6,000. A claim of 5,987 is close, so it makes sense. A claim of 15,987 is 10,000 too big: a lie!',
+    ],
+    check([v]) {
+      if ((v?.n ?? -1) === (lie ? 1 : 0)) return { ok: true, msg: lie ? `Caught it! ${fmt(claim)} is far from ${fmt(est)}.` : `Right: ${fmt(claim)} is close to ${fmt(est)}, so it makes sense.` };
+      return lie
+        ? { ok: false, mistake: 'unreasonable', msg: `${fmt(claim)} is ${fmt(Math.abs(claim - est))} away from your estimate. That’s too far to be true!` }
+        : { ok: false, mistake: 'differentAmount', msg: `${fmt(claim)} is close to your estimate of ${fmt(est)}, so this time it makes sense.` };
+    },
+  };
+}

@@ -3,3 +3,4 @@
  * (and its maps, foes, art and quests). Add one line per new chapter.
  */
 import './story/chapter1';
+import '../chapters/ch2';
