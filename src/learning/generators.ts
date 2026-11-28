@@ -20,17 +20,26 @@ export function veilFactor(tier: Tier, rng: Rng): number {
   return rng.pick([3, 4, 5]);
 }
 
-export const MAX_VEILED_DEN = 40;
+/** Grade 4 (CCSS 4.NF footnote) works with denominators 2, 3, 4, 5, 6, 8, 10, 12 and 100. */
+export const GRADE4_DENS = [2, 3, 4, 5, 6, 8, 10, 12];
+export const MAX_VEILED_DEN = 12;
 
-/** A fraction to simplify. `given` is never in simplest form; `answer` always is. */
+/**
+ * (simplest denominator, factor) pairs whose disguised denominator stays in the
+ * grade 4 set: 3/4 ×2 = 6/8, 2/3 ×4 = 8/12... Tier 1 uses ×2 only.
+ */
+export function veilPairs(tier: Tier): [number, number][] {
+  const out: [number, number][] = [];
+  for (const q of [2, 3, 4, 5, 6]) for (const k of tier === 1 ? [2] : [2, 3, 4, 5, 6])
+    if (GRADE4_DENS.includes(q * k) && (tier < 3 || q > 2)) out.push([q, k]);
+  return out;
+}
+
+/** A fraction to simplify. `given` is never in simplest form; `answer` always is. Denominators stay within the grade 4 set. */
 export function genSimplify(tier: Tier, rng: Rng): { given: Frac; answer: Frac } {
-  const dens = tier === 1 ? [2, 3, 4] : tier === 2 ? [3, 4, 5, 6] : [4, 5, 6, 8];
-  for (;;) {
-    const q = rng.pick(dens);
-    const k = veilFactor(tier, rng);
-    const p = coprimeTo(q, rng);
-    if (q * k <= MAX_VEILED_DEN) return { given: F(p * k, q * k), answer: F(p, q) };
-  }
+  const [q, k] = rng.pick(veilPairs(tier));
+  const p = coprimeTo(q, rng);
+  return { given: F(p * k, q * k), answer: F(p, q) };
 }
 
 /** Slice size for same-denominator addition at this tier. */

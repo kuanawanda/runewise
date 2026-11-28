@@ -4,7 +4,7 @@ title: The Shrine's secret
 chapter: 1
 order: 3
 skill: addUnlike
-standard: Stretch (5.NF.A.1); prepares 4.NF.C.5
+standard: Stretch (related denominators; England Y5, Australia AC9M5N05; CCSS 5.NF.A.1)
 teaches: Twin Strike
 place: The Shrine of Thirds, right after its trial
 gate: The gold Shardlings deeper in the forest can't be hurt without Twin Strike.
@@ -17,7 +17,7 @@ checkpoint: yes
 
 **Watch for.** Adding tops and bottoms ([1/2] + [1/3] = [2/5]). Re-slicing only one of the two fractions. Re-slicing correctly but then adding the bottoms.
 
-**Grade level.** This is a stretch for grade 4 (it's a grade 5 standard). Grade 4 does add tenths and hundredths (4.NF.C.5), which uses the same re-slicing idea. Sue and a teacher should decide whether to keep this lesson in grade 4.
+**Grade level.** A stretch. CCSS puts unlike denominators in grade 5 (5.NF.A.1, and the 4.NF.C.5 footnote says grade 4 doesn't require them). England and Australia teach *related* denominators (one divides the other) in Year 5, so this lesson and the battles after it only use related pairs: halves with fourths, thirds with sixths, fourths with eighths. Grade 4 does add tenths and hundredths (4.NF.C.5) the same way. Open question for Sue and a teacher: keep it on the main path, or make it an optional secret lesson and give the main path a grade 4 skill such as decomposing (4.NF.B.3b)? See curriculum/grade4/SCOPE.md §3.2.
 
 ## Variant A · Echo's rune
 
@@ -34,10 +34,10 @@ checkpoint: yes
 ## Variant B · The two moons
 
 - **Shrine Warden:** TRAVELER. THE SEALS ARE BROKEN. HEAR THE SECRET OF THE SHRINE.
-- **Echo:** Look at the two moons carved on the shrine. One is [1/2] lit, the other is [1/3] lit. Together, how much light is that?
-- **Echo:** Halves and thirds are different sizes, so we can't add them yet. We cut both into *sixths*: each half is 3 sixths, and each third is 2 sixths.
-- **Riddle (add 1/2 + 1/3):** Re-slice into sixths, then add [1/2] + [1/3].
-- **Shrine Warden:** FIVE SIXTHS. THE MOONS AGREE.
+- **Echo:** Look at the two moons carved on the shrine. One is [1/2] lit, the other is [1/4] lit. Together, how much light is that?
+- **Echo:** Halves and fourths are different sizes, so we can't add them yet. But a half cuts neatly into *two fourths*. Now both are fourths.
+- **Riddle (add 1/2 + 1/4):** Re-slice the half into fourths, then add [1/2] + [1/4].
+- **Shrine Warden:** THREE FOURTHS. THE MOONS AGREE.
 - **Riddle (add 2/3 + 1/6):** Now [2/3] + [1/6]. The sixths are already cut; re-slice the thirds.
 - **Practice (addUnlike):** The shrine shows one more pair of moons.
 - **Echo:** That's *Twin Strike*: re-slice, then add. We'll use it together in battle.

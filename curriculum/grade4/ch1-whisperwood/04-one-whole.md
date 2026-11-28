@@ -4,7 +4,7 @@ title: The Gate of Wholes
 chapter: 1
 order: 4
 skill: addUnlike
-standard: 4.NF.B.3a, 4.NF.B.3b
+standard: 4.NF.B.3a, 4.NF.B.3b (two riddles per variant use related denominators: stretch)
 place: A round stone door inside Glimmerdeep Cave, before the Gloomshard
 gate: The door blocks the way to the Gloomshard and the Crystal Heart.
 checkpoint: yes

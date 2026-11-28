@@ -101,18 +101,30 @@ function regionHtml(): string {
 /* ---------- realm view ---------- */
 
 interface Node { x: number; y: number; chapter?: Chapter }
-/** Hand-placed slots along each road (hub at the bottom, the Spire at the top). Empty slots are units still to plan. */
-const SLOTS: Record<RoadId, [number, number][]> = {
-  reading: [[390, 520], [215, 420], [175, 285], [320, 170]],
-  history: [[540, 440], [520, 265]],
-  science: [[740, 440], [760, 265]],
-  math: [[890, 520], [1065, 420], [1105, 285], [960, 170]],
+/** Each road's course from the hub up to the Spire; chapters are spaced evenly along it. */
+const COURSE: Record<RoadId, [number, number][]> = {
+  reading: [[590, 580], [330, 545], [170, 430], [140, 290], [240, 175], [470, 105]],
+  history: [[620, 560], [500, 470], [440, 360], [455, 245], [560, 140]],
+  science: [[660, 560], [780, 470], [840, 360], [825, 245], [720, 140]],
+  math: [[690, 580], [950, 545], [1110, 430], [1140, 290], [1040, 175], [810, 105]],
 };
 const HUB: [number, number] = [640, 585], SPIRE: [number, number] = [640, 92];
 
+/** Points at equal distances along a polyline (ends excluded). */
+function spaced(pts: [number, number][], n: number): [number, number][] {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
+  const total = seg.reduce((a, b) => a + b, 0), out: [number, number][] = [];
+  for (let k = 1; k <= n; k++) {
+    let d = (total * k) / (n + 1), i = 0;
+    while (d > seg[i]! && i < seg.length - 1) d -= seg[i++]!;
+    const t = d / seg[i]!, a = pts[i]!, b = pts[i + 1]!;
+    out.push([Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)]);
+  }
+  return out;
+}
 function roadNodes(road: RoadId): Node[] {
   const chs = GRADE4.chapters.filter(c => c.road === road);
-  return SLOTS[road].map(([x, y], i) => ({ x, y, chapter: chs[i] }));
+  return spaced(COURSE[road], chs.length).map(([x, y], i) => ({ x, y, chapter: chs[i] }));
 }
 /** Smooth path through points (Catmull-Rom as cubic Béziers). */
 function smooth(pts: [number, number][]): string {
@@ -125,28 +137,27 @@ function smooth(pts: [number, number][]): string {
   return d;
 }
 
-const moduleFor = (c: Chapter): ChapterModule | undefined => CHAPTERS.find(m => m.grade === GRADE4.grade && m.road === c.road && m.n === roadIndex(c));
-/** A chapter's position on its road (1, 2, ...), in campaign order. */
-const roadIndex = (c: Chapter): number => GRADE4.chapters.filter(x => x.road === c.road && x.n <= c.n).length;
-function realmSvg(sel: number): string {
+const moduleFor = (c: Chapter): ChapterModule | undefined => CHAPTERS.find(m => m.grade === GRADE4.grade && m.road === c.road && m.n === c.n);
+function realmSvg(sel: string): string {
   const cur = currentChapter();
-  const here = GRADE4.chapters.find(c => moduleFor(c) === cur)?.n ?? 1;
+  const here = GRADE4.chapters.find(c => moduleFor(c) === cur)?.id ?? 'math-1';
   let roads = '', nodes = '';
   for (const r of ROADS) {
     const ns = roadNodes(r.id);
     const path = smooth([HUB, ...ns.map(n => [n.x, n.y] as [number, number]), SPIRE]);
+    const r0 = ns.length > 6 ? 21 : 26;
     roads += `<path d="${path}" stroke="#1b1530" stroke-width="15" fill="none" stroke-linecap="round"/><path d="${path}" stroke="${r.color}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".85"/><path d="${path}" stroke="#ffffff" stroke-width="2" fill="none" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55"/>`;
     for (const n of ns) {
       const c = n.chapter;
       if (!c) { nodes += `<g class="slot"><circle cx="${n.x}" cy="${n.y}" r="15" fill="#14122a" stroke="${r.color}" stroke-width="3" stroke-dasharray="4 4"/><text x="${n.x}" y="${n.y + 34}" class="sl">unit to plan</text></g>`; continue; }
       const play = !!moduleFor(c);
-      nodes += `<g class="node ${play ? 'play' : 'plan'} ${c.n === sel ? 'sel' : ''}" data-ch="${c.n}" tabindex="0" role="button" aria-label="Chapter ${c.n}, ${esc(c.region)}">
-        ${c.n === here ? `<circle cx="${n.x}" cy="${n.y}" r="38" fill="${r.color}" opacity=".25" class="halo"/>` : ''}
-        <circle cx="${n.x + 3}" cy="${n.y + 4}" r="26" fill="#07061a"/>
-        <circle cx="${n.x}" cy="${n.y}" r="26" fill="${play ? r.color : '#3a3766'}" stroke="#1b1530" stroke-width="4"/>
-        <path d="M${n.x - 26} ${n.y} A26 26 0 0 0 ${n.x + 18} ${n.y + 19} A30 30 0 0 1 ${n.x - 26} ${n.y}Z" fill="#000" opacity=".18"/>
-        <text x="${n.x}" y="${n.y + 9}" class="cn" fill="${play ? '#1b1530' : '#b9b4de'}">${c.n}</text>
-        <text x="${n.x}" y="${n.y + 46}" class="rn">${esc(c.region)}</text></g>`;
+      const building = !play && c.status === 'building';
+      nodes += `<g class="node ${play ? 'play' : 'plan'} ${c.id === sel ? 'sel' : ''}" data-ch="${c.id}" tabindex="0" role="button" aria-label="${esc(r.name)} chapter ${c.n}, ${esc(c.region)}">
+        ${c.id === here ? `<circle cx="${n.x}" cy="${n.y}" r="${r0 + 12}" fill="${r.color}" opacity=".25" class="halo"/>` : ''}
+        <circle cx="${n.x + 3}" cy="${n.y + 4}" r="${r0}" fill="#07061a"/>
+        <circle cx="${n.x}" cy="${n.y}" r="${r0}" fill="${play ? r.color : building ? '#5a5690' : '#3a3766'}" stroke="#1b1530" stroke-width="4"${building ? ` stroke-dasharray="6 4"` : ''}/>
+        <text x="${n.x}" y="${n.y + 8}" class="cn" fill="${play ? '#1b1530' : '#b9b4de'}">${c.n}</text>
+        <text x="${n.x}" y="${n.y + r0 + 19}" class="rn">${esc(c.region)}</text></g>`;
     }
   }
   const req = Object.entries(GRADE4.finale.requires) as [StatId, number][];
@@ -187,28 +198,28 @@ function scenery(): string {
   return out;
 }
 
-function chapterInfo(n: number): string {
-  const c = GRADE4.chapters.find(x => x.n === n)!;
+function chapterInfo(id: string): string {
+  const c = GRADE4.chapters.find(x => x.id === id)!;
   const road = ROADS.find(r => r.id === c.road);
   const mod = moduleFor(c), open = mod && unlocked(mod), here = mod && mod === currentChapter();
-  const tag = mod ? (here ? 'You are here' : open ? `<button type="button" class="qbtn" data-travel="${mod.id}">Travel here</button>` : 'Finish the chapter before it to open') : 'Planned';
-  return `<div class="r"><b>Chapter ${c.n} · ${esc(c.region)}: ${esc(c.title)}</b><span class="tag">${tag}</span></div>
+  const tag = mod ? (here ? 'You are here' : open ? `<button type="button" class="qbtn" data-travel="${mod.id}">Travel here</button>` : 'Finish the chapter before it to open') : c.status === 'building' ? 'Being built' : 'Planned';
+  return `<div class="r"><b>${esc(road?.name ?? '')} ${c.n} · ${esc(c.region)}: ${esc(c.title)}</b><span class="tag">${tag}</span></div>
     <div class="small">${road ? `<span style="color:${road.color}">${esc(road.name)}</span> · ` : ''}${esc(c.focus)} <span class="dim">(${esc(c.standards)}, about ${c.weeks} weeks; raises ${c.stats.join(', ')})</span></div>`;
 }
 
-function realmHtml(sel: number): string {
+function realmHtml(sel: string): string {
   return `<div class="realmwrap">${realmSvg(sel)}</div><div class="realminfo">${chapterInfo(sel)}</div>
     <p class="dim small">A draft of how a grade could fit together: each subject is its own road, so a class can be in its fractions unit and its poetry unit at the same time. Roads open independently and all meet at the Spire, whose doors need stats from every road. Dashed circles are units still to plan.</p>`;
 }
 
 /* ---------- panel ---------- */
 
-let realmSel = 1;
+let realmSel = 'math-1';
 export function openMap(start: 'region' | 'realm' = 'region'): Promise<void> {
   let goLesson: string | null = null, goChapter: ChapterModule | null = null;
   const cur = currentChapter();
   LAYOUT = cur?.minimap ?? [];
-  realmSel = GRADE4.chapters.find(c => moduleFor(c) === cur)?.n ?? realmSel;
+  realmSel = GRADE4.chapters.find(c => moduleFor(c) === cur)?.id ?? realmSel;
   SPOTS = cur?.lessonSpots ?? {};
   return openPanel((el, close) => {
     el.classList.add('mappanel');
@@ -223,7 +234,7 @@ export function openMap(start: 'region' | 'realm' = 'region'): Promise<void> {
         el.querySelectorAll<HTMLButtonElement>('.mmbadge').forEach(b => (b.onclick = () => go(b.dataset.lesson!)));
       } else {
         el.querySelectorAll<SVGGElement>('[data-ch]').forEach(g => {
-          const pick = (): void => { realmSel = Number(g.dataset.ch); sfx('blip'); rerender(); };
+          const pick = (): void => { realmSel = g.dataset.ch!; sfx('blip'); rerender(); };
           g.addEventListener('click', pick);
           g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         });

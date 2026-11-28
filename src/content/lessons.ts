@@ -125,7 +125,7 @@ definePractice('addLike', (tier, rng) => {
 });
 definePractice('addUnlike', (tier, rng) => {
   const D = rng.pick(tier === 1 ? [4, 6, 8] : [6, 8, 12]);
-  const p = twinPair(D, rng.int(Math.ceil(D / 2), D), tier, rng);
+  const p = twinPair(D, rng.int(Math.ceil(D / 2), D), 1, rng); // related denominators only (grade 4 stretch)
   return addUnlikeRiddle(p.a, p.b, D, tier < 3);
 });
 export const hasPractice = (skill: string): boolean => !!PRACTICE[skill];

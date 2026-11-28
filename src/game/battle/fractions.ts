@@ -5,7 +5,7 @@
  *  trial: the Shrine Warden's three seals, one riddle each.
  */
 import { F, add, compare, equal, gcd, numeratorOver, reduce, sub, type Frac } from '../../learning/fraction';
-import { comboHand, coprimeTo, genSimplify, likeDen, twinPair, twinPossible, veilFactor } from '../../learning/generators';
+import { comboHand, coprimeTo, genSimplify, likeDen, twinPair, twinPossible, veilPairs } from '../../learning/generators';
 import { addLikeRiddle, addUnlikeRiddle, simplifyRiddle, type Riddle } from '../../learning/riddles';
 import { $, fbar, fracHtml } from '../../ui/markup';
 import { sfx } from '../audio';
@@ -23,18 +23,20 @@ const fractionMode: BattleMode = {
   init(f) {
     const s = f.s as unknown as FracState;
     Object.assign(s, { veil: !!f.def.veil, D: 12, hp: F(12, 12), k: 1, disp: 12, seals: 3 });
-    if (f.def.mode === 'like') {
+    // Grade 4 keeps every denominator in {2,3,4,5,6,8,10,12} (SCOPE.md §3.2), so a disguise is
+    // a small simplest-form health (D ≤ 6) shown scaled up to at most twelfths.
+    if (s.veil) {
+      const pairs = veilPairs(tier('simplify')).filter(([q]) => f.def.mode === 'like' ? q >= 3 : q === 6 || q === 4);
+      const [D, k] = G.rng.pick(pairs.length ? pairs : [[6, 2] as [number, number]]);
+      const h = coprimeTo(D, G.rng, Math.max(1, Math.ceil(D / 2)), D - 1);
+      s.D = D; s.k = k; s.hp = F(h, D);
+    } else if (f.def.mode === 'like') {
       const D = likeDen(tier('addLike'), G.rng), lo = Math.max(2, Math.ceil(D / 2));
-      const h = s.veil ? coprimeTo(D, G.rng, lo, D - 1) : G.rng.int(lo, D);
-      s.D = D; s.hp = F(h, D);
+      s.D = D; s.hp = F(G.rng.int(lo, D), D);
     } else {
       const D = f.key === 'e3' && tier('addUnlike') === 1 ? 6 : 12;
-      const h = f.key === 'boss' ? D : s.veil ? G.rng.pick([7, 11]) : G.rng.int(D - 2, D);
-      s.D = D; s.hp = F(h, D);
+      s.D = D; s.hp = F(f.key === 'boss' ? D : G.rng.int(D - 2, D), D);
     }
-    let k = veilFactor(tier('simplify'), G.rng);
-    while (s.D * k > 24) k--;
-    s.k = Math.max(2, k);
     s.disp = s.veil ? s.D * s.k : s.D;
   },
   hpHtml(f) {
@@ -69,7 +71,7 @@ const fractionMode: BattleMode = {
   async nextPhase(f) {
     const s = st(f);
     await battleSay('gloom', 'YOU THINK I AM BROKEN? I AM *MANY* PIECES!');
-    s.hp = F(11, 12); s.D = 12; s.veil = true; s.k = 2; s.disp = 24;
+    s.hp = F(5, 6); s.D = 6; s.veil = true; s.k = 2; s.disp = 12;
     await scene().foeReform('bossB', 1);
     sfx('hurt');
     blog('Gloomshard re-forms, wrapped in a veil!');
@@ -95,7 +97,9 @@ async function doCombo(f: Foe): Promise<boolean> {
 
 function twinHand(D: number, h: number): { hero: Frac[]; echo: Frac[] } {
   const divs = [2, 3, 4, 5, 6, 8, 10, 12].filter(d => D % d === 0);
-  const main = twinPair(D, h, tier('addUnlike'), G.rng);
+  // Main path: related denominators only (one divides the other), the stretch that
+  // England and Australia teach in Year 5. Tier 1 of twinPair is exactly that.
+  const main = twinPair(D, h, 1, G.rng);
   const alt = (fr: Frac, avoid: number): Frac => {
     const opts: Frac[] = [];
     for (let n = 1; n < fr.d; n++) if (n !== fr.n && gcd(n, fr.d) === 1) opts.push(F(n, fr.d));
