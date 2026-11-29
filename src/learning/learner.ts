@@ -10,13 +10,16 @@
  */
 import { SKILLS, SKILL_IDS, type SkillId, type Tier } from './skills';
 
-/** ok = right first try, hint = right with help or after a partial answer, bad = missed. */
+/** ok = independently solved, hint = solved with support/retry, bad = not solved. */
 export type Outcome = 'ok' | 'hint' | 'bad';
 
 export interface SkillState {
   attempts: number;
   correct: number;
   hintsUsed: number;
+  /** Breakdown recorded by current versions; legacy saves start these at zero. */
+  independentCorrect: number;
+  assistedCorrect: number;
   /** Most recent outcomes, oldest first, capped at HISTORY_LEN. */
   history: Outcome[];
   streak: number;
@@ -55,7 +58,7 @@ const RECOVERIES_PER_GRIT = 2;
 
 export function newSkillState(): SkillState {
   return {
-    attempts: 0, correct: 0, hintsUsed: 0, history: [], streak: 0, misses: 0,
+    attempts: 0, correct: 0, hintsUsed: 0, independentCorrect: 0, assistedCorrect: 0, history: [], streak: 0, misses: 0,
     tier: 1, mastery: START_MASTERY, pendingRecovery: false, offerHint: false,
   };
 }
@@ -67,13 +70,16 @@ export function newLearnerState(): LearnerState {
 }
 
 /** Updates `state` in place with one riddle result and returns what changed. */
-export function record(state: LearnerState, skill: SkillId, outcome: Outcome): LearnerEvent[] {
+export function record(state: LearnerState, skill: SkillId, outcome: Outcome, details: { hintsUsed?: number } = {}): LearnerEvent[] {
   const s = state.skills[skill];
   const events: LearnerEvent[] = [];
   const from = s.mastery;
 
   s.attempts++;
   if (outcome !== 'bad') s.correct++;
+  if (outcome === 'ok') s.independentCorrect++;
+  if (outcome === 'hint') s.assistedCorrect++;
+  s.hintsUsed += details.hintsUsed ?? 0;
   s.history.push(outcome);
   if (s.history.length > HISTORY_LEN) s.history.shift();
 
@@ -139,7 +145,7 @@ export function takeHintOffer(state: LearnerState, skill: SkillId): boolean {
 export function describe(e: LearnerEvent): string {
   switch (e.type) {
     case 'mastery': {
-      const what = e.outcome === 'ok' ? 'right first try' : e.outcome === 'hint' ? 'right with help' : 'missed';
+      const what = e.outcome === 'ok' ? 'solved independently' : e.outcome === 'hint' ? 'solved with support or a retry' : 'not solved yet';
       return `${SKILLS[e.skill].label}: ${what} · mastery ${pct(e.from)}% → ${pct(e.to)}%`;
     }
     case 'tierUp':

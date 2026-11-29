@@ -15,7 +15,8 @@ export function showReport(chapter: ChapterModule | undefined = currentChapter()
   const mins = playMinutes();
   const skills = (chapter?.report.skills ?? (['simplify', 'addLike', 'addUnlike'] as SkillId[])).map(k => {
     const s = L.skills[k];
-    return `<div class="srow stack"><div class="r"><b>${SKILLS[k].label}</b><span class="dim num">Tier ${s.tier} · ${s.correct} of ${s.attempts} solved · ${s.hintsUsed} hints</span></div><div class="meter"><span style="width:${Math.round(s.mastery * 100)}%"></span></div></div>`;
+    const older = s.correct > s.independentCorrect + s.assistedCorrect;
+    return `<div class="srow stack"><div class="r"><b>${SKILLS[k].label}</b><span class="dim num">Tier ${s.tier} · ${s.correct} of ${s.attempts} solved · ${s.hintsUsed} hints</span></div><div class="dim small">${s.independentCorrect} independently · ${s.assistedCorrect} with support or retry${older ? ' · older results have no detailed breakdown' : ''}</div><div class="meter"><span style="width:${Math.round(s.mastery * 100)}%"></span></div></div>`;
   }).join('');
   const nextMod = chapter ? nextOnRoad(chapter) : undefined;
   const next = GRADE4.chapters.filter(c => c.road === (chapter?.road ?? 'math'))[chapter?.n ?? 1] ?? GRADE4.chapters[1]!;

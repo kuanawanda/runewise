@@ -50,3 +50,25 @@ it('retries a failed learning-log write on the next save', async () => {
   expect(spy).toHaveBeenCalledTimes(2);
   expect(await G.saves!.readLog(0)).toHaveLength(1);
 });
+
+it('records a corrected answer as completed, with its miss and assistance intact', async () => {
+  recordRiddle(question(), { ...answer, outcome: 'bad', wrong: 1, hintsUsed: 2, entries: [[F(5, 10)], [F(5, 5)]], mistakes: ['addedDenominators'] }, 'lesson:correction', true);
+  expect(G.save.learner.skills.addLike).toMatchObject({ correct: 1, assistedCorrect: 1, independentCorrect: 0, hintsUsed: 2, streak: 0 });
+  expect(G.save.learner.recoveries).toBe(1);
+  expect(logCache[0]).toMatchObject({ outcome: 'hint', solved: true, independent: false, firstAttemptCorrect: false, wrongCount: 1, hintsUsed: 2 });
+  await saveNow();
+  expect((await G.saves!.readLog(0))[0]).toMatchObject({ solved: true, wrongCount: 1 });
+});
+
+it('does not double-credit recovery when a prior miss and an in-question correction coincide', () => {
+  recordRiddle(question(), { ...answer, solved: false, outcome: 'bad', wrong: 1 }, 'battle:miss', false);
+  recordRiddle(question(), { ...answer, outcome: 'bad', wrong: 1 }, 'lesson:correction', true);
+  expect(G.save.learner.recoveries).toBe(1);
+});
+
+it('records puzzle-style evidence and assistance through the same pipeline', () => {
+  recordRiddle({ ...question(), kind: 'composeWhole' }, { ...answer, outcome: 'hint', hintsUsed: 1 }, 'puzzle:lumen', true, { solvedXP: 15 });
+  expect(G.save.world.counters.riddles).toBe(1);
+  expect(G.save.hero.xp).toBe(15);
+  expect(logCache[0]).toMatchObject({ context: 'puzzle:lumen', outcome: 'hint', independent: false, firstAttemptCorrect: true });
+});

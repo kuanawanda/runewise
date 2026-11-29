@@ -6,6 +6,7 @@
 import type { Frac } from '../learning/fraction';
 import { F, numeratorOver, reduce } from '../learning/fraction';
 import type { Outcome } from '../learning/learner';
+import { outcomeFor } from '../learning/outcome';
 import { validateEntry, type Mistake, type Riddle } from '../learning/riddles';
 import { $, fbar, markup, reslice, segs } from './markup';
 
@@ -115,7 +116,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
     const finish = (solved: boolean, tidy = false): void => {
       closed = true;
       window.removeEventListener('keydown', onKey);
-      const outcome: Outcome = wrong > 0 ? 'bad' : helped ? 'hint' : 'ok';
+      const outcome: Outcome = outcomeFor(solved, wrong, helped);
       const result: RiddleResult = { solved, outcome, tidy, wrong, hintsUsed: Math.min(hintLevel, 3), usedLens, entries, mistakes, ms: Math.round(performance.now() - start) };
       setTimeout(() => { el.hidden = true; resolve(result); }, REDUCED ? 300 : solved ? 1300 : 1500);
     };
