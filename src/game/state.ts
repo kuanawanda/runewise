@@ -183,7 +183,15 @@ export function recordRiddle(q: Riddle, r: RiddleResult, context: string, lesson
     item: { parts: q.parts, answer: q.answer }, responses: r.entries, outcome: r.outcome,
     hintsUsed: r.hintsUsed, usedLens: r.usedLens, mistakes: r.mistakes, ms: r.ms, context,
   };
-  void G.saves?.appendLog(G.slot, [entry]).catch(() => {});
+  if (G.saves && !G.demo && G.persistent) {
+    const save = G.save, saves = G.saves, slot = G.slot;
+    const pending = pendingLogs.get(save) ?? new Map<string, Attempt>();
+    pending.set(entry.id, entry);
+    pendingLogs.set(save, pending);
+    void saves.appendLog(slot, [entry]).then(() => pending.delete(entry.id), () => {
+      if (G.save === save) toast('Learning progress could not be saved. Keep this tab open; the next save will retry.', 'rose');
+    });
+  }
   logCache.push(entry);
   const xp = (r.solved ? xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome, r.tidy) : 0) + XP_PER_MISS * r.wrong;
   if (xp) giveXP(xp);
@@ -194,6 +202,8 @@ export const logCache: Attempt[] = [];
 
 /* ---------- persistence ---------- */
 let saveTimer = 0;
+/** Failed log writes stay with their session and are retried on the next save. */
+const pendingLogs = new WeakMap<SaveFile, Map<string, Attempt>>();
 export function autosave(reason = ''): void {
   if (!G.saves || G.demo || !G.persistent) return;
   window.clearTimeout(saveTimer);
@@ -201,14 +211,26 @@ export function autosave(reason = ''): void {
 }
 export async function saveNow(reason = ''): Promise<void> {
   if (!G.saves || G.demo || !G.persistent) return;
+  const save = G.save, saves = G.saves, slot = G.slot;
   const now = Date.now();
   G.save.playTimeMs += now - G.sessionStart;
   G.sessionStart = now;
   try {
-    G.save = await G.saves.save(G.slot, G.save);
-    document.dispatchEvent(new CustomEvent('rw:saved', { detail: reason }));
+    const pending = pendingLogs.get(save);
+    const entries = [...(pending?.values() ?? [])];
+    // Enqueue the snapshot immediately: later calls must not overtake this one.
+    const writing = saves.save(slot, save);
+    const logging = saves.appendLog(slot, entries);
+    const [saved] = await Promise.all([writing, logging]);
+    for (const entry of entries) pending?.delete(entry.id);
+    // A storage acknowledgement is metadata, never a replacement for live state.
+    if (G.save === save && G.slot === slot && G.saves === saves && !G.demo) {
+      save.savedAt = saved.savedAt;
+      document.dispatchEvent(new CustomEvent('rw:saved', { detail: reason }));
+    }
   } catch (e) {
     console.warn('save failed', e);
+    if (G.save === save) toast('Progress could not be saved. Keep this tab open; the next save will retry.', 'rose');
   }
 }
 export const playMinutes = (): number => Math.max(1, Math.round((G.save.playTimeMs + Date.now() - G.sessionStart) / 60000));
