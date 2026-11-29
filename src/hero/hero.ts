@@ -27,7 +27,7 @@ export type TalentId = 'lucky' | 'patience' | 'hearty' | 'glimmerSense' | 'keenE
 
 export const ITEMS: Record<string, ItemDef> = {
   bun: { name: 'Honey Bun', desc: 'Restores 15 HP', price: 10 },
-  lens: { name: 'Lens of Clues', desc: 'Shows a worked example during a riddle', price: 15 },
+  lens: { name: 'Lens of Clues', desc: 'Gain 1 Inspiration from battle Items without spending a turn', price: 15 },
   feather: { name: 'Phoenix Feather', desc: 'Retry a missed battle riddle without losing your turn', price: 40 },
   dust: { name: 'Shard Dust', desc: 'Dropped by Perfect Strikes. Fennick collects it.' },
   glowcap: { name: 'Glowcap', desc: 'A glowing mushroom. Wren wants three.' },
@@ -103,7 +103,7 @@ for (const g of Object.values(GEAR)) g.source ??= 'base';
 
 export const TALENTS: Record<TalentId, { name: string; desc: string }> = {
   lucky: { name: 'Lucky Star', desc: '+1 to every dice check' },
-  patience: { name: 'Owl’s Patience', desc: 'Echo gives 3 hints per riddle instead of 2' },
+  patience: { name: 'Owl’s Patience', desc: 'One free retry after a missed battle riddle, once per battle' },
   hearty: { name: 'Hearty', desc: '+8 max HP' },
   glimmerSense: { name: 'Glimmer Sense', desc: '+50% Glimmer from battles' },
   keenEye: { name: 'Keen Eye', desc: 'Every Perfect Strike grants Inspiration (normally every second one)' },

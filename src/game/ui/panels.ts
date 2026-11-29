@@ -127,7 +127,7 @@ export function heroSheet(start = 'stats'): Promise<void> {
     }
     if (tab === 'items') {
       return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
-        `<p class="dim small">Honey Buns can be eaten here or in battle. Lenses and Feathers are offered inside riddles.</p>${h.items.bun && h.hp < h.maxHp ? '<button type="button" class="qbtn" id="eatBun">Eat a Honey Bun (+15 HP)</button>' : ''}`;
+        `<p class="dim small">Honey Buns can be eaten here or in battle. Lenses give Inspiration from battle Items. Feathers offer a retry after a miss. Echo’s worked examples are free.</p>${h.items.bun && h.hp < h.maxHp ? '<button type="button" class="qbtn" id="eatBun">Eat a Honey Bun (+15 HP)</button>' : ''}`;
     }
     if (h.talentPicks && !choices.length) choices = talentChoices(h, G.rng.next);
     return `<p class="dim">Talents are perks you choose at each level up. They change how you play, not what you learn.</p>
@@ -235,6 +235,6 @@ export function renderBrain(): void {
       <div class="r dim"><span>Tier ${s.tier}: ${SKILLS[k].tiers[s.tier - 1]}</span><span class="hist">${hist}</span></div></div>`;
   }).join('');
   const lines = G.brainLines.slice(-6).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('') || '<div>Answer a riddle to watch the game adapt.</div>';
-  $('#brain').innerHTML = `<h4>Game master’s brain</h4><p>What the game thinks you know, and why the next riddle looks the way it does. ● independently solved, ◐ solved with support or retry, ○ not solved yet.</p>${rows}<div class="blogs">${lines}</div>`;
+  $('#brain').innerHTML = `<h4>Game master’s brain</h4><p>Practice estimate for choosing riddles, not a mastery score. Only independent answers raise it; support never lowers it. Older saves retain their previous estimate. ● independently solved, ◐ solved with support or retry, ○ not solved yet.</p>${rows}<div class="blogs">${lines}</div>`;
 }
 G.listeners.add(renderBrain);

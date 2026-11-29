@@ -150,6 +150,17 @@ describe('learner model', () => {
     expect(s.skills.simplify.streak).toBe(0);
   });
 
+  it('repeated supported completions do not inflate the independent practice estimate', () => {
+    const s = newLearnerState();
+    const before = s.skills.addLike.mastery;
+    for (let i = 0; i < 50; i++) record(s, 'addLike', 'hint', { hintsUsed: 3 });
+    expect(s.skills.addLike.mastery).toBe(before);
+    expect(s.skills.addLike.tier).toBe(1);
+    expect(s.skills.addLike.assistedCorrect).toBe(50);
+    record(s, 'addLike', 'ok');
+    expect(s.skills.addLike.mastery).toBeGreaterThan(before);
+  });
+
   it('help breaks the streak', () => {
     const s = newLearnerState();
     record(s, 'addLike', 'ok');

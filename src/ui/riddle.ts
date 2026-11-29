@@ -1,6 +1,6 @@
 /**
- * The riddle panel: fraction bars, answer boxes, Echo's hint ladder, Lens of
- * Clues and Phoenix Feather. It only reports what happened; the caller decides
+ * The riddle panel: fraction bars, answer boxes, Echo's free hint ladder and
+ * Phoenix Feather retries. It only reports what happened; the caller decides
  * what that means for XP, the learner model and the learning log.
  */
 import type { Frac } from '../learning/fraction';
@@ -22,8 +22,10 @@ export interface RiddleOptions {
   owl?: HTMLCanvasElement;
   /** Shown on the main button. */
   goLabel?: string;
-  /** Hints Echo gives before a Lens is needed (2 by default; 3 makes the worked example free). */
+  /** Legacy caller option; all three hints, including the example, are now free. */
   freeHints?: number;
+  /** Once-per-battle retry supplied by Owl’s Patience. */
+  useFreeRetry?: () => void;
 }
 
 export interface RiddleResult {
@@ -94,7 +96,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
   const entries: Frac[][] = [];
   const mistakes: Mistake[] = [];
   let focus = 0, hintLevel = 0, helped = false, wrong = 0, usedLens = false, closed = false;
-  let lenses = opts.lenses, feathers = opts.feathers ?? 0;
+  let feathers = opts.feathers ?? 0, freeRetry = !!opts.useFreeRetry, awaitingRetry = false;
 
   const bars = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>('.qvis .fbar')];
   const resliceBoth = (): void => {
@@ -123,23 +125,19 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
 
     function hint(free = false): void {
       if (closed) return;
-      const free_ = Math.min(3, opts.freeHints ?? 2);
-      if (hintLevel < free_) {
+      if (awaitingRetry) return;
+      if (hintLevel < 3) {
         hintLevel++;
         helped = true;
         owlNote(`${free ? '<b>Let’s try one together.</b> ' : ''}${markup(q.hints[hintLevel - 1]!)}`);
         if (q.kind === 'addUnlike' && hintLevel >= 2 && q.blanks.length === 1) resliceBoth();
-      } else if (hintLevel === 2) {
-        if (lenses > 0) {
-          owlNote(`I’m out of hoots. Use a <b>Lens of Clues</b> for a worked example? You have ${lenses}. <button type="button" class="qbtn" id="qLens">Use a Lens</button>`);
-          $('#qLens').onclick = () => { lenses--; usedLens = true; hintLevel = 3; opts.useLens(); owlNote(markup(q.hints[2])); };
-        } else owlNote('I’m out of hoots! A <b>Lens of Clues</b> would show a worked example.');
       }
+      if (hintLevel === 3) ($('#qHint') as HTMLButtonElement).disabled = true;
       if (!TOUCH) inputs[focus]?.focus();
     }
 
     function submit(): void {
-      if (closed || choices.length) return;
+      if (closed || awaitingRetry || choices.length) return;
       const raw = q.blanks.map((b, i) => {
         const top = ($(`#qn${i}`) as HTMLInputElement).value;
         if (b.kind === 'whole') return { n: top.trim() === '' ? NaN : Number(top), d: 1 };
@@ -153,7 +151,7 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
 
     /** Multiple choice: choice i is checked as [i/1]. A wrong pick in a lesson is greyed out so the next try is a new one. */
     function pick(i: number): void {
-      if (closed || i < 0 || i >= choices.length) return;
+      if (closed || awaitingRetry || i < 0 || i >= choices.length) return;
       const b = el.querySelector<HTMLButtonElement>(`[data-c="${i}"]`);
       if (b?.disabled) return;
       const ok = judge([F(i, 1)]);
@@ -175,11 +173,17 @@ export function askRiddle(q: Riddle, opts: RiddleOptions): Promise<RiddleResult>
       mistakes.push(r.mistake);
       if (r.partial) { helped = true; feedback(markup(r.msg), 'no'); return false; }
       wrong++;
-      feedback(`${markup(r.msg)} <span class="dim">+1 XP for trying</span>`, 'no');
+      feedback(`${markup(r.msg)} <span class="dim">${wrong === 1 ? "+1 effort XP for this riddle" : "Keep trying — effort XP already earned"}</span>`, 'no');
       if (!opts.battle) { if (hintLevel === 0) hint(); return false; }
+      if (freeRetry) {
+        freeRetry = false; opts.useFreeRetry!();
+        owlNote('Owl’s Patience: take one free retry. Your turn is safe.');
+        return false;
+      }
       if (feathers > 0 && opts.useFeather) {
+        awaitingRetry = true;
         owlNote(`Use a <b>Phoenix Feather</b> to try again without losing your turn? You have ${feathers}. <button type="button" class="qbtn" id="qFea">Use it</button> <button type="button" class="qbtn" id="qNo">No thanks</button>`);
-        $('#qFea').onclick = () => { feathers--; opts.useFeather!(); $('#qh').innerHTML = ''; feedback('The feather glows. Try again!', 'ok'); inputs[0]?.focus(); };
+        $('#qFea').onclick = () => { awaitingRetry = false; feathers--; opts.useFeather!(); $('#qh').innerHTML = ''; feedback('The feather glows. Try again!', 'ok'); inputs[0]?.focus(); };
         $('#qNo').onclick = () => finish(false);
       } else finish(false);
       return false;

@@ -198,7 +198,7 @@ export function recordRiddle(q: Riddle, r: RiddleResult, context: string, _lesso
     });
   }
   logCache.push(entry);
-  const xp = (r.solved ? reward?.solvedXP ?? xpForRiddle(outcome, r.tidy) : 0) + (reward ? 0 : XP_PER_MISS * r.wrong);
+  const xp = (r.solved ? reward?.solvedXP ?? xpForRiddle(outcome, r.tidy) : 0) + (reward ? 0 : XP_PER_MISS * Math.min(1, Math.max(0, r.wrong)));
   if (xp) giveXP(xp);
   changed();
 }
