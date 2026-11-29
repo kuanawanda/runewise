@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "package:demo": "node scripts/package-demo.mjs"
   },
   "dependencies": {
     "phaser": "^4.2.1",
