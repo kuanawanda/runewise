@@ -105,6 +105,7 @@ async function boot(): Promise<void> {
   const r = await titleScreen();
   G.save = r.save;
   G.slot = r.slot;
+  G.mode = 'script'; // A real session is selected; saves may now persist it.
   for (const id of modGearIds()) if (!G.save.hero.owned.includes(id)) G.save.hero.owned.push(id); // mod items are yours to wear
   G.sessionStart = Date.now();
   $('#hud').hidden = false;

@@ -215,6 +215,8 @@ export function autosave(reason = ''): void {
   saveTimer = window.setTimeout(() => void saveNow(reason), 250);
 }
 export async function saveNow(reason = ''): Promise<void> {
+  // The title screen holds a placeholder hero, not a selected save slot.
+  if (G.mode === 'boot' || G.mode === 'title') return;
   if (!G.saves || G.demo || !G.persistent) return;
   const save = G.save, saves = G.saves, slot = G.slot;
   const now = Date.now();
