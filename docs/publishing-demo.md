@@ -23,6 +23,8 @@ The entry point redirects to the immutable game filename and preserves query str
 - Collection-relative folder: `/nginx_share/Aaron/runewise/`
 - Stable play URL: <https://images.kuanlab.yale.edu/nginx_share/Aaron/runewise/>
 
+For the first deployment, Aaron’s Laptop (`1950b68a-2308-11f0-a6ec-02e4c6a0d417`) transferred from `/Users/atk42/globus_staging/runewise-preview/`. Its collection could not read the OneDrive workspace directly, so only the two public HTML files were copied to staging. Collection-to-collection transfer used existing access; browser Upload requested an additional HTTPS consent.
+
 In the Globus File Manager, upload the versioned game HTML first. For a two-file release the browser Upload control is sufficient; a collection-to-collection transfer is useful for larger future asset packs. Confirm the file is present, fetch it by HTTPS, and compare its SHA-256 against `release.json`. Open it in a browser and check the title screen, a demo lesson, and the console before publishing `index.html` last.
 
 For updates, never overwrite a versioned game file. Replace only the small `index.html` after validating the new release. Keep the previous game file and its old index for rollback; uploading that old index restores the previous entry point. Configure nginx to revalidate `index.html` (`Cache-Control: no-cache`) if server configuration is available. Without that setting clients may need a refresh to pick up a changed index. Avoid deleting old versions while players may still be using them.
