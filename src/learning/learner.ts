@@ -1,6 +1,6 @@
 /**
  * A small, explainable learner model. For each skill it tracks an estimated
- * mastery (exponential moving average) and a difficulty tier:
+ * independent practice performance (a heuristic, not a mastery assessment) and a difficulty tier:
  *   - 3 right in a row (no help)  → tier up
  *   - 2 misses                    → tier down, and Echo offers a hint next time
  *   - a miss followed by a success → one "recovery" (two recoveries = +1 Grit)
@@ -50,7 +50,6 @@ export type LearnerEvent =
 export const HISTORY_LEN = 8;
 export const START_MASTERY = 0.15;
 const GAIN_OK = 0.22;
-const GAIN_HINT = 0.08;
 const DECAY_BAD = 0.85;
 const STREAK_TO_TIER_UP = 3;
 const MISSES_TO_TIER_DOWN = 2;
@@ -88,7 +87,7 @@ export function record(state: LearnerState, skill: SkillId, outcome: Outcome, de
     s.streak++;
     s.misses = 0;
   } else if (outcome === 'hint') {
-    s.mastery += (1 - s.mastery) * GAIN_HINT;
+    // Assisted completion is valuable practice, but not new evidence of independence.
     s.streak = 0;
     s.misses = 0;
   } else {
@@ -146,7 +145,7 @@ export function describe(e: LearnerEvent): string {
   switch (e.type) {
     case 'mastery': {
       const what = e.outcome === 'ok' ? 'solved independently' : e.outcome === 'hint' ? 'solved with support or a retry' : 'not solved yet';
-      return `${SKILLS[e.skill].label}: ${what} · mastery ${pct(e.from)}% → ${pct(e.to)}%`;
+      return `${SKILLS[e.skill].label}: ${what} · practice estimate ${pct(e.from)}% → ${pct(e.to)}%`;
     }
     case 'tierUp':
       return `${SKILLS[e.skill].label}: 3 in a row → Tier ${e.tier} (${SKILLS[e.skill].tiers[e.tier - 1]})`;

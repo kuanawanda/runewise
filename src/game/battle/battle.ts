@@ -18,7 +18,7 @@ import { sfx } from '../audio';
 import { onDefeat } from '../lessons';
 import { owlCanvas } from '../portraits';
 import { BattleScene } from '../scenes/BattleScene';
-import { G, autosave, bump, changed, giveGlimmer, giveItem, giveXP, hero, learner, perfectStrike, recordRiddle, toast } from '../state';
+import { G, autosave, bump, changed, giveGlimmer, giveItem, giveInspiration, giveXP, hero, learner, perfectStrike, recordRiddle, toast } from '../state';
 import { endTalk, say } from '../talk';
 import { menu } from '../ui/menu';
 import { offerTalents } from '../ui/panels';
@@ -36,6 +36,7 @@ export interface Foe {
   /** At least one Perfect Strike landed. */
   perfect: boolean;
   warned?: boolean;
+  patienceUsed?: boolean;
   /** The hero ran out of HP. */
   heroDown?: boolean;
   /** Mode-specific state. */
@@ -78,7 +79,7 @@ export function drawParty(): void {
   if (el.hidden) return;
   const h = hero();
   el.innerHTML = `<div class="line"><span class="who hl">${h.name}</span><div class="meter hp"><span style="width:${(100 * h.hp) / h.maxHp}%"></span></div><span class="num">${h.hp}/${h.maxHp}</span></div>
-    <div class="line"><span class="who echo">Echo</span><span class="dim small">${h.talents.includes('patience') ? '3' : '2'} hints per riddle${h.powers.length ? ` · ${h.powers.slice(-2).join(', ')}` : ''}</span></div>
+    <div class="line"><span class="who echo">Echo</span><span class="dim small">3 free hints per riddle${h.talents.includes('patience') ? ' · Patience retry' : ''}${h.powers.length ? ` · ${h.powers.slice(-2).join(', ')}` : ''}</span></div>
     <div class="inv">Buns ${h.items.bun} · Lenses ${h.items.lens} · Feathers ${h.items.feather} · Dust ${h.items.dust} · <span class="gl">◆ ${h.glimmer}</span></div>`;
 }
 function showBattleUI(on: boolean): void {
@@ -93,7 +94,9 @@ export async function ask(q: Riddle, key: string) {
   $('#cmd').hidden = true;
   const h = hero();
   const r = await askRiddle(q, {
-    battle: true, lenses: h.items.lens, feathers: h.items.feather, owl: owlCanvas(), freeHints: h.talents.includes('patience') ? 3 : 2,
+    battle: true, lenses: h.items.lens, feathers: h.items.feather, owl: owlCanvas(),
+    useFreeRetry: h.talents.includes('patience') && current && !current.patienceUsed
+      ? () => { current!.patienceUsed = true; } : undefined,
     useLens: () => { h.items.lens--; drawParty(); }, useFeather: () => { h.items.feather--; drawParty(); },
     offerHint: takeHintOffer(learner(), q.skill),
   });
@@ -234,10 +237,11 @@ async function useItem(): Promise<boolean> {
   const h = hero();
   const i = await menu($('#cmd'), [
     { label: `Honey Bun × ${h.items.bun}`, sub: 'restore 15 HP', disabled: h.items.bun < 1 || h.hp >= h.maxHp },
-    { label: `Lens of Clues × ${h.items.lens}`, sub: 'use inside a riddle', disabled: true },
+    { label: `Lens of Clues × ${h.items.lens}`, sub: '+1 Inspiration · no turn cost', disabled: h.items.lens < 1 || h.inspiration >= 3 },
     { label: `Phoenix Feather × ${h.items.feather}`, sub: 'offered after a miss', disabled: true },
     { label: 'Back' },
   ], { cancel: true });
+  if (i === 1) { h.items.lens--; giveInspiration(1, 'Lens of Clues'); drawParty(); return false; }
   if (i !== 0) return false;
   h.items.bun--; h.hp = Math.min(h.maxHp, h.hp + 15); sfx('heal');
   scene_.pop('+15 HP', '#96e7a0', 330, 300); drawParty(); blog('Mmm, honey. +15 HP');

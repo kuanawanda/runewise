@@ -72,3 +72,13 @@ it('records puzzle-style evidence and assistance through the same pipeline', () 
   expect(G.save.hero.xp).toBe(15);
   expect(logCache[0]).toMatchObject({ context: 'puzzle:lumen', outcome: 'hint', independent: false, firstAttemptCorrect: true });
 });
+
+it.each([1, 20])('caps effort rewards after %i misses in one question', wrong => {
+  recordRiddle(question(), { ...answer, outcome: 'hint', wrong }, 'lesson:effort', true);
+  expect(G.save.hero.xp).toBe(7); // six for supported completion, one for effort
+});
+
+it('awards at most one effort XP for an unsolved question', () => {
+  recordRiddle(question(), { ...answer, solved: false, outcome: 'bad', wrong: 20 }, 'battle:effort', false);
+  expect(G.save.hero.xp).toBe(1);
+});

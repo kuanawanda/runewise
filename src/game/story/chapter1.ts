@@ -85,7 +85,7 @@ const TALK: Record<string, () => Promise<void>> = {
     recordRiddle(q, r, 'npc:tamsin', true);
     await say('tamsin', 'Yes! [5/8] of a pie. Here, I found this by the well.');
     completeQuest('pie');
-    await say('echo', 'A *Lens of Clues*! When I run out of hints in a riddle, a Lens shows a worked example.');
+    await say('echo', 'A *Lens of Clues*! Use a Lens from battle Items for one Inspiration. My hints and worked examples are always free.');
   },
   async fennick() {
     if (!flag('fennick')) {
@@ -199,12 +199,12 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
     if (flag('chest1')) { await say(null, 'The chest is empty.'); return; }
     setFlag('chest1'); sfx('open'); giveItem('lens', 2); giveGlimmer(10);
     await say(null, 'You found *2 Lenses of Clues* and some Glimmer!');
-    await say('echo', 'When I run out of hints in a riddle, a Lens shows a worked example. Loot that helps you learn!');
+    await say('echo', 'Use a Lens from battle Items for one Inspiration. My hints and worked examples are always free. Loot that helps you learn!');
   },
   async shrine() {
     if (lessonDone('twin-strike')) { await say(null, 'The Shrine of Thirds hums softly. Its rune glows teal.'); return; }
     if (flag('trial')) { await shrineLesson(); return; }
-    await say('echo', 'The Shrine of Thirds! It tests travelers before the cave will open. It’s a *mastery check*: three riddles, one for each skill you’ve learned.');
+    await say('echo', 'The Shrine of Thirds! It tests travelers before the cave will open. It’s a *practice trial*: three riddles, one for each skill you’ve learned.');
     const c = await ask('echo', 'Ready to face the trial?', ['Face the trial', 'Not yet']);
     endTalk();
     if (c === 0) await battle('warden', 'shrine');
