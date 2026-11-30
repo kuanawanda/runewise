@@ -1,5 +1,7 @@
 # The Living Mineral Garden
 
+**Grade 7–8 direction candidate.** Following Aaron’s review, retain these richer concepts for the middle-school worlds. The new [grade-4 fieldbook pass](../grade4-fieldbook/README.md) explores simpler watercolor, paper-theatre and cel-animation alternatives for the younger worlds.
+
 An independent visual direction for Runewise: a world of grown ceramic, mineral light and botanical machinery. Understanding restores relationships between broken pieces. The landscape visibly becomes more coherent as the player learns.
 
 These AI-generated concept boards explore an alternative to the current pixel characters. They are art direction references, not usable sprite sheets or a replacement for the running game's assets. Prompts are included for provenance and iteration. An artist should resolve anatomy, turnaround consistency, silhouettes and animation before production.

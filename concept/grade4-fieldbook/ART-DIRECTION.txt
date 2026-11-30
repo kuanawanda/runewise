@@ -1,0 +1,35 @@
+RUNEWISE — GRADE 4 CONCEPT PASS
+Aaron + GPT-6 · 2026-11-29
+
+A — Fieldbook Adventure
+Closest to Marginalia: watercolor ground and foliage with opaque gouache/cel characters. Soft sepia-violet edges, warm paper margins, broad grass patches, simple roof planes. Most painterly of this set.
+
+B — Paperlight Theatre
+Layered opaque cardstock, folded roof planes and restrained contact shadows. Characters have a sturdy, tactile silhouette; trees and fences are built from a few paper layers. Most distinctive material treatment.
+
+C — Ink & Daylight
+Clean cel-animation characters and scenery with quiet painted ground. Stronger contour lines and one main shadow per material. My preferred starting point for readable game characters and reusable environment pieces.
+
+All three use the same approximate village-clearing layout and familiar Juniper/Echo design so the material and silhouette differences are easier to compare. Each board includes gameplay-scale characters, enlarged character studies, and isolated grass, tree, building, fence and gate concepts. The concept camera is closer to a playable three-quarter overhead RPG view than the earlier cinematic environments.
+
+The anatomy target is approximately 3–3.5 heads tall, between the original 2.5-head chibi proportions and the older-world Living Mineral Garden direction. Small eyes, visible necks, sturdy boots and clearer limb lengths add solidity without making the hero an adolescent. Generated poses and proportions still need a consistent production turnaround after a direction is chosen.
+
+Suggested combination for discussion: A's soft watercolor landscape and notebook presentation with C's opaque, crisply outlined characters. B is a strong alternative if we want the paper construction to define the entire world.
+
+GRADE PROGRESSION — WORKING DIRECTION
+Grade 4: broad forms, economical materials, sparse foliage marks, clearly separated walkable ground and obstacles; solid child-proportioned characters.
+Grades 5–6: gradually richer silhouettes, environment layering and character expression while keeping the core color vocabulary.
+Grades 7–8: revisit the Living Mineral Garden boards as the more mature destination, with longer proportions, richer botanical/mineral forms and more atmospheric composition. These are a stylistic direction for discussion, not a fixed age formula.
+Across grades: keep text, fraction diagrams and interaction contrast clear. Increased sophistication should not mean smaller labels or noisier play areas.
+
+PRODUCTION NEXT STEP AFTER SELECTION
+One clean front/side/back turnaround, a tiny walk/idle cycle, a few reusable environment pieces and one playable village scene. Test at real sprite size before investing in an entire chapter. Keep texture mainly in static backgrounds; keep faces and math UI crisp. These boards are concepts, not sprite atlases or tile sheets, and have not been integrated into the live demo.
+
+PROVENANCE
+Generated with the built-in image_gen tool. Exact prompts are in prompts.json.
+The original repository Marginalia and Lantern Theater sheets were inspected as starting points. These new boards were generated from textual art direction, not edited from those images.
+Retain the earlier Living Mineral Garden boards for the proposed grade 7–8 direction.
+
+PR ATTRIBUTION
+PRs from this Aaron/GPT-6 collaboration use both GitHub labels: Aaron and GPT-6.
+Do not apply GPT-6 attribution to work authored by other model agents.
