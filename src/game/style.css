@@ -41,7 +41,7 @@ kbd { font-family: var(--ui); font-size: .78em; padding: 0 .3em; border: 1px sol
 #stage { position: relative; width: 960px; height: 540px; flex: none; background: var(--ink); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 3px #2a2f66, 0 14px 40px #000a; user-select: none; -webkit-user-select: none; touch-action: none; }
 #game { position: absolute; inset: 0; }
 #game canvas { display: block; }
-.ui { position: absolute; font-size: max(11px, calc(var(--u) * 7.4)); line-height: 1.32; }
+.ui { position: absolute; font-size: max(14px, calc(var(--u) * 8)); line-height: 1.32; }
 .win { background: linear-gradient(180deg, var(--win-top), var(--win-bot)); border: max(2px, calc(var(--u) * 1.1)) solid var(--edge); border-radius: calc(var(--u) * 4); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .7)) #0b0d2a88, calc(var(--u) * 1.6) calc(var(--u) * 1.6) 0 #07061a; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 
@@ -315,3 +315,37 @@ ol.steps li.todo { color: var(--dim); }
 #csCode, #imText { width: 100%; font: 600 .75em/1.3 ui-monospace, Menlo, monospace; color: var(--teal); background: #090a1c; border: 1px solid #ffffff44; border-radius: calc(var(--u) * 2); padding: .5em; resize: vertical; word-break: break-all; }
 .lookpick { display: flex; gap: calc(var(--u) * 5); align-items: center; flex-wrap: wrap; justify-content: center; }
 .lookpick .preview canvas { width: calc(var(--u) * 46); }
+
+/* Grade-four inventory: explicit slots, a focused collection, no packing grid. */
+#panel { font-size: max(16px, calc(var(--u) * 8)); }
+#dialog { max-height: 72%; overflow-y: auto; }
+#dialog #dline { font-size: max(17px, 1.08em); line-height: 1.45; }
+.item-thumb { width: 3.3em; height: 3.3em; flex: none; }
+.shop-description { flex: 1; min-width: 0; }
+.shop-description > .dim { display: block; margin-top: .2em; }
+.shop-row { padding: .55em 0; }
+.shop-row .buy { flex-wrap: wrap; justify-content: flex-end; }
+.loadout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, .65fr) minmax(0, 1fr); gap: .5em; align-items: stretch; }
+.loadout .preview { grid-column: 2; grid-row: 1 / 4; min-width: 0; align-self: center; }
+.loadout .preview canvas { width: 100%; max-width: 150px; height: auto; }
+.equipment-slot { display: flex; align-items: center; gap: .5em; padding: .5em; background: #101637; border: 2px solid #696994; border-radius: 8px; text-align: left; min-width: 0; }
+.equipment-slot.selected { border-color: var(--gold); background: #29305a; }
+.equipment-slot > span { min-width: 0; }
+.equipment-slot b, .equipment-slot span span { display: block; overflow-wrap: anywhere; }
+.equipment-slot span span { font-size: .88em; color: var(--dim); }
+.empty-slot { width: 2em; text-align: center; font-size: 1.5em; color: var(--dim); }
+.collection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65em; }
+.collection-card { display: flex; gap: .5em; align-items: center; padding: .6em; border: 1px solid #ffffff35; border-radius: 8px; background: #101637; flex-wrap: wrap; }
+.collection-card > div { flex: 1; min-width: 6em; }
+.collection-card .dim { font-size: .9em; margin-top: .3em; }
+.collection-card > button { margin-left: auto; }
+.pbody { min-height: 0; }
+.pclose, .ptabs button, .equipment-slot, .collection-card .qbtn, .shop-row .qbtn { min-height: 40px; }
+@media (max-width: 650px) {
+  .collection-grid { grid-template-columns: 1fr; }
+  .equipment-slot { flex-direction: column; text-align: center; }
+  .equipment-slot .item-thumb { width: 2.4em; height: 2.4em; }
+  .loadout { grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr); }
+  .shop-row { gap: .4em; }
+  .shop-row .item-thumb { width: 2.6em; height: 2.6em; }
+}

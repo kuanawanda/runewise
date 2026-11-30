@@ -97,6 +97,7 @@ function village(): MapDef {
   fillR(m, 23, 14, 6, 4, '~');
   m.props.push({ kind: 'bakery', x: 3, y: 2, id: 'bakery' }, { kind: 'elderhouse', x: 23, y: 2, id: 'elderhouse' }, { kind: 'house', x: 3, y: 13, id: 'house' });
   m.props.push({ kind: 'pedestal', x: 15, y: 9, id: 'lumen' }, { kind: 'well', x: 19, y: 11, id: 'well' }, { kind: 'sign', x: 8, y: 4, id: 'bakerySign' }, { kind: 'board', x: 12, y: 8, id: 'board' });
+  m.props.push({ kind: 'sign', x: 8, y: 15, id: 'storeSign' });
   for (let x = 9; x <= 12; x++) m.props.push({ kind: 'fence', x, y: 13 });
   for (const [x, y] of [[9, 2], [20, 3], [28, 8], [2, 10], [29, 12]] as const) m.props.push({ kind: 'bush', x, y });
   // the border is a wall of trees, thinning inward

@@ -1,3 +1,4 @@
+import { GENERAL_STORE, FENNICK_STOCK, BAKERY_STOCK } from '../../content/shops';
 /**
  * Chapter 1 · Whisperwood: The First Shard. Story scripts for people, places,
  * secrets (dice checks), shops, bounties, battles and the ending.
@@ -68,7 +69,7 @@ const TALK: Record<string, () => Promise<void>> = {
     }
     const c = await ask('wren', flag('restored') ? 'The ovens are warm again! What can I get you?' : 'Need anything for the road?', ['Buy Honey Buns', isActive('glowcaps') ? `About the Glowcaps (${hero().items.glowcap}/3)` : 'Just saying hi', 'Bye!']);
     endTalk();
-    if (c === 0) await shop('Wren’s Bakery', 'Fresh Honey Buns: 15 HP each. Eat them in battle or from your Hero sheet.', [{ kind: 'item', id: 'bun' }, { kind: 'gear', id: 'hat-flowers' }], false);
+    if (c === 0) await shop('Wren’s Bakery', 'Fresh Honey Buns: 15 HP each. Eat them in battle or from your Hero sheet.', BAKERY_STOCK, false);
     else if (c === 1 && isActive('glowcaps')) await say('wren', 'Glowcaps grow in the clearings of Whisperwood. Careful, though: *Sneezecaps* look just like them. Take a good look before you pick!');
     else if (c === 1) await say('wren', 'Off you go! Bring our Lumen home. And save me a sparkle.');
   },
@@ -112,14 +113,7 @@ const TALK: Record<string, () => Promise<void>> = {
       endTalk();
     }
     if (c === 0 || (c === 1 && flag('haggled'))) {
-      await shop('Fennick’s Curiosities', 'Shiny things for brave travelers.', [
-        { kind: 'item', id: 'lens' }, { kind: 'item', id: 'feather' }, { kind: 'item', id: 'bun' },
-        { kind: 'gear', id: 'abacus' }, { kind: 'gear', id: 'quill' },
-        { kind: 'gear', id: 'hat-cap' }, { kind: 'gear', id: 'hat-hood' }, { kind: 'gear', id: 'hat-wizard' },
-        { kind: 'gear', id: 'outfit-robe' }, { kind: 'gear', id: 'outfit-coat' }, { kind: 'gear', id: 'outfit-vest' },
-        { kind: 'gear', id: 'wand-star' }, { kind: 'gear', id: 'sword-wood' }, { kind: 'gear', id: 'slingshot' }, { kind: 'gear', id: 'lantern' }, { kind: 'gear', id: 'book' },
-        { kind: 'gear', id: 'cape-tide' }, { kind: 'gear', id: 'cape-royal' }, { kind: 'gear', id: 'cape-sun' },
-      ], flag('haggled'));
+      await shop('Fennick’s Curiosities', 'Special finds. Everyday supplies are at Emberfall’s general store, southwest of the square.', FENNICK_STOCK, flag('haggled'));
     }
   },
 };
@@ -191,7 +185,8 @@ const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
   async forestSign() { await say(null, '← Emberfall · Whisperwood · Shrine of Thirds →'); },
   async well() { await say(null, 'The well is deep. You hear water far below.'); },
   async bakery() { await say(null, 'The bakery smells like honey and cinnamon. Wren is out front.'); },
-  async house() { await say(null, 'The door is shut. Everyone is out in the square today.'); },
+  async house() { await shop('Emberfall General Store', 'Everyday supplies, clothes and adventuring gear. Purchases go into your collection; wear them from your Hero sheet.', GENERAL_STORE, false); },
+  async storeSign() { await say(null, 'Emberfall General Store · Honey Buns, clothes and everyday adventuring gear. Shop at the door.'); },
   async elderhouse() { await say(null, 'Elder Hollis’s house. Star charts cover the windows.'); },
   async lumen() { await say(null, flag('restored') ? 'The Lumen Crystal glows, whole again.' : 'The Lumen Crystal. Cracked, cold and dim.'); },
   async board() { await bountyBoard(); },
