@@ -4,3 +4,5 @@
  */
 import './story/chapter1';
 import '../chapters/ch2';
+import '../chapters/ch3';
+import '../chapters/ch4';
