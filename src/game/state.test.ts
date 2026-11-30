@@ -10,7 +10,7 @@ const question = () => addLikeRiddle(F(2, 5), F(3, 5));
 const answer: RiddleResult = { solved: true, outcome: 'ok', tidy: false, wrong: 0, hintsUsed: 0, usedLens: false, entries: [[F(5, 5)]], mistakes: [], ms: 1000 };
 
 beforeEach(() => {
-  G.save = freshSave('Review', 0); G.slot = 0; G.demo = false;
+  G.save = freshSave('Review', 0); G.slot = 0; G.demo = false; G.mode = 'explore';
   G.saves = new Saves(memoryKV()); G.persistent = true; G.listeners.clear(); logCache.length = 0;
   G.sessionStart = Date.now();
   vi.stubGlobal('document', { dispatchEvent: vi.fn() });
@@ -81,4 +81,17 @@ it.each([1, 20])('caps effort rewards after %i misses in one question', wrong =>
 it('awards at most one effort XP for an unsolved question', () => {
   recordRiddle(question(), { ...answer, solved: false, outcome: 'bad', wrong: 20 }, 'battle:effort', false);
   expect(G.save.hero.xp).toBe(1);
+});
+
+
+it.each(['boot', 'title'] as const)('never overwrites slot zero with the placeholder while in %s', async mode => {
+  const existing = freshSave('Existing hero', 0);
+  existing.hero.xp = 120;
+  await G.saves!.save(0, existing);
+  G.save = freshSave('Placeholder', 0);
+  G.mode = mode;
+  const spy = vi.spyOn(G.saves!, 'save');
+  await saveNow('hidden');
+  expect(spy).not.toHaveBeenCalled();
+  expect((await G.saves!.load(0))!.hero).toMatchObject({ name: 'Existing hero', xp: 120 });
 });
