@@ -73,7 +73,7 @@ const TALK: Record<string, () => Promise<void>> = {
     else if (c === 1) await say('wren', 'Off you go! Bring our Lumen home. And save me a sparkle.');
   },
   async tamsin() {
-    if (questState('pie')) { await say('tamsin', flag('restored') ? 'It’s glowing again! I can read all night!' : 'The crystal used to glow all night. Now my room’s too dark to read.'); return; }
+    if (isDone('pie')) { await say('tamsin', flag('restored') ? 'It’s glowing again! I can read all night!' : 'The crystal used to glow all night. Now my room’s too dark to read.'); return; }
     await say('tamsin', 'Hi! The crystal used to glow all night. Now my room’s too dark to read.');
     const c = await ask('tamsin', 'Want to hear my pie riddle? I’ll give you something shiny if you get it.', ['Sure!', 'Maybe later']);
     if (c !== 0) { await say('tamsin', 'Okay! I’ll be here.'); return; }
@@ -83,8 +83,8 @@ const TALK: Record<string, () => Promise<void>> = {
     const q = { ...addLikeRiddle(F(2, 8), F(3, 8)), title: 'Tamsin’s pie riddle', prompt: 'Tamsin ate [2/8] and her brother ate [3/8]. How much pie did they eat?' };
     const r = await askRiddle(q, { ...lessonOpts('Answer'), offerHint: takeHintOffer(learner(), 'addLike') });
     recordRiddle(q, r, 'npc:tamsin', true);
+    completeQuest('pie'); // Credit the reward before the optional celebration can be cancelled.
     await say('tamsin', 'Yes! [5/8] of a pie. Here, I found this by the well.');
-    completeQuest('pie');
     await say('echo', 'A *Lens of Clues*! Use a Lens from battle Items for one Inspiration. My hints and worked examples are always free.');
   },
   async fennick() {
@@ -451,7 +451,7 @@ export const CH1: ChapterModule = {
   npcMark(id) {
     if (id === 'hollis') return !flag('met') || (flag('heart') && !isDone('lumen'));
     if (id === 'wren') return !flag('wren') || (isActive('glowcaps') && hero().items.glowcap >= 3);
-    if (id === 'tamsin') return !questState('pie');
+    if (id === 'tamsin') return !isDone('pie');
     if (id === 'fennick') return !flag('fennick') || (hero().items.dust >= 2 && !isDone('dust'));
     return false;
   },
