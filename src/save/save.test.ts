@@ -112,6 +112,36 @@ function suite(name: string, makeKV: () => KV) {
       expect((await saves.readLog(0)).map(a => a.id).sort()).toEqual(['a', 'b', 'c']);
     });
 
+    it('preserves concurrent attempts from separate writers', async () => {
+      const kv = makeKV(), a = new Saves(kv), b = new Saves(kv);
+      await Promise.all([a.appendLog(0, [attempt('a')]), b.appendLog(0, [attempt('b')])]);
+      expect((await a.readLog(0)).map(x => x.id).sort()).toEqual(['a', 'b']);
+    });
+
+    it('reads legacy logs alongside new attempts and clears both on import', async () => {
+      const kv = makeKV(), saves = new Saves(kv);
+      await kv.set('log/0', JSON.stringify([attempt('legacy')]));
+      await saves.save(0, newSave());
+      await saves.appendLog(0, [attempt('new'), attempt('legacy')]);
+      expect((await saves.readLog(0)).map(x => x.id).sort()).toEqual(['legacy', 'new']);
+      await saves.save(1, newSave('Imported'));
+      await saves.appendLog(1, [attempt('replacement')]);
+      await saves.importSlot(0, await saves.exportSlot(1));
+      expect((await saves.readLog(0)).map(x => x.id)).toEqual(['replacement']);
+      await saves.remove(0);
+      expect(await kv.keys('log/0')).toEqual([]);
+    });
+
+    it('freezes the save at call time and serializes backups', async () => {
+      const saves = new Saves(makeKV()), file = newSave('Before');
+      const first = saves.save(0, file);
+      file.hero.name = 'After';
+      const second = saves.save(0, file);
+      expect((await first).hero.name).toBe('Before');
+      await second;
+      expect((await saves.load(0))?.hero.name).toBe('After');
+    });
+
     it('exports and imports a slot with its log', async () => {
       const a = new Saves(makeKV());
       await a.save(0, newSave('Mover'));
@@ -150,6 +180,13 @@ function suite(name: string, makeKV: () => KV) {
 suite('memory', memoryKV);
 let dbN = 0;
 suite('IndexedDB', () => indexedDbKV(`test-${dbN++}`));
+
+it('preserves log writes across separate IndexedDB connections', async () => {
+  const name = `connections-${dbN++}`;
+  const a = new Saves(indexedDbKV(name)), b = new Saves(indexedDbKV(name));
+  await Promise.all([a.appendLog(0, [attempt('a')]), b.appendLog(0, [attempt('b')])]);
+  expect((await a.readLog(0)).map(x => x.id).sort()).toEqual(['a', 'b']);
+});
 
 describe('saves from before outfits', () => {
   it('get the starting outfit, staff and look, and own what they wear', () => {
