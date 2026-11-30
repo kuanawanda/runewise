@@ -8,6 +8,7 @@ import { newAttemptId, type Attempt } from '../learning/attempts';
 import { describe as describeEvent, newLearnerState, record as lmRecord, recover, type LearnerEvent, type LearnerState } from '../learning/learner';
 import { makeRng, type Rng } from '../learning/rng';
 import type { Riddle } from '../learning/riddles';
+import { outcomeFor } from '../learning/outcome';
 import { SKILLS, type StatId } from '../learning/skills';
 import { GAME_ID, SAVE_VERSION, type SaveFile, type WorldState } from '../save/schema';
 import type { Saves } from '../save/saves';
@@ -165,22 +166,26 @@ export function brain(text: string, cls = ''): void {
  * `lesson` riddles (not in battle) let the player keep trying, so a miss and the
  * fix in the same sitting count as one recovery.
  */
-export function recordRiddle(q: Riddle, r: RiddleResult, context: string, lesson: boolean): void {
+export function recordRiddle(q: Riddle, r: RiddleResult, context: string, _lesson: boolean, reward?: { solvedXP: number }): void {
   const L = learner();
   const tier = L.skills[q.skill].tier;
-  const events: LearnerEvent[] = lmRecord(L, q.skill, r.outcome);
-  if (lesson && r.wrong > 0 && r.solved) events.push(...recover(L, q.skill));
+  // Normalize older chapter callers as well as the shared riddle panel.
+  const outcome = outcomeFor(r.solved, r.wrong, r.outcome === 'hint' || r.hintsUsed > 0 || r.usedLens || r.entries.length > 1);
+  const events: LearnerEvent[] = lmRecord(L, q.skill, outcome, { hintsUsed: r.hintsUsed });
+  if (r.wrong > 0 && r.solved && !events.some(e => e.type === 'recovery')) events.push(...recover(L, q.skill));
   for (const e of events) {
     brain(describeEvent(e), e.type === 'tierUp' ? 'up' : e.type === 'tierDown' || e.type === 'offerHint' ? 'down' : '');
     if (e.type === 'tierUp') toast(`Riddles getting harder: ${SKILLS[e.skill].label}`, 'teal');
     if (e.type === 'gritUp') raiseStat('Grit', 'you kept going after a miss');
   }
-  if (r.outcome === 'ok') bump('firstTry');
+  if (outcome === 'ok') bump('firstTry');
   bump('riddles');
   bump('hints', r.hintsUsed);
   const entry: Attempt = {
     id: newAttemptId(), at: new Date().toISOString(), skill: q.skill, kind: q.kind, tier,
-    item: { parts: q.parts, answer: q.answer }, responses: r.entries, outcome: r.outcome,
+    item: { parts: q.parts, answer: q.answer, solution: q.solution, title: q.title, prompt: q.prompt, expr: q.expr, choices: q.choices }, responses: r.entries, outcome,
+    solved: r.solved, firstAttemptCorrect: r.solved && r.wrong === 0 && r.entries.length === 1,
+    independent: outcome === 'ok', wrongCount: r.wrong, workedExampleShown: r.usedLens || r.hintsUsed >= 3,
     hintsUsed: r.hintsUsed, usedLens: r.usedLens, mistakes: r.mistakes, ms: r.ms, context,
   };
   if (G.saves && !G.demo && G.persistent) {
@@ -193,7 +198,7 @@ export function recordRiddle(q: Riddle, r: RiddleResult, context: string, lesson
     });
   }
   logCache.push(entry);
-  const xp = (r.solved ? xpForRiddle(r.outcome === 'bad' ? 'hint' : r.outcome, r.tidy) : 0) + XP_PER_MISS * r.wrong;
+  const xp = (r.solved ? reward?.solvedXP ?? xpForRiddle(outcome, r.tidy) : 0) + (reward ? 0 : XP_PER_MISS * r.wrong);
   if (xp) giveXP(xp);
   changed();
 }

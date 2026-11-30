@@ -20,6 +20,12 @@ export interface Attempt {
   /** Everything the player submitted, in order (misses included). */
   responses: unknown[];
   outcome: Outcome;
+  /** Explicit evidence fields; absent on legacy log entries. */
+  solved?: boolean;
+  firstAttemptCorrect?: boolean;
+  independent?: boolean;
+  wrongCount?: number;
+  workedExampleShown?: boolean;
   hintsUsed: number;
   usedLens: boolean;
   /** Misconception tags shown on the way to the final answer (subject-specific, e.g. "addedDenominators", "signError", "bceDirection"). */

@@ -235,6 +235,6 @@ export function renderBrain(): void {
       <div class="r dim"><span>Tier ${s.tier}: ${SKILLS[k].tiers[s.tier - 1]}</span><span class="hist">${hist}</span></div></div>`;
   }).join('');
   const lines = G.brainLines.slice(-6).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('') || '<div>Answer a riddle to watch the game adapt.</div>';
-  $('#brain').innerHTML = `<h4>Game master’s brain</h4><p>What the game thinks you know, and why the next riddle looks the way it does. ● right first try, ◐ with help, ○ missed.</p>${rows}<div class="blogs">${lines}</div>`;
+  $('#brain').innerHTML = `<h4>Game master’s brain</h4><p>What the game thinks you know, and why the next riddle looks the way it does. ● independently solved, ◐ solved with support or retry, ○ not solved yet.</p>${rows}<div class="blogs">${lines}</div>`;
 }
 G.listeners.add(renderBrain);
