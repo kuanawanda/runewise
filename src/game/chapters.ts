@@ -6,6 +6,7 @@
  *
  * Adding a chapter: docs/adding-a-chapter.md. Register it in chapterList.ts.
  */
+import { runConversation } from '../ui/dialog';
 import type { RoadId } from '../content/campaign';
 import type { Dir } from '../content/maps';
 import type { SkillId } from '../learning/skills';
@@ -75,7 +76,7 @@ export const unlocked = (c: ChapterModule): boolean => { const p = previousOnRoa
 /** Routes the game's hooks to the chapter that owns the current map. */
 export function installChapters(): void {
   const ch = (): ChapterModule | undefined => currentChapter();
-  G.hooks.talk = async id => { await ch()?.talk[id]?.(); };
+  G.hooks.talk = async id => { await runConversation(async () => { await ch()?.talk[id]?.(); }, { cancelable: id === 'tamsin' }); };
   G.hooks.interact = async (id, x, y) => { await ch()?.interact(id, x, y); };
   G.hooks.canLeave = async to => { const c = ch(); return c?.canLeave ? c.canLeave(to) : true; };
   G.hooks.onEnter = async map => {

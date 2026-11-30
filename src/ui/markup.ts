@@ -9,6 +9,17 @@ export function markup(text: string): string {
     .replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>');
 }
 
+/** Typewriter units: a fraction is revealed whole, never as transient adjacent digits. */
+export function dialogTokens(text: string): string[] {
+  const tokens: string[] = [];
+  for (const m of text.matchAll(/\[(\d+)\/(\d+)\]|\*([^*]+)\*|([\s\S])/gu)) {
+    if (m[1] !== undefined) tokens.push(fracHtml(m[1], m[2]!));
+    else if (m[3] !== undefined) tokens.push(...dialogTokens(m[3]).map(t => `<span class="hl">${t}</span>`));
+    else tokens.push(esc(m[4]!));
+  }
+  return tokens;
+}
+
 /** Plain text version, for screen readers and logs. */
 export const plain = (text: string): string => text.replace(/\[(\d+)\/(\d+)\]/g, '$1/$2').replace(/\*/g, '');
 
