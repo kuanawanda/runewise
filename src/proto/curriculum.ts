@@ -18,6 +18,9 @@ import { SKILLS, STATS, type SkillId, type StatId, type Tier } from '../learning
 import { LEARNING_COUNTERS } from '../save/checkpoint';
 import { esc, markup } from '../ui/markup';
 
+// Chapters register their lesson riddle formats, practice generators and speakers in skills.ts.
+import.meta.glob('../chapters/*/skills.ts', { eager: true });
+
 const REPO = 'https://github.com/kuanawanda/runewise';
 const SPEAKER_NAME: Record<string, string> = { echo: 'Echo', wren: 'Wren', hollis: 'Elder Hollis', warden: 'Shrine Warden', tamsin: 'Tamsin', fennick: 'Fennick', gloom: 'Gloomshard', hero: 'Player' };
 const pct = (p: number): string => `${Math.round(p * 100)}%`;

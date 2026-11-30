@@ -78,7 +78,7 @@ export const GRADE4: Campaign = {
       ['Lantern Festival', 'A Fair Trade', 'Tenths and hundredths, decimal notation, comparing decimals, money', '4.NF.C.5–7, 4.MD.A.2', 4],
       ['Waystone Crossing', 'The Surveyor’s Chain', 'Unit conversions, area and perimeter, rule patterns and tables', '4.MD.A.1–3, 4.OA.C.5', 4],
       ['Clockwork Workshop', 'The Gearwright’s Puzzle', 'Angles and degrees, lines, classifying shapes, symmetry', '4.MD.C.5–7, 4.G.A.1–3', 5, ['Logic', 'Artifice']],
-    ], 1, 3),
+    ], 4, 0),
     ...road('reading', 'Eloquence', [
       ['The Story Loom', 'Threads of a Tale', 'Character, setting and events; details and inference', 'RL.4.1, RL.4.3, W.4.9a, L.4.4a', 5],
       ['The Hall of Myths', 'Morals and Monsters', 'Theme, summary, quest patterns across cultures, mythological words', 'RL.4.2, RL.4.4, RL.4.9, L.4.4b, L.4.5b', 5],
