@@ -1,3 +1,6 @@
+import type { Stock } from '../../content/shops';
+import { itemIcon } from '../../ui/itemIcons';
+export type { Stock } from '../../content/shops';
 /** Full-window panels: hero sheet, journal, shops, talent picks, and the brain view. */
 import { GRADE4 } from '../../content/campaign';
 import {
@@ -68,9 +71,10 @@ export function tabs(el: HTMLElement, names: [string, string][], active: string,
 }
 
 /* ---------------- hero sheet ---------------- */
-export function heroSheet(start = 'stats'): Promise<void> {
+export function heroSheet(start = 'gear'): Promise<void> {
   let choices: TalentId[] = [];
-  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], hero().talentPicks ? 'talents' : start, tab => {
+  let selectedSlot: GearSlot = 'body', collectionPage = 0;
+  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], start, tab => {
     const h = hero();
     if (tab === 'stats') {
       return `<p class="dim">Stats grow only by learning: pass a chapter trial, or keep going after misses (Grit). Each stat also powers a dice check out in the world.</p>
@@ -90,15 +94,19 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <h4>Inspiration ✦</h4><p class="small">Spend one for <b>advantage</b> on a dice check: roll two d20s and keep the higher. Earned from Perfect Strikes, bounties and secrets. You can hold three.</p>`;
     }
     if (tab === 'gear') {
-      const owned = (slot: GearSlot): string[] => [...new Set(h.owned)].filter(id => GEAR[id]?.slot === slot && h.gear[slot] !== id);
-      return `<div class="gearwrap"><div class="preview" data-preview></div><div class="gearlist">
-        <p class="dim small">Hats, outfits, capes and held items change how you look. Gear can add to dice checks and HP; it never makes riddles easier, so friends at different levels play fairly.</p>
-        ${GEAR_SLOTS.map(slot => {
-          const g = h.gear[slot], others = owned(slot);
-          return `<div class="srow gslot"><span><b>${SLOT_NAME[slot]}</b> ${g ? `${esc(gearDef(g).name)} <span class="dim">${esc(gearDef(g).desc)}</span>` : '<span class="dim">nothing</span>'}</span>
-            <span class="gbtns">${others.map(id => `<button type="button" class="qbtn" data-equip="${id}" title="${esc(gearDef(id).desc)}">${esc(gearDef(id).name)}</button>`).join('')}${g && slot !== 'body' && slot !== 'hand' ? `<button type="button" class="qbtn" data-unequip="${slot}">Take off</button>` : ''}</span></div>`;
-        }).join('')}
-        <p class="dim small">Find more in chests and shops, or add your own with a mod pack.</p></div></div>`;
+      const collection = [...new Set(h.owned)].filter(id => GEAR[id]?.slot === selectedSlot);
+      const pageCount = Math.max(1, Math.ceil(collection.length / 6));
+      collectionPage = Math.min(collectionPage, pageCount - 1);
+      const visible = collection.slice(collectionPage * 6, collectionPage * 6 + 6);
+      return `<p class="dim">Choose a slot, then choose what to wear. Everything you collect is stored here automatically.</p>
+        <div class="loadout"><div class="preview" data-preview="1"></div>${GEAR_SLOTS.map((slot, i) => {
+          const id = h.gear[slot];
+          return `<button type="button" class="equipment-slot ${selectedSlot === slot ? 'selected' : ''}" data-slot="${slot}" aria-pressed="${selectedSlot === slot}" style="grid-column:${i < 3 ? 1 : 3};grid-row:${i % 3 + 1}">
+            ${id ? itemIcon({ kind: 'gear', id }) : '<span class="empty-slot" aria-hidden="true">＋</span>'}<span><b>${SLOT_NAME[slot]}</b><span>${id ? esc(gearDef(id).name) : 'Empty'}</span></span></button>`;
+        }).join('')}</div>
+        <div class="r"><h4>${SLOT_NAME[selectedSlot]} collection · ${collection.length}</h4>${h.gear[selectedSlot] && !['body', 'hand'].includes(selectedSlot) ? `<button type="button" class="qbtn" data-unequip="${selectedSlot}">Take off</button>` : ''}</div>
+        <div class="collection-grid">${visible.map(id => `<div class="collection-card">${itemIcon({ kind: 'gear', id })}<div><b>${esc(gearDef(id).name)}</b><p class="dim">${esc(gearDef(id).desc)}</p></div><button type="button" class="qbtn" data-equip="${esc(id)}" ${h.gear[selectedSlot] === id ? 'disabled' : ''}>${h.gear[selectedSlot] === id ? 'Wearing' : 'Wear'}</button></div>`).join('') || '<p class="dim">Your finds for this slot will appear here.</p>'}</div>
+        ${pageCount > 1 ? `<div class="qrow"><button type="button" class="qbtn" data-page="-1" ${collectionPage === 0 ? 'disabled' : ''}>Previous</button><span>${collectionPage + 1} / ${pageCount}</span><button type="button" class="qbtn" data-page="1" ${collectionPage + 1 === pageCount ? 'disabled' : ''}>Next</button></div>` : ''}`;
     }
     if (tab === 'look') {
       const L = h.look;
@@ -126,7 +134,7 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <div class="qrow"><button type="button" class="qbtn go" id="csCopy">Copy code</button><span class="dim small" id="csNote"></span></div>`;
     }
     if (tab === 'items') {
-      return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
+      return (Object.keys(ITEMS) as ItemId[]).filter(i => (h.items[i] ?? 0) > 0).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
         `<p class="dim small">Honey Buns can be eaten here or in battle. Lenses give Inspiration from battle Items. Feathers offer a retry after a miss. Echo’s worked examples are free.</p>${h.items.bun && h.hp < h.maxHp ? '<button type="button" class="qbtn" id="eatBun">Eat a Honey Bun (+15 HP)</button>' : ''}`;
     }
     if (h.talentPicks && !choices.length) choices = talentChoices(h, G.rng.next);
@@ -135,6 +143,8 @@ export function heroSheet(start = 'stats'): Promise<void> {
       <h4>Your talents</h4>${h.talents.length ? h.talents.map(t => `<div class="srow"><span><b>${TALENTS[t].name}</b> <span class="dim">${TALENTS[t].desc}</span></span></div>`).join('') : '<p class="dim">None yet. Level up to choose one.</p>'}`;
   }, (tab, rerender) => {
     const redraw = (): void => { changed(); void ensureHeroArt().then(() => { G.hooks.refreshWorld?.(); rerender(); }); };
+    el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => (b.onclick = () => { selectedSlot = b.dataset.slot as GearSlot; collectionPage = 0; rerender(); }));
+    el.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(b => (b.onclick = () => { collectionPage += Number(b.dataset.page); rerender(); }));
     el.querySelectorAll<HTMLButtonElement>('[data-equip]').forEach(b => (b.onclick = () => { equip(hero(), b.dataset.equip as GearId); sfx('open'); autosave('equip'); redraw(); }));
     el.querySelectorAll<HTMLButtonElement>('[data-unequip]').forEach(b => (b.onclick = () => { unequip(hero(), b.dataset.unequip as GearSlot); autosave('equip'); redraw(); }));
     el.querySelectorAll<HTMLButtonElement>('[data-look]').forEach(b => (b.onclick = () => {
@@ -179,7 +189,6 @@ export function journal(): Promise<void> {
 }
 
 /* ---------------- shops ---------------- */
-export type Stock = { kind: 'item'; id: ItemId } | { kind: 'gear'; id: GearId };
 
 export function shop(title: string, greeting: string, stock: Stock[], haggled: boolean): Promise<void> {
   return openPanel((el, close) => {
@@ -193,18 +202,19 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
           const price = priceFor(h, base, haggled);
           const owned = s.kind === 'gear' && h.owned.includes(s.id);
           const have = s.kind === 'item' ? ` <span class="dim">(have ${h.items[s.id] ?? 0})</span>` : '';
-          return `<div class="srow"><span><b>${def.name}</b>${have} <span class="dim">${def.desc}</span></span><span class="buy"><span class="num gl">◆ ${price}</span>
+          return `<div class="srow shop-row">${itemIcon(s)}<span class="shop-description"><b>${esc(def.name)}</b>${have} <span class="dim">${esc(def.desc)}</span></span><span class="buy"><span class="num gl">◆ ${price}</span>
             <button type="button" class="qbtn" data-i="${i}" ${owned || h.glimmer < price ? 'disabled' : ''}>${owned ? 'Owned' : 'Buy'}</button></span></div>`;
         }).join('')}</div>`;
       (el.querySelector('.pclose') as HTMLButtonElement).onclick = close;
       el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => (b.onclick = () => {
         const s = stock[Number(b.dataset.i)]!;
+        if (s.kind === 'gear' && hero().owned.includes(s.id)) return;
         const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : gearDef(s.id).price;
         if (!spendGlimmer(priceFor(hero(), base, haggled))) return;
         sfx('coin');
         if (s.kind === 'item') giveItem(s.id, 1, true);
-        else { hero().owned.push(s.id); const slot = gearDef(s.id).slot; if (!hero().gear[slot] || ['head', 'body', 'hand', 'cape'].includes(slot)) equip(hero(), s.id); G.hooks.refreshWorld?.(); }
-        toast(`Bought ${s.kind === 'item' ? itemDef(s.id).name : gearDef(s.id).name}`, 'leaf');
+        else { if (!hero().owned.includes(s.id)) hero().owned.push(s.id); }
+        toast(`Bought ${esc(s.kind === 'item' ? itemDef(s.id).name : gearDef(s.id).name)}${s.kind === 'gear' ? ' · Choose Wear in Hero → Gear.' : ''}`, 'leaf');
         changed(); autosave('shop'); render();
       }));
     };
