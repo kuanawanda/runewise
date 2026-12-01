@@ -114,6 +114,9 @@ function village(): MapDef {
   return m;
 }
 
+/** Where the road to Brightwater Docks leaves Whisperwood: it forks off the cave path at x, and runs east along y. */
+export const DOCKS_FORK_X = 40, DOCKS_ROAD_Y = 15;
+
 function forest(): MapDef {
   const m = newMap('forest', 'Whisperwood', 48, 18, 'g', 'forest');
   const path: [number, number][] = [[0, 9], [8, 9], [8, 5], [18, 5], [18, 12], [28, 12], [28, 7], [38, 7], [38, 10], [42, 10]];
@@ -151,6 +154,13 @@ function forest(): MapDef {
     m.props.push({ kind: 'tree', x, y });
   scatterProps(m, ['tree', 'tree', 'pine', 'pine'], 0.66, 21, (x, y) => !near(x, y) && m.ground[y]![x] !== 'C' && m.ground[y]![x] !== '~');
   scatterProps(m, ['bush', 'rock', 'stump'], 0.08, 24, (x, y) => !keep[y]![x] && m.ground[y]![x] !== 'C' && m.ground[y]![x] !== '~');
+  // the road to Brightwater Docks (chapter 2): it forks south just before the cave. Drawn after the
+  // scatter so the rest of the wood keeps its layout; it opens when chapter 1 is done (chapters.ts).
+  const road: [number, number][] = [[DOCKS_FORK_X, 10], [DOCKS_FORK_X, DOCKS_ROAD_Y], [m.w - 1, DOCKS_ROAD_Y]];
+  line(m, road, '=');
+  const onRoad = (x: number, y: number): boolean => (x === DOCKS_FORK_X && y >= 10 && y <= DOCKS_ROAD_Y) || (y === DOCKS_ROAD_Y && x >= DOCKS_FORK_X) || (x === DOCKS_FORK_X + 1 && y === 11);
+  m.props = m.props.filter(p => !onRoad(p.x, p.y));
+  m.props.push({ kind: 'sign', x: DOCKS_FORK_X + 1, y: 11, id: 'docksSign' });
   m.npcs = [{ id: 'fennick', x: 32, y: 5, look: 'fennick', dir: 'down' }];
   m.foes = [
     { id: 'forest:e1', key: 'e1', x: 13, y: 5 },
@@ -161,6 +171,7 @@ function forest(): MapDef {
   m.exits = [
     { x: 0, y: 9, to: 'village', tx: 30, ty: 10, dir: 'left' },
     { x: 43, y: 10, to: 'cave', tx: 11, ty: 13, dir: 'up' },
+    { x: m.w - 1, y: DOCKS_ROAD_Y, to: 'ch2-docks', tx: 1, ty: 10, dir: 'right' },
   ];
   m.start = { x: 1, y: 9, dir: 'right' };
   raiseBorder(m);

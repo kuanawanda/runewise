@@ -22,7 +22,9 @@ await p.waitForFunction(() => window.__rwg && window.__rwg.G.mode !== 'boot' && 
 await p.waitForTimeout(1500);
 for (const s of spots) {
   const [map, x, y, dir] = s.split(':');
-  await p.evaluate(([map, x, y, dir]) => { const w = window.__rwg.world(); return w.def.id === map ? w.place(+x, +y, dir) : w.goMap(map, +x, +y, dir); }, [map, x, y, dir]);
+  // goMap only resolves after the map's enter scene, which waits for input: don't await it here.
+  await p.evaluate(([map, x, y, dir]) => { const w = window.__rwg.world(); if (w.def.id === map) w.place(+x, +y, dir); else void w.goMap(map, +x, +y, dir); }, [map, x, y, dir]);
+  await p.waitForFunction(m => window.__rwg.world()?.def?.id === m, map, { timeout: 60000 });
   await p.waitForTimeout(1500);
   // entering a map for the first time may start a scene: click through it
   for (let i = 0; i < 150; i++) {

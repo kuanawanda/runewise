@@ -189,6 +189,7 @@ const lockedLine = (): Promise<void> => say('echo', 'Let’s catch our breath. W
 const INTERACT: Record<string, (x: number, y: number) => Promise<void>> = {
   async bakerySign() { await say(null, 'Wren’s Bakery · Honey Buns, fresh daily.'); },
   async forestSign() { await say(null, '← Emberfall · Whisperwood · Shrine of Thirds →'); },
+  async docksSign() { await say(null, '↓ Brightwater Docks · Glimmerdeep Cave →'); },
   async well() { await say(null, 'The well is deep. You hear water far below.'); },
   async bakery() { await say(null, 'The bakery smells like honey and cinnamon. Wren is out front.'); },
   async house() { await say(null, 'The door is shut. Everyone is out in the square today.'); },

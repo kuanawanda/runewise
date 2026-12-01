@@ -44,6 +44,20 @@ async function travel(p, roadId, chapterId) {
   await p.waitForFunction(id => window.__rwg.chapters.currentChapter()?.id === id, chapterId, { timeout: 30000 });
   await settle(p);
 }
+/** Puts the hero at a tile and walks one step; returns the map they end up on and any dialog shown. */
+async function step(p, map, x, y, key) {
+  const dir = key === 'ArrowLeft' ? 'left' : 'right';
+  // goMap only resolves after the map's enter scene, which waits for input: don't await it here.
+  await p.evaluate(([m, x, y, d]) => { const w = window.__rwg.world(); if (w.def.id === m) w.place(x, y, d); else void w.goMap(m, x, y, d); }, [map, x, y, dir]);
+  await p.waitForFunction(m => window.__rwg.world()?.def?.id === m, map, { timeout: 60000 });
+  await settle(p);
+  await p.evaluate(([x, y, d]) => window.__rwg.world().place(x, y, d), [x, y, dir]);
+  await p.keyboard.down(key); await p.waitForTimeout(450); await p.keyboard.up(key);
+  await p.waitForTimeout(1500);
+  const said = await p.evaluate(() => (document.querySelector('#dialog')?.hidden ? '' : document.querySelector('#dialog')?.textContent ?? ''));
+  const at = await p.evaluate(() => window.__rwg.G.save.world.map);
+  return { at, said };
+}
 async function markDone(p, chapterId) {
   await p.evaluate(id => { const R = window.__rwg; const c = R.chapters.chapterById(id); for (const [k, v] of Object.entries(c.doneFlags ?? {})) R.setFlag(k, v); R.setFlag(`${id}:complete`); R.changed(); }, chapterId);
 }
@@ -54,7 +68,26 @@ try {
   await p.click('[data-new="0"]'); await p.fill('#nameIn', 'Casper'); await p.click('#startBtn');
   await settle(p);
   check(await p.evaluate(() => !window.__rwg.G.demo && window.__rwg.G.persistent), 'a real, saving game (not a demo)');
+  // Walking: the road from Whisperwood to Brightwater Docks opens when chapter 1 is done.
+  const walkable = release => release.includes('ch2');
+  if (walkable((process.env.VITE_CHAPTERS || 'ch1,ch2,ch3,ch4').split(','))) {
+    const shut = await step(p, 'forest', 46, 15, 'ArrowRight');
+    check(shut.at === 'forest' && /leads to Brightwater Docks/.test(shut.said), `before chapter 1 is done, Echo stops you at the road east ("${shut.said.trim().slice(0, 60)}")`);
+    await settle(p);
+  }
   await markDone(p, 'ch1');
+  if (walkable((process.env.VITE_CHAPTERS || 'ch1,ch2,ch3,ch4').split(','))) {
+    // markDone only sets flags; finish the main quest too, so the HUD shows the chapter-complete line
+    const quest = await p.evaluate(() => { const R = window.__rwg; R.G.save.world.quests.lumen = { status: 'done', step: 8 }; R.changed(); return new Promise(r => setTimeout(() => r(document.querySelector('#hud .qline')?.textContent ?? ''), 300)); });
+    check(/south fork/.test(quest), `the chapter-complete line gives the way ("${quest.trim()}")`);
+    const there = await step(p, 'forest', 46, 15, 'ArrowRight');
+    check(there.at === 'ch2-docks', `walked from Whisperwood into ${there.at}`);
+    await settle(p);
+    check(await p.evaluate(() => !!window.__rwg.flag('ch2:met')), 'walking in plays chapter 2’s opening (Marisol)');
+    const back = await step(p, 'ch2-docks', 1, 10, 'ArrowLeft');
+    check(back.at === 'forest', `walked back west into ${back.at}`);
+    await settle(p);
+  }
   // A release built with VITE_CHAPTERS=ch1,ch2 should open only those; the rest must not be reachable.
   const release = (process.env.VITE_CHAPTERS || 'ch1,ch2,ch3,ch4').split(',').map(s => s.trim());
   const later = [['math-2', 'ch2', 'ch2-docks'], ['math-3', 'ch3', null], ['math-4', 'ch4', null]];

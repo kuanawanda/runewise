@@ -61,6 +61,8 @@ function docks(): MapDef {
   m.exits = [
     { x: 29, y: 11, to: 'ch2-wharf', tx: 1, ty: 8, dir: 'right' },
     { x: 16, y: 14, to: 'ch2-hold', tx: 11, ty: 14, dir: 'up' },
+    // the shore road west, back to Whisperwood (chapter 1)
+    { x: 0, y: 10, to: 'forest', tx: 46, ty: 15, dir: 'left' },
   ];
   m.start = { x: 27, y: 11, dir: 'left' };
   return m;
