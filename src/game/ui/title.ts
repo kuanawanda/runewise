@@ -43,7 +43,7 @@ export function titleScreen(): Promise<TitleResult> {
               <div class="qrow"><button type="button" class="qbtn go" data-cont="${i}">Continue</button><button type="button" class="qbtn" data-del="${i}">Delete</button></div></div>`
           : `<div class="slot win empty"><div class="sname dim">Empty slot ${i + 1}</div><div class="qrow"><button type="button" class="qbtn go" data-new="${i}">New game</button></div></div>`).join('')}</div>
           <div class="qrow center small"><button type="button" class="linkbtn" id="tImport">Bring a hero (character sheet)</button><button type="button" class="linkbtn" id="tMods">Mods</button><button type="button" class="linkbtn" id="tBackup">Back up a save</button><button type="button" class="linkbtn" id="tRestore">Restore a save</button></div>
-          ${newer ? `<p class="note update">A newer version of Runewise is out. <a href="./${newer}">Load it</a> (your saves come along).</p>` : ''}
+          ${newer ? `<p class="note update">This isn’t the current version of Runewise. <a href="./${newer}">Load the current one</a> (your saves come along).</p>` : ''}
           ${G.persistent ? cloudLine() : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}
           ${version ? `<p class="note dim small">Version ${version}</p>` : ''}`;
       } else if (view.kind === 'new') {

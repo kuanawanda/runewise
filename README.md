@@ -2,7 +2,7 @@
 
 A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are spells, stats grow from real mastery, and an adaptive "game master" tunes difficulty to each player.
 
-**Status:** Grade 4, Chapter 1 (*The First Shard*) is playable: a walking map, turn-based battles, four lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
+**Status:** Grade 4 Number Road chapters 1–4 are playable in the repo: Whisperwood (*The First Shard*), Brightwater Docks, Anvilridge Forge and Millbrook Granary. The live playtest build has chapters 1–2, with a walkable road between them and cloud backup for playtesters. Each chapter has a walking map, turn-based battles, lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`. Coding agents: start with `AGENTS.md`.
 
 Design docs: `docs/game-design.md` (progression, dice, currency, realms and roads, checkpoints), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
 
@@ -13,6 +13,8 @@ Design docs: `docs/game-design.md` (progression, dice, currency, realms and road
 - `docs/adding-a-chapter.md`: how chapters plug in.
 - `docs/character-sheet.md`: the portable hero format (hero codes) for playtesting across versions.
 - `docs/mods.md`: mod packs for clothing and items. `mods/sky-pirates.json` is an example.
+- `docs/publishing-demo.md`: building and deploying a release. `docs/cloud-backup.md`: playtesters' saves backing themselves up to a private Drive inbox.
+- `playtest/saves/`: bot saves for testing, such as the end of chapter 1.
 - `concept/index.html`: five art-direction explorations for review. The curriculum review page shows every lesson and variant with playable riddles, plus the rules tables.
 
 ## Layout
