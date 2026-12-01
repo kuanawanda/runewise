@@ -13,7 +13,8 @@ import { sfx } from '../audio';
 import { BOUNTIES, QUESTS, bountyProgress, questState } from '../quests';
 import { G, autosave, changed, giveItem, hero, learner, spendGlimmer, toast } from '../state';
 import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, type HairStyle } from '../../hero/appearance';
-import { ensureHeroArt, heroWalkKey } from '../heroArt';
+import { ensureHeroArt, heroWalkKey, heroSheetKey } from '../heroArt';
+import { activeInkAvatar, INK_ROLES } from '../../art/inkDaylight';
 import { getArt } from '../portraits';
 import { chapterById, doneChapterIds } from '../chapters';
 import { heroCode } from '../heroSheetIO';
@@ -26,6 +27,12 @@ const SLOT_NAME: Record<GearSlot, string> = { head: 'Head', body: 'Outfit', hand
 function drawPreview(box: HTMLElement, one = false): void {
   const art = getArt();
   box.innerHTML = '';
+  const large = activeInkAvatar() ? art.canvases[heroSheetKey()] : undefined;
+  if (large) {
+    const c = document.createElement('canvas'); c.width = large.width; c.height = large.height;
+    c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Ink & Daylight character illustration');
+    c.getContext('2d')!.drawImage(large, 0, 0); box.appendChild(c); return;
+  }
   for (const d of one ? ['down'] as const : ['down', 'right', 'up'] as const) {
     const src = art.canvases[heroWalkKey(d, 0)];
     if (!src) continue;
@@ -76,6 +83,8 @@ export function heroSheet(start = 'gear'): Promise<void> {
   let selectedSlot: GearSlot = 'body', collectionPage = 0;
   return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], start, tab => {
     const h = hero();
+    const ink = activeInkAvatar();
+    const artNote = ink ? `<p class="dim small">Ink & Daylight · ${INK_ROLES[ink]} art preview. This illustration has a fixed costume; equipment still affects your stats. Class abilities are not enabled.</p>` : '';
     if (tab === 'stats') {
       return `<p class="dim">Stats grow only by learning: pass a chapter trial, or keep going after misses (Grit). Each stat also powers a dice check out in the world.</p>
         <div class="statgrid">${(Object.keys(STATS) as StatId[]).map(s => {
@@ -98,7 +107,7 @@ export function heroSheet(start = 'gear'): Promise<void> {
       const pageCount = Math.max(1, Math.ceil(collection.length / 6));
       collectionPage = Math.min(collectionPage, pageCount - 1);
       const visible = collection.slice(collectionPage * 6, collectionPage * 6 + 6);
-      return `<p class="dim">Choose a slot, then choose what to wear. Everything you collect is stored here automatically.</p>
+      return `${artNote}<p class="dim">Choose a slot, then choose what to wear. Everything you collect is stored here automatically.</p>
         <div class="loadout"><div class="preview" data-preview="1"></div>${GEAR_SLOTS.map((slot, i) => {
           const id = h.gear[slot];
           return `<button type="button" class="equipment-slot ${selectedSlot === slot ? 'selected' : ''}" data-slot="${slot}" aria-pressed="${selectedSlot === slot}" style="grid-column:${i < 3 ? 1 : 3};grid-row:${i % 3 + 1}">
@@ -109,6 +118,7 @@ export function heroSheet(start = 'gear'): Promise<void> {
         ${pageCount > 1 ? `<div class="qrow"><button type="button" class="qbtn" data-page="-1" ${collectionPage === 0 ? 'disabled' : ''}>Previous</button><span>${collectionPage + 1} / ${pageCount}</span><button type="button" class="qbtn" data-page="1" ${collectionPage + 1 === pageCount ? 'disabled' : ''}>Next</button></div>` : ''}`;
     }
     if (tab === 'look') {
+      if (ink) return `${artNote}<div class="preview" data-preview="1"></div><p class="dim">These are four illustrated costume presets. Open the original-art demo to preview custom hair, colors and clothing.</p>`;
       const L = h.look;
       const sw = (kind: string, list: readonly (readonly string[] | string)[], cur: string): string => list.map((c, i) => { const col = typeof c === 'string' ? c : c[0]!; return `<button type="button" class="swatch ${col === cur ? 'on' : ''}" data-look="${kind}:${i}" style="background:${col}" aria-label="${kind} ${i + 1}"></button>`; }).join('');
       return `<div class="gearwrap"><div class="preview" data-preview></div><div class="gearlist">
@@ -121,7 +131,7 @@ export function heroSheet(start = 'gear'): Promise<void> {
     if (tab === 'sheet') {
       const done = doneChapterIds();
       const skills = Object.entries(learner().skills).filter(([, v]) => v.attempts > 0);
-      return `<div class="csheet win"><div class="cshead"><div class="preview small" data-preview="1"></div><div><div class="csname">${esc(h.name)}</div><div class="dim">Level ${h.level} · ${h.xp} XP · ◆ ${h.glimmer}</div>
+      return `${artNote}<div class="csheet win"><div class="cshead"><div class="preview small" data-preview="1"></div><div><div class="csname">${esc(h.name)}</div><div class="dim">Level ${h.level} · ${h.xp} XP · ◆ ${h.glimmer}</div>
           <div class="small">${done.length ? `Finished: ${done.map(id => esc(chapterById(id)?.region ?? id)).join(', ')}` : 'No chapters finished yet'}</div></div></div>
         <div class="csgrid">${(Object.keys(STATS) as StatId[]).map(st => `<div><b>${st}</b><span class="big num">${h.stats[st]}</span><span class="dim small">${rank(h.stats[st])}</span></div>`).join('')}</div>
         <div class="small"><b>Abilities</b> ${h.powers.map(esc).join(', ')}</div>

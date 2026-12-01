@@ -98,7 +98,7 @@ async function boot(): Promise<void> {
 
   const W = (): WorldScene => game.scene.getScene('world') as WorldScene;
   const hash = location.hash.slice(1);
-  if (['forest', 'cave', 'report'].includes(hash)) { await demoJump(hash, W); return; }
+  if (['village', 'forest', 'cave', 'report'].includes(hash)) { await demoJump(hash, W); return; }
   const demoCh = CHAPTERS.find(c => c.id === hash && c.demo);
   if (demoCh) { await chapterDemo(demoCh); return; }
 
@@ -130,7 +130,7 @@ async function chapterDemo(c: ChapterModule): Promise<void> {
   renderHud();
 }
 
-/** Demo shortcuts for showing the game: #forest, #cave, #report. Nothing is saved. */
+/** Demo shortcuts for showing the game: #village, #forest, #cave, #report. Nothing is saved. */
 async function demoJump(where: string, W: () => WorldScene): Promise<void> {
   G.demo = true;
   G.save = freshSave('Juniper', 0);
@@ -139,14 +139,15 @@ async function demoJump(where: string, W: () => WorldScene): Promise<void> {
   h.powers.push('True Sight');
   h.items.bun = 3; h.items.lens = 2; h.glimmer = 60;
   quests.startQuest('lumen', true); quests.setStep('lumen', 3); quests.startQuest('glowcaps', true); quests.startQuest('dust', true);
-  if (where !== 'forest') {
+  if (where !== 'forest' && where !== 'village') {
     Object.assign(G.save.world.flags, { trial: true, cave: true, keysTip: true, 'lesson:rune-combo': true, 'lesson:twin-strike': true });
     h.powers.push('Twin Strike'); h.stats.Logic = 2; h.level = 3; h.xp = 150; h.talentPicks = 2; learnTalent(h, 'lucky'); refreshMaxHp(h); h.hp = h.maxHp;
     quests.setStep('lumen', 5);
   }
   $('#hud').hidden = false;
   changed();
-  if (where === 'forest') await W().goMap('forest', 3, 9, 'right');
+  if (where === 'village') await W().goMap('village', MAPS.village!.start.x, MAPS.village!.start.y, MAPS.village!.start.dir);
+  else if (where === 'forest') await W().goMap('forest', 3, 9, 'right');
   else await W().goMap('cave', 11, 12, 'up');
   G.mode = 'explore';
   if (where === 'report') {

@@ -9,6 +9,7 @@ import { CAPES, LOOKS, gloomshardSvg, owlWalkerSvg, shardlingSvg, walkerSvg, typ
 import { GROUND_KEYS, PROP_KINDS, groundSvg, propArt, type GroundKey } from '../art/world';
 import { INK } from '../art/cel';
 import { FACES, faceKey, faceSvg } from '../art/depth';
+import { loadInkDaylight, applyInkWorld, applyInkPortraits } from '../art/inkDaylight';
 
 export const T = 64;
 
@@ -69,6 +70,9 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
     onProgress?.(++done, jobs.length);
   }));
 
+  await loadInkDaylight(typeof location === 'undefined' ? '' : location.search);
+  applyInkWorld(canvases);
+
   // one tileset image for the ground layer
   const cols = 8, rows = Math.ceil(GROUND_KEYS.length / cols);
   const tileset = document.createElement('canvas');
@@ -97,6 +101,7 @@ export async function buildArt(onProgress?: (done: number, total: number) => voi
   portraits.echo = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d')!.drawImage(canvases['owl-0']!, 8, 8, 80, 80); return c; })();
   portraits.gloom = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d')!.drawImage(canvases.boss!, 0, 4, 96, 108); return c; })();
   portraits.warden = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d')!.drawImage(canvases.wardenB!, 70, 20, 150, 150, 0, 0, 96, 96); return c; })();
+  applyInkPortraits(portraits);
   return { canvases, tileset, tileIndex, portraits };
 }
 

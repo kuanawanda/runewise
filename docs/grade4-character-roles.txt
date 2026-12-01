@@ -1,0 +1,77 @@
+RUNEWISE — CHARACTER ROLES FOR GRADE FOUR
+Design proposal for review, Aaron + GPT-6
+
+Recommendation
+
+Give students a character identity and one memorable way to approach a problem. Begin with four roles, one contextual action per role, and free switching at a village. Keep appearance independent of role: any student should be able to choose any look and any role. Juniper, Mika, Sora and Rowan are example cast members, not demographic or gender restrictions.
+
+The preview contains four costume choices only. It does not implement class selection, class bonuses, new currencies or new combat rules.
+
+1. WAYFINDER — notice, explore, connect places
+   Example look: Juniper, copper hair, teal tunic, red cape, travel satchel.
+   Class verb: Scout.
+   Fantasy: the ranger/explorer who helps the group find a route.
+   Contextual action: inspect a trail, read a landmark or identify an alternate crossing. A discovered route becomes a clear map marker.
+   Existing system connection: Insight and exploration flags. Do not conceal necessary navigation or accessibility help from other roles.
+
+2. TINKER — assemble, repair, experiment
+   Example look: Mika, indigo jacket, mustard scarf, gear-clasp tool pouch.
+   Class verb: Mend.
+   Fantasy: the practical inventor who makes something work.
+   Contextual action: repair a small bridge, complete a mechanism or restore a lift. Reuse the same small set of readable object interactions.
+   Existing system connection: Artifice and interactable props. Avoid crafting ingredients, recipes, durability or a second inventory.
+
+3. STORYKEEPER — listen, explain, connect people
+   Example look: Sora, plum coat, sage waistcoat, pocket notebook.
+   Class verb: Connect.
+   Fantasy: the bard/scholar who finds the relationship between clues and people.
+   Contextual action: bring two NPC clues together or persuade a helper to participate. The result is a short illustrated story beat, not a long dialogue tree.
+   Existing system connection: Eloquence/Lore and quest flags. Reading support, recaps and worked examples remain available to everyone.
+
+4. TRAILGUARD — steady, protect, help the group through
+   Example look: Rowan, moss jacket, rust scarf, small wooden leaf shield.
+   Class verb: Steady.
+   Fantasy: the gentle guardian who helps others feel capable.
+   Contextual action: hold a gate, stabilize stepping stones or help an NPC across a difficult patch.
+   Existing system connection: Grit and world interactions. Avoid making this the mandatory tank or the only accessible/easy class. “Trailguard” avoids confusion with the existing Shrine Warden character.
+
+A concrete first quest
+
+A broken bridge blocks the way. Every role meets the SAME fractions objective, receives the SAME available scaffolding and completion reward, and reaches the same lesson destination.
+
+- Wayfinder: choose the stepping-stone route; use the fraction representation to mark safe steps.
+- Tinker: repair the bridge; use that representation to fit the planks.
+- Storykeeper: arrange help from the ferry keeper; use it to share the ferry space.
+- Trailguard: stabilize the crossing; use it to place the supports.
+
+Keep the underlying question, grading policy and reward budget shared. Initially change the action animation, short narrative, and optional side interaction. A different class should not accidentally produce an easier assessment or a different mastery estimate. On a miss, use the existing supported-completion flow; never strand a player because they picked the wrong class.
+
+How much mechanical difference?
+
+Stage 1 — recommended for the next grade-four playtest:
+One role verb, one small quest variation, cosmetic gear. No stat allocation, multiclassing, resource meter or class-exclusive lesson. Switching role is free at a village. Keep the existing learning engine untouched.
+
+Stage 2 — only if students ask for more meaningful differences:
+Experiment with one clearly described passive exploration perk per role. Use equal budgets and test how often each perk actually helps. For example, a +1 bonus to the associated optional field check is easy to integrate, but its value depends on chapter content and can become unfair if one stat dominates. Audit each chapter before choosing this approach. Never modify answer correctness, hint availability, mastery, or effort-reward rules by class.
+
+Stage 3 — later grades:
+An optional second technique or small branching specialty could add tactical choice. Keep this out of the initial grade-four interface. Do not transfer a large tabletop class sheet into the children's game.
+
+Character selection
+
+Show the four large illustrations, a short active sentence (“I find the way”, “I make things work”, “I connect the story”, “I help us through”), and a Try button. Let students watch a tiny sample action. Show no optimization table on this screen. Separate the look picker from the role picker so the pictured identity never dictates ability.
+
+Test with students
+
+Observe whether a student can describe their role, use its action without prompting, return to the main quest, and change their mind without feeling they lost progress. Compare all four quest routes for reading load, time, reward and help use. Watch whether any role becomes a default “best” choice or whether a particular look is mistakenly treated as belonging to one gender. These are design hypotheses to test, not claims of demonstrated learning benefit.
+
+Environment variants
+
+Keep Ink & Daylight contours, proportions, interaction silhouettes and readable UI as the shared foundation. Let topics change the environment's materials, motif and palette:
+- Geometry: mosaic paths, hinged paper architecture, repeating shapes.
+- Life science: a field-journal wetland, botanical colors, specimen-inspired props.
+- History/story: warm lantern-theatre light and patterned stage scenery.
+- Astronomy: ink-blue skies and restrained luminous diagrams.
+- Grades seven/eight: revisit the earlier mineral-garden concept with richer material detail, while preserving navigation and visual hierarchy.
+
+These variants should support the subject, not require a completely new interface or obscure the important objects.

@@ -12,6 +12,7 @@ import { ref } from './battle/battle';
 import { getArt } from './portraits';
 import { G, hero } from './state';
 import { rasterize } from './textures';
+import { activeInkAvatar, inkCanvas } from '../art/inkDaylight';
 
 let current = '';
 const built = new Set<string>();
@@ -20,10 +21,12 @@ let pending: Promise<void> | null = null;
 export const heroWalkKey = (dir: Facing, f: Frame): string => `hero@${current}-${dir}-${f}`;
 export const heroBattleKey = (): string => `heroB@${current}`;
 export const heroPortraitKey = (): string => `hero@${current}`;
+export const heroSheetKey = (): string => `heroSheet@${current}`;
+const currentAppearanceId = (): string => { const preset = activeInkAvatar(); return preset ? `ink:${preset}` : lookKey(appearanceOf(hero())); };
 
 /** Makes sure the current appearance has textures, and switches to them. */
 export async function ensureHeroArt(): Promise<void> {
-  const app = appearanceOf(hero()), id = lookKey(app);
+  const app = appearanceOf(hero()), id = currentAppearanceId();
   if (built.has(id)) { current = id; return; }
   const art = getArt(), L = heroLook(app);
   const jobs: Promise<void>[] = [];
@@ -32,6 +35,16 @@ export async function ensureHeroArt(): Promise<void> {
     const tm = ref.game?.textures;
     if (tm && !tm.exists(key)) tm.addCanvas(key, c);
   };
+  const preset = activeInkAvatar();
+  if (preset) {
+    for (const [row, dir] of ['down', 'up', 'right'].entries()) for (const frame of [0, 1, 2])
+      put(`hero@${id}-${dir}-${frame}`, inkCanvas(`${preset}-walk`, 64, 96, [frame * 64, row * 96, 64, 96])!);
+    put(`heroB@${id}`, inkCanvas(`${preset}-portrait`, 260, 390)!);
+    put(`heroSheet@${id}`, inkCanvas(`${preset}-portrait`)!);
+    art.portraits[`hero@${id}`] = inkCanvas(`${preset}-bust`, 96, 96)!;
+    built.add(id); current = id;
+    return;
+  }
   for (const d of ['down', 'up', 'right'] as Facing[]) for (const f of [0, 1, 2] as Frame[])
     jobs.push(rasterize(walkerSvg(L, d, f), 64, 96).then(c => put(`hero@${id}-${d}-${f}`, c)));
   jobs.push(rasterize(heroBattleSvg(app), 260, 390).then(c => put(`heroB@${id}`, c)));
@@ -46,7 +59,7 @@ export async function ensureHeroArt(): Promise<void> {
 /** Watches for look changes (equipping, loading, rewinding) and redraws the hero. */
 export function watchHeroArt(): void {
   G.listeners.add(() => {
-    if (pending || lookKey(appearanceOf(hero())) === current) return;
+    if (pending || currentAppearanceId() === current) return;
     pending = ensureHeroArt().then(() => { pending = null; G.hooks.refreshWorld?.(); }, () => { pending = null; });
   });
 }

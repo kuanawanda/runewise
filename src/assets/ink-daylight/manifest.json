@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "style": "Ink & Daylight",
+  "frame": {
+    "width": 64,
+    "height": 96,
+    "columns": 3,
+    "rows": [
+      "down",
+      "up",
+      "right"
+    ],
+    "columnsMeaning": [
+      "idle",
+      "step-a",
+      "step-b"
+    ],
+    "origin": [
+      0.5,
+      1
+    ],
+    "feetBaseline": 94,
+    "walkSequence": [
+      1,
+      0,
+      2,
+      0
+    ],
+    "left": "mirror right",
+    "fps": 8
+  },
+  "characters": {
+    "juniper": {
+      "walk": "juniper-walk",
+      "portrait": "juniper-portrait",
+      "bust": "juniper-bust",
+      "costume": "fixed review costume; equipment stats do not alter this baked illustration"
+    },
+    "mika": {
+      "walk": "mika-walk",
+      "portrait": "mika-portrait",
+      "bust": "mika-bust",
+      "costume": "fixed review costume; equipment stats do not alter this baked illustration"
+    },
+    "sora": {
+      "walk": "sora-walk",
+      "portrait": "sora-portrait",
+      "bust": "sora-bust",
+      "costume": "fixed review costume; equipment stats do not alter this baked illustration"
+    },
+    "rowan": {
+      "walk": "rowan-walk",
+      "portrait": "rowan-portrait",
+      "bust": "rowan-bust",
+      "costume": "fixed review costume; equipment stats do not alter this baked illustration"
+    }
+  },
+  "npcs": {
+    "hollis": {
+      "idle": "hollis-idle",
+      "bust": "hollis-bust",
+      "columns": [
+        "down",
+        "up",
+        "right"
+      ],
+      "note": "Stationary NPC turnaround; not a walk cycle."
+    },
+    "wren": {
+      "idle": "wren-idle",
+      "bust": "wren-bust",
+      "columns": [
+        "down",
+        "up",
+        "right"
+      ],
+      "note": "Stationary NPC turnaround; not a walk cycle."
+    },
+    "tamsin": {
+      "idle": "tamsin-idle",
+      "bust": "tamsin-bust",
+      "columns": [
+        "down",
+        "up",
+        "right"
+      ],
+      "note": "Stationary NPC turnaround; not a walk cycle."
+    },
+    "fennick": {
+      "idle": "fennick-idle",
+      "bust": "fennick-bust",
+      "columns": [
+        "down",
+        "up",
+        "right"
+      ],
+      "note": "Stationary NPC turnaround; not a walk cycle."
+    }
+  },
+  "textures": {
+    "juniper-walk": {
+      "file": "characters/juniper/walk.png",
+      "width": 192,
+      "height": 288
+    },
+    "juniper-portrait": {
+      "file": "characters/juniper/portrait.png",
+      "width": 512,
+      "height": 768
+    },
+    "juniper-bust": {
+      "file": "characters/juniper/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "mika-walk": {
+      "file": "characters/mika/walk.png",
+      "width": 192,
+      "height": 288
+    },
+    "mika-portrait": {
+      "file": "characters/mika/portrait.png",
+      "width": 512,
+      "height": 768
+    },
+    "mika-bust": {
+      "file": "characters/mika/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "sora-walk": {
+      "file": "characters/sora/walk.png",
+      "width": 192,
+      "height": 288
+    },
+    "sora-portrait": {
+      "file": "characters/sora/portrait.png",
+      "width": 512,
+      "height": 768
+    },
+    "sora-bust": {
+      "file": "characters/sora/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "rowan-walk": {
+      "file": "characters/rowan/walk.png",
+      "width": 192,
+      "height": 288
+    },
+    "rowan-portrait": {
+      "file": "characters/rowan/portrait.png",
+      "width": 512,
+      "height": 768
+    },
+    "rowan-bust": {
+      "file": "characters/rowan/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "hollis-bust": {
+      "file": "characters/hollis/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "hollis-idle": {
+      "file": "characters/hollis/idle.png",
+      "width": 192,
+      "height": 96
+    },
+    "wren-bust": {
+      "file": "characters/wren/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "wren-idle": {
+      "file": "characters/wren/idle.png",
+      "width": 192,
+      "height": 96
+    },
+    "tamsin-bust": {
+      "file": "characters/tamsin/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "tamsin-idle": {
+      "file": "characters/tamsin/idle.png",
+      "width": 192,
+      "height": 96
+    },
+    "fennick-bust": {
+      "file": "characters/fennick/bust.png",
+      "width": 256,
+      "height": 256
+    },
+    "fennick-idle": {
+      "file": "characters/fennick/idle.png",
+      "width": 192,
+      "height": 96
+    },
+    "prop-tree": {
+      "file": "environment/tree.png",
+      "width": 144,
+      "height": 160
+    },
+    "prop-pine": {
+      "file": "environment/pine.png",
+      "width": 112,
+      "height": 144
+    },
+    "prop-bush": {
+      "file": "environment/bush.png",
+      "width": 64,
+      "height": 64
+    },
+    "prop-rock": {
+      "file": "environment/rock.png",
+      "width": 64,
+      "height": 64
+    },
+    "prop-stump": {
+      "file": "environment/stump.png",
+      "width": 64,
+      "height": 64
+    },
+    "prop-fence": {
+      "file": "environment/fence.png",
+      "width": 64,
+      "height": 64
+    },
+    "prop-well": {
+      "file": "environment/well.png",
+      "width": 64,
+      "height": 80
+    },
+    "prop-sign": {
+      "file": "environment/sign.png",
+      "width": 64,
+      "height": 80
+    },
+    "prop-grass-tuft": {
+      "file": "environment/grass-tuft.png",
+      "width": 48,
+      "height": 48
+    },
+    "prop-house": {
+      "file": "environment/house.png",
+      "width": 320,
+      "height": 300
+    },
+    "prop-bakery": {
+      "file": "environment/bakery.png",
+      "width": 320,
+      "height": 300
+    },
+    "prop-elderhouse": {
+      "file": "environment/elderhouse.png",
+      "width": 320,
+      "height": 300
+    },
+    "echo-0": {
+      "file": "characters/echo/pose-0.png",
+      "width": 96,
+      "height": 96
+    },
+    "echo-1": {
+      "file": "characters/echo/pose-1.png",
+      "width": 96,
+      "height": 96
+    },
+    "echo-2": {
+      "file": "characters/echo/pose-2.png",
+      "width": 96,
+      "height": 96
+    },
+    "echo-3": {
+      "file": "characters/echo/pose-3.png",
+      "width": 96,
+      "height": 96
+    },
+    "bg-forest": {
+      "file": "environment/grove-backdrop.png",
+      "width": 1280,
+      "height": 720
+    },
+    "ground-grass": {
+      "file": "environment/ground/grass.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-grass2": {
+      "file": "environment/ground/grass2.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-grass3": {
+      "file": "environment/ground/grass3.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-flowers": {
+      "file": "environment/ground/flowers.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-flowers2": {
+      "file": "environment/ground/flowers2.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-forest": {
+      "file": "environment/ground/forest.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-forest2": {
+      "file": "environment/ground/forest2.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-path": {
+      "file": "environment/ground/path.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-path2": {
+      "file": "environment/ground/path2.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-stone": {
+      "file": "environment/ground/stone.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-plaza": {
+      "file": "environment/ground/plaza.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-water": {
+      "file": "environment/ground/water.png",
+      "width": 64,
+      "height": 64
+    },
+    "ground-water2": {
+      "file": "environment/ground/water2.png",
+      "width": 64,
+      "height": 64
+    }
+  },
+  "source": "Built-in image_gen; native SVG ground tiles; alpha-preserving crop, resize and atlas packing with Sharp."
+}
