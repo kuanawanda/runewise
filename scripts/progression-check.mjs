@@ -55,7 +55,14 @@ try {
   await settle(p);
   check(await p.evaluate(() => !window.__rwg.G.demo && window.__rwg.G.persistent), 'a real, saving game (not a demo)');
   await markDone(p, 'ch1');
-  for (const [road, id, map] of [['math-2', 'ch2', 'ch2-docks'], ['math-3', 'ch3', null], ['math-4', 'ch4', null]]) {
+  // A release built with VITE_CHAPTERS=ch1,ch2 should open only those; the rest must not be reachable.
+  const release = (process.env.VITE_CHAPTERS || 'ch1,ch2,ch3,ch4').split(',').map(s => s.trim());
+  const later = [['math-2', 'ch2', 'ch2-docks'], ['math-3', 'ch3', null], ['math-4', 'ch4', null]];
+  for (const [road, id] of later.filter(([, id]) => !release.includes(id))) {
+    const registered = await p.evaluate(i => !!window.__rwg.chapters.chapterById(i), id);
+    check(!registered, `${id} is left out of this release (${road} can't be traveled to)`);
+  }
+  for (const [road, id, map] of later.filter(([, id]) => release.includes(id))) {
     await travel(p, road, id);
     const at = await p.evaluate(() => window.__rwg.G.save.world.map);
     check(!map || at === map, `traveled into ${id} (map ${at})`);
@@ -77,8 +84,9 @@ try {
   await p2.click('#tImport'); await p2.fill('#imText', code); await p2.click('#imGo');
   await p2.waitForFunction(() => window.__rwg.G.mode !== 'title', null, { timeout: 60000 });
   await settle(p2);
-  const imported = await p2.evaluate(() => { const R = window.__rwg; return { name: R.hero().name, done: R.chapters.doneChapterIds(), ch4open: R.chapters.unlocked(R.chapters.chapterById('ch4')) }; });
-  check(imported.name === 'Casper' && ['ch1', 'ch2', 'ch3'].every(c => imported.done.includes(c)) && imported.ch4open, `imported hero keeps finished chapters (${imported.done.join(', ')})`);
+  const imported = await p2.evaluate(() => { const R = window.__rwg; return { name: R.hero().name, done: R.chapters.doneChapterIds() }; });
+  const finished = release;
+  check(imported.name === 'Casper' && finished.every(c => imported.done.includes(c)), `imported hero keeps finished chapters (${imported.done.join(', ')})`);
 } catch (e) { failed = true; console.log('FAIL', e.message); }
 console.log(errors.length ? `FAIL page errors: ${errors.slice(0, 3).join(' | ')}` : 'PASS no page errors');
 await browser.close();

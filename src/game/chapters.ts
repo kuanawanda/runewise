@@ -11,7 +11,7 @@ import type { RoadId } from '../content/campaign';
 import type { Dir } from '../content/maps';
 import type { SkillId } from '../learning/skills';
 import { battle } from './battle/battle';
-import { setMainQuest } from './quests';
+import { setDoneLine, setMainQuest } from './quests';
 import { G, flag, setFlag, world } from './state';
 
 export interface Spot { map: string; x: number; y: number; dir: Dir }
@@ -96,6 +96,7 @@ export function installChapters(): void {
   G.hooks.onStep = (map, x, y) => chapterOfMap(map)?.onStep?.(map, x, y);
   G.hooks.npcMark = id => !!ch()?.npcMark?.(id);
   setMainQuest(() => ch()?.mainQuest ?? 'lumen');
+  setDoneLine(() => { const c = ch(), next = c && nextOnRoad(c); return next ? `Chapter complete! Explore, finish side quests, or travel to ${next.region} from the map (M).` : 'Chapter complete! Explore and finish side quests. The next chapter is coming soon.'; });
   G.hooks.encounter = async key => battle(key, ch()?.backdrop(world().map) ?? 'forest');
 }
 
