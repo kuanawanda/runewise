@@ -1,5 +1,5 @@
 /** Opt-in review of the approved art direction. It does not alter saved heroes. */
-import { INK_WALK_WIDTH, INK_WALK_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT } from './inkMotion';
+import { inkNpcSize, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT } from './inkMotion';
 export const INK_AVATARS = ['juniper', 'mika', 'sora', 'rowan'] as const;
 export type InkAvatar = typeof INK_AVATARS[number];
 export const INK_ROLES: Record<InkAvatar, string> = { juniper: 'Wayfinder', mika: 'Tinker', sora: 'Storykeeper', rowan: 'Trailguard' };
@@ -16,11 +16,17 @@ let loaded: Record<string, HTMLImageElement> | null = null;
 let pending: Promise<void> | null = null;
 export const activeInkAvatar = (): InkAvatar | null => loaded && typeof location !== 'undefined' ? inkSelection(location.search) : null;
 
+export function inkAssetNeeded(path: string, selected: InkAvatar): boolean {
+  const file = path.split('/').pop()!;
+  const owner = INK_AVATARS.find(id => file.startsWith(id + '-'));
+  return !owner || owner === selected;
+}
 export async function loadInkDaylight(search: string): Promise<void> {
-  if (!inkSelection(search) || loaded) return;
+  const selected = inkSelection(search);
+  if (!selected || loaded) return;
   if (pending) return pending;
   pending = (async () => {
-    const entries = await Promise.all(Object.entries(files).map(async ([path, src]) => {
+    const entries = await Promise.all(Object.entries(files).filter(([path]) => inkAssetNeeded(path, selected)).map(async ([path, src]) => {
       const image = new Image();
       await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Could not load Ink & Daylight asset: ' + path)); image.src = src; });
       return [path.split('/').pop()!.replace('.webp', ''), image] as const;
@@ -50,7 +56,8 @@ export function applyInkWorld(canvases: Record<string, HTMLCanvasElement>): void
   if (!activeInkAvatar()) return;
   for (const key of Object.keys(loaded!)) if (key.startsWith('ground-') || key.startsWith('prop-') || key.startsWith('bg-')) canvases[key] = inkCanvas(key)!;
   for (const who of ['hollis', 'wren', 'tamsin', 'fennick']) for (const [row, dir] of ['down', 'up', 'right'].entries()) {
-    const idle = inkCanvas(who + '-idle', INK_WALK_WIDTH, INK_WALK_HEIGHT, [row * INK_SOURCE_WIDTH, 0, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!;
+    const size = inkNpcSize(who);
+    const idle = inkCanvas(who + '-idle', size.width, size.height, [row * INK_SOURCE_WIDTH, 0, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!;
     for (const frame of [0, 1, 2]) canvases[`${who}-${dir}-${frame}`] = idle;
   }
   canvases['owl-0'] = inkCanvas('echo-0', 56, 56)!;

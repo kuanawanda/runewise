@@ -8,7 +8,7 @@ it('requires the explicit art preview and safely defaults unknown avatars', asyn
   expect(inkSelection('?art=ink-daylight&avatar=mika')).toBe('mika');
   expect(inkSelection('?art=ink-daylight&avatar=unknown')).toBe('juniper');
 });
-it('loads the full pack before enabling the selected avatar and reuses it', async () => {
+it('loads the shared world and selected avatar before enabling the preview and reuses it', async () => {
   let images = 0;
   vi.stubGlobal('Image', class { onload = () => {}; onerror = () => {}; set src(value: string) { expect(value).toMatch(/^data:image\/webp;base64,/); images++; queueMicrotask(() => this.onload()); } });
   window.location.href = 'http://localhost/?art=ink-daylight&avatar=sora';
@@ -30,4 +30,12 @@ it('falls back as a whole when an image fails, then permits retry', async () => 
   expect(art.inkCanvas('juniper-walk')).toBeNull();
   fail = false; await art.loadInkDaylight(location.search);
   expect(art.activeInkAvatar()).toBe('juniper');
+});
+
+it('decodes only the chosen hero while retaining shared NPC and world art', async () => {
+  const { inkAssetNeeded } = await import('./inkDaylight');
+  expect(inkAssetNeeded('/assets/mika-walk.webp', 'mika')).toBe(true);
+  expect(inkAssetNeeded('/assets/mika-portrait.webp', 'mika')).toBe(true);
+  for(const name of ['juniper-walk','sora-portrait','rowan-bust']) expect(inkAssetNeeded('/assets/'+name+'.webp', 'mika')).toBe(false);
+  for(const name of ['hollis-idle','ground-grass','prop-house','echo-0']) expect(inkAssetNeeded('/assets/'+name+'.webp', 'mika')).toBe(true);
 });

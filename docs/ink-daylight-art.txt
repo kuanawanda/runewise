@@ -1,16 +1,28 @@
-INK & DAYLIGHT — REVIEW REVISION 3
+INK & DAYLIGHT — REVIEW REVISION 4
 
-Open index.html to select a character, or Ink-and-Daylight-v3.html to play the village.
-Local review only. Live deployment requires Aaron's approval.
+Open index.html for the walking study and character/direction selectors.
+Open Ink-and-Daylight-v4.html for the village demo.
+Local review only. Public deployment requires Aaron's explicit approval.
 
-Player and NPC display size: 104 x 156, about 20% larger than revision 2.
-Leg cycle: 720ms over three tiles, compared with 480ms over two tiles previously.
-Travel speed remains 240ms per tile. The gait phase persists across tile boundaries.
-Source image dimensions and the large Hero illustrations are unchanged.
-Quest markers are raised to clear the larger figures.
+Walking study:
+- A continuous 2D leg rig replaces the four held walking poses, preserving the illustrated torso and head. Legs and boots are drawn with matching cel-shaded colors.
+- The side-view supporting foot cancels body travel while planted. The other foot lifts and returns. A small torso rise follows weight transfer.
+- 32 cached poses per cycle introduce up to about 2.5 pixels of stance quantization. This is an approximation to continuous foot locking.
+- The 80-pixel stride takes 720ms. A 64-pixel tile now takes 576ms, versus 240ms previously. Travel is intentionally slower to match the reachable stride; this pace needs playtesting.
+- Front/back steps use 40% of the side-view excursion for foreshortening. They reduce visual stretching but are NOT a full world-space foot lock.
+- Arm swing and idle-to-walk transitions still need polish. This is an animation study, not production-approved final character art.
 
-142 tests and TypeScript checks pass. Production build passes with the expected single-file bundle-size warning. See PERFORMANCE.txt for measured asset costs and limits of these estimates.
+Age scale:
+- Heroes remain 104 x 156 in nominal display size.
+- Hollis: 132 x 198; Wren and Fennick: 128 x 192. Adults are about 23–27% taller.
+- Tamsin stays 104 x 156, with her original smaller silhouette.
+- Feet/collision origins are preserved; markers clear the taller heads.
 
-Costumes remain fixed illustrations; equipment changes stats but not the preset artwork. Class abilities remain proposals. The source images and generation prompts are unchanged from revision 2.
+Performance:
+- Animation frames are built once for the selected hero, not repainted each game frame. The 99 padded frame canvases contain approximately 11.94 MiB of RGBA pixels before GPU copies.
+- Only the selected hero's image assets are now decoded. This reduces source-image pixels from roughly 19.97 to 10.50 MiB, offsetting most of the larger frame cache. All source assets remain embedded in the offline HTML, so this does not reduce download size.
+- No low-end hardware benchmark has been performed.
 
-Revision 3 desktop checks: Mika in the forest and village; held-key movement in all four directions; stopping; Hero panel open/close. No console errors or warnings observed. Automated gait tests confirm a 720ms cycle with continuous poses at tile boundaries. Mobile, low-end hardware and full gameplay playthrough remain unverified. The screenshot is an actual browser capture. Live demo unchanged.
+Validation: 145 tests pass, including horizontal stance-foot invariance, swing continuity, travel/stride matching, adult/child scale and selective image loading. TypeScript and production build pass. Desktop browser checks cover village movement in all four directions, stopping, adult/child scale, plus side and front views in the walk study. No console errors or warnings observed. Full gameplay and mobile regression review remain pending.
+
+The public server and TinyURL target are unchanged.

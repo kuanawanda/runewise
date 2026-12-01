@@ -13,7 +13,8 @@ import { getArt } from './portraits';
 import { G, hero } from './state';
 import { rasterize } from './textures';
 import { activeInkAvatar, inkCanvas } from '../art/inkDaylight';
-import { INK_WALK_WIDTH, INK_WALK_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT, type InkFrame } from '../art/inkMotion';
+import { INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT, INK_POSES, type InkFrame } from '../art/inkMotion';
+import { inkRigFrame } from '../art/inkRig';
 
 let current = '';
 const built = new Set<string>();
@@ -38,8 +39,11 @@ export async function ensureHeroArt(): Promise<void> {
   };
   const preset = activeInkAvatar();
   if (preset) {
-    for (const [row, dir] of ['down', 'up', 'right'].entries()) for (const frame of [0, 1, 2, 3, 4])
-      put(`hero@${id}-${dir}-${frame}`, inkCanvas(`${preset}-walk`, INK_WALK_WIDTH, INK_WALK_HEIGHT, [frame * INK_SOURCE_WIDTH, row * INK_SOURCE_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!);
+    for (const [row, dir] of (['down', 'up', 'right'] as const).entries()) {
+      const idle = inkCanvas(`${preset}-walk`, 128, 192, [0, row * INK_SOURCE_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!;
+      put(`hero@${id}-${dir}-0`, inkRigFrame(idle, dir, -1, preset));
+      for (let f = 0; f < INK_POSES; f++) put(`hero@${id}-${dir}-${f+1}`, inkRigFrame(idle, dir, f, preset));
+    }
     put(`heroB@${id}`, inkCanvas(`${preset}-portrait`, 260, 390)!);
     put(`heroSheet@${id}`, inkCanvas(`${preset}-portrait`)!);
     art.portraits[`hero@${id}`] = inkCanvas(`${preset}-bust`, 96, 96)!;

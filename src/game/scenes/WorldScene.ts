@@ -19,7 +19,7 @@ import { heroWalkKey } from '../heroArt';
 import { SHADOW_LENGTH, SHADOW_SHEAR, T, walkerKey } from '../textures';
 import { activeInkAvatar } from '../../art/inkDaylight';
 import { inkGroundOverlay } from '../../art/inkGround';
-import { inkWalkFrame, INK_STEP_MS, INK_WALK_HEIGHT, type InkFrame } from '../../art/inkMotion';
+import { inkWalkFrame, INK_STEP_MS, INK_RIG_ORIGIN_Y, inkNpcSize, type InkFrame } from '../../art/inkMotion';
 
 const MOVE_MS = 170;
 const DV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -101,7 +101,7 @@ export class WorldScene extends Phaser.Scene {
     this.refreshProps();
 
     // characters
-    this.player.spr = this.add.sprite(cx(this.player.x), feetY(this.player.y), this.heroTex(this.player.dir, 0)).setOrigin(0.5, 1);
+    this.player.spr = this.add.sprite(cx(this.player.x), feetY(this.player.y), this.heroTex(this.player.dir, 0)).setOrigin(0.5, activeInkAvatar() ? INK_RIG_ORIGIN_Y : 1);
     this.faceSprite(this.player, this.player.dir, 0);
     const [dx, dy] = DV[this.player.dir];
     this.owlPos = { x: this.player.x - dx, y: this.player.y - dy };
@@ -111,7 +111,7 @@ export class WorldScene extends Phaser.Scene {
       w.spr.setData('look', n.look);
       this.faceSprite(w, n.dir, 0);
       this.npcs.set(n.id, w);
-      const mk = this.add.image(cx(n.x), feetY(n.y) - (activeInkAvatar() ? INK_WALK_HEIGHT + 10 : 104), 'mark').setOrigin(0.5, 1).setVisible(false);
+      const mk = this.add.image(cx(n.x), feetY(n.y) - (activeInkAvatar() ? inkNpcSize(n.look).height + 10 : 104), 'mark').setOrigin(0.5, 1).setVisible(false);
       this.tweens.add({ targets: mk, y: mk.y - 6, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(n.id, mk);
     }
@@ -440,7 +440,7 @@ export class WorldScene extends Phaser.Scene {
     n.x = x; n.y = y;
     n.spr.setPosition(cx(x), feetY(y));
     this.faceSprite(n, dir, 0);
-    this.marks.get(id)?.setPosition(cx(x), feetY(y) - (activeInkAvatar() ? INK_WALK_HEIGHT + 10 : 104));
+    this.marks.get(id)?.setPosition(cx(x), feetY(y) - (activeInkAvatar() ? inkNpcSize(n.spr.getData('look') as string).height + 10 : 104));
   }
 
   async encounter(f: FoeObj): Promise<void> {

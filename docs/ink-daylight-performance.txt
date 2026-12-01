@@ -1,3 +1,8 @@
+REVISION 4 UPDATE
+Only the selected hero's assets are now decoded: approximately 10.50 MiB of source-image pixels. The new 99-frame padded walk cache adds about 11.94 MiB before GPU copies, versus about 0.93 MiB for revision 3. Source decoding savings offset most of this increase. Larger adult frames add some memory as well. This is a pixel accounting estimate, not measured process or GPU memory. Download size remains approximately 3.27 MiB because source images are still embedded.
+
+The measurements and recommendations below describe the preceding revision; selected-avatar decoding is now implemented. Ground-overlay optimizations and actual low-end hardware testing remain outstanding.
+
 ARTWORK PERFORMANCE REVIEW
 
 Measured from local build files and image dimensions, not a hardware benchmark:

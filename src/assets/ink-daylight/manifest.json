@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "style": "Ink & Daylight",
   "frame": {
     "width": 128,
@@ -31,8 +31,18 @@
       4
     ],
     "left": "mirror right",
-    "movement": "Full gait cycle spans three tiles (720ms); continuous across tile boundaries",
-    "gaitTiles": 3
+    "movement": "Side-view 80px foot-planted stride over 720ms; front/back excursion foreshortened to 40%",
+    "gaitTiles": 1.25,
+    "runtimePoses": 32,
+    "runtimeCanvas": [
+      152,
+      208
+    ],
+    "runtimeOrigin": [
+      0.5,
+      0.8461538461538461
+    ],
+    "note": "The five-column PNG/WebP atlas remains source art. Runtime walking uses the illustrated torso with generated cel-shaded legs; source poses are preserved."
   },
   "characters": {
     "juniper": {
@@ -69,7 +79,11 @@
         "up",
         "right"
       ],
-      "note": "Stationary NPC turnaround; not a walk cycle."
+      "note": "Stationary NPC turnaround; not a walk cycle.",
+      "displaySize": [
+        132,
+        198
+      ]
     },
     "wren": {
       "idle": "wren-idle",
@@ -79,7 +93,11 @@
         "up",
         "right"
       ],
-      "note": "Stationary NPC turnaround; not a walk cycle."
+      "note": "Stationary NPC turnaround; not a walk cycle.",
+      "displaySize": [
+        128,
+        192
+      ]
     },
     "tamsin": {
       "idle": "tamsin-idle",
@@ -89,7 +107,11 @@
         "up",
         "right"
       ],
-      "note": "Stationary NPC turnaround; not a walk cycle."
+      "note": "Stationary NPC turnaround; not a walk cycle.",
+      "displaySize": [
+        104,
+        156
+      ]
     },
     "fennick": {
       "idle": "fennick-idle",
@@ -99,7 +121,11 @@
         "up",
         "right"
       ],
-      "note": "Stationary NPC turnaround; not a walk cycle."
+      "note": "Stationary NPC turnaround; not a walk cycle.",
+      "displaySize": [
+        128,
+        192
+      ]
     }
   },
   "textures": {
