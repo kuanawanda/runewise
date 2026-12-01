@@ -385,6 +385,10 @@ export const CH4: ChapterModule = {
     { id: 'ch4-granary', x: 810, y: 64, seen: () => flag('ch4:inside') },
   ],
   complete: () => isDone(MAIN),
+  doneFlags: {
+    'ch4:fields': true, 'ch4:inside': true, 'ch4:trial': true, 'ch4:boss': true, 'ch4:lit': true, 'ch4:diceTip': true,
+    'lesson:ch4-fair-shares': true, 'lesson:ch4-left-over': true, 'lesson:ch4-long-share': true, 'lesson:ch4-orchard-rows': true,
+  },
   report: { skills: ['divideFacts', 'interpretRemainder', 'divideMulti', 'factorPairs'], heading: 'Every share is fair again' },
   demo() {
     const h = hero(), w = world();

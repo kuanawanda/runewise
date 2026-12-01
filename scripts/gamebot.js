@@ -121,7 +121,9 @@
       if (vis('#cmd') && $$('#cmd .mbtn').length) { await battleMenu(); continue; }
       if (R.G.mode === 'explore') { await sleep(150); if (R.G.mode === 'explore' && !vis('#dialog') && !vis('#panel') && !vis('#quiz')) return; }
     }
-    log('settle gave up; mode', R.G.mode);
+    const shown = ['#dialog', '#quiz', '#panel', '#hand', '#cmd', '#end', '#defeat', '#title', '#blog'].filter(vis).join(',');
+    log('settle gave up; mode', R.G.mode, '| visible:', shown || 'none', '| dialog:', ($('#dline')?.textContent || '').slice(0, 80), '| panel:', ($('#panel h2')?.textContent || '').slice(0, 40), '| map', R.world()?.def?.id, R.G.save.world.x, R.G.save.world.y);
+    await halt('stall');
   }
 
   // ---------- moving around ----------

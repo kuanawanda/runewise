@@ -47,9 +47,9 @@ checkpoint: yes
 
 - **Tobiah:** {name}! Help me weigh the supply crates before the fog gets worse.
 - **Tobiah:** My scale shows exact weights, but the dock board only takes round numbers.
-- **Echo:** Rounding can ripple: 296,500 to the nearest thousand climbs all the way to 297,000.
-- **Riddle (round 296,500 to thousands line):** The coal crate weighs 296,500 grams. Round it to the nearest thousand.
-- **Tobiah:** 297,000! The 9s rolled over like waves.
+- **Echo:** Rounding can ripple: 299,500 to the nearest thousand rolls all the way over to 300,000.
+- **Riddle (round 299,500 to thousands line):** The coal crate weighs 299,500 grams. Round it to the nearest thousand.
+- **Tobiah:** 300,000! The 9s rolled over like waves.
 - **Riddle (round 8,615 to tens line):** The lamp crate weighs 8,615 grams. Round it to the nearest ten.
 - **Tobiah:** 8,620. A 5 rounds up.
 - **Riddle (compare 56,078 ? 56,708):** The two rope crates weigh 56,078 and 56,708 grams. Which sign goes between them?

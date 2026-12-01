@@ -56,7 +56,16 @@ export interface ChapterModule {
 }
 
 export const CHAPTERS: ChapterModule[] = [];
+/**
+ * Which chapters a build includes. Set VITE_CHAPTERS=ch1,ch2 when building a
+ * public release to leave out chapters that haven't been reviewed yet; they
+ * then show as planned on the realm map and can't be traveled to. Empty = all.
+ */
+const RELEASE = String(import.meta.env.VITE_CHAPTERS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+export const inRelease = (id: string): boolean => !RELEASE.length || RELEASE.includes(id);
+
 export function registerChapter(c: ChapterModule): void {
+  if (!inRelease(c.id)) return;
   if (CHAPTERS.some(x => x.id === c.id)) return;
   CHAPTERS.push(c);
   CHAPTERS.sort((a, b) => a.grade - b.grade || a.road.localeCompare(b.road) || a.n - b.n);

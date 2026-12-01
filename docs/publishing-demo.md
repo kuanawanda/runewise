@@ -12,6 +12,8 @@ npm test
 npm run package:demo
 ```
 
+To publish only reviewed chapters, name them: `VITE_CHAPTERS=ch1,ch2 npm run package:demo`. Chapters left out show as planned on the realm map and can't be reached. Without the variable, every merged chapter is included.
+
 `dist/publish/` contains a versioned `runewise-<commit>-<content-hash>.html`, `index.html`, and `release.json` with the source commit, byte sizes and SHA-256 checksums. The versioned file inlines the application and styles; packaging rejects leftover script/stylesheet references. Google Fonts links are removed, using the existing system-font fallbacks. Keep the manifest with release records; only the two HTML files need to be public.
 
 The entry point redirects to the immutable game filename and preserves query strings and demo hashes. Saves are keyed by origin rather than release filename, so updating the release on the same HTTPS origin preserves browser saves. Other applications on that origin share the browser security boundary; do not put secret data in the public folder.
@@ -40,4 +42,4 @@ Share the stable directory URL, or create a short link targeting it. A short lin
 5. Verify normal save/load across a refresh before broader playtesting; previews deliberately do not save.
 6. Check narrow screens and one representative lower-end device before advertising full mobile support.
 
-The current visual concepts are a separate proposal and are not runtime assets in this demo. Paused chapter-agent work is not included until its own reviewed integration.
+The current visual concepts are a separate proposal and are not runtime assets in this demo. Chapters 2–4 are merged; choose which ones a public release includes with `VITE_CHAPTERS` (above).
