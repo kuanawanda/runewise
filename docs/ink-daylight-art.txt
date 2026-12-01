@@ -1,16 +1,16 @@
-INK & DAYLIGHT — REVIEW REVISION 2
+INK & DAYLIGHT — REVIEW REVISION 3
 
-Open index.html to choose a character, or Ink-and-Daylight-v2.html for the village.
-This is a separate local review build. The public live demo must not be updated without Aaron’s explicit approval.
+Open index.html to select a character, or Ink-and-Daylight-v3.html to play the village.
+Local review only. Live deployment requires Aaron's approval.
 
-Changes:
-- Player and NPC display size increases from 64x96 to 86x130 (about 35%). Echo grows from 48px to 56px. Foot origins and collision cells remain fixed; quest markers move up to clear heads.
-- Higher-resolution source frames replace enlarged low-resolution sprites. Each player sheet is 640x576: five 128x192 columns per facing row. Columns: idle, contactA, contactB, passingA, passingB. Rows: down, up, right; mirror right for left. Soles align at source y188. Alignment follows the head/torso rather than the full moving silhouette.
-- Walk through contact–passing–opposite-contact during each tile move. Alternate passing legs on the next tile, preserve contact across continued travel, and return to idle when stopping or entering a menu. Ink-mode movement takes 240ms per tile, versus 170ms in the original renderer.
-- Map-sized painted color washes and sparse grass accents break up ground repetition. Warm irregular flagstones replace the straight brick-grid plaza. Daylight scenes use a lighter vignette and village tint.
+Player and NPC display size: 104 x 156, about 20% larger than revision 2.
+Leg cycle: 720ms over three tiles, compared with 480ms over two tiles previously.
+Travel speed remains 240ms per tile. The gait phase persists across tile boundaries.
+Source image dimensions and the large Hero illustrations are unchanged.
+Quest markers are raised to clear the larger figures.
 
-The four costumes are still fixed illustrations; gear affects stats without redrawing the preset. Classes remain design proposals. Full-body sheet art, busts, NPC identities and game logic are retained.
+142 tests and TypeScript checks pass. Production build passes with the expected single-file bundle-size warning. See PERFORMANCE.txt for measured asset costs and limits of these estimates.
 
-142 automated tests and TypeScript checks pass. Production build passes (the larger inline art produces the expected bundle-size warning). Desktop movement, the Hero panel and character selection were checked in-browser; see REVIEW-NOTES.txt for scope and limitations. No changes have been deployed to the public server or TinyURL.
+Costumes remain fixed illustrations; equipment changes stats but not the preset artwork. Class abilities remain proposals. The source images and generation prompts are unchanged from revision 2.
 
-The full source art and prompts from revision 1 are included, along with two new passing-pose source sheets generated with built-in image_gen. Native SVG flagstones and the map-sized canvas wash extend code-native background art. See manifest.json for asset dimensions and CLASS-DESIGN.txt for the role proposal.
+Revision 3 desktop checks: Mika in the forest and village; held-key movement in all four directions; stopping; Hero panel open/close. No console errors or warnings observed. Automated gait tests confirm a 720ms cycle with continuous poses at tile boundaries. Mobile, low-end hardware and full gameplay playthrough remain unverified. The screenshot is an actual browser capture. Live demo unchanged.

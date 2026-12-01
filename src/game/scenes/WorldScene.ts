@@ -19,7 +19,7 @@ import { heroWalkKey } from '../heroArt';
 import { SHADOW_LENGTH, SHADOW_SHEAR, T, walkerKey } from '../textures';
 import { activeInkAvatar } from '../../art/inkDaylight';
 import { inkGroundOverlay } from '../../art/inkGround';
-import { inkStepFrame, INK_STEP_MS, type InkFrame } from '../../art/inkMotion';
+import { inkWalkFrame, INK_STEP_MS, INK_WALK_HEIGHT, type InkFrame } from '../../art/inkMotion';
 
 const MOVE_MS = 170;
 const DV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -57,10 +57,12 @@ export class WorldScene extends Phaser.Scene {
   fxTime = 0;
   fxFrames = 0;
   fxChecked = false;
+  inkTravelTiles = 0;
 
   constructor() { super('world'); }
 
   init(data: WorldData): void {
+    this.inkTravelTiles = 0;
     this.def = MAPS[data.map] ?? MAPS.village!;
     this.player = { spr: null as unknown as Phaser.GameObjects.Sprite, x: data.x, y: data.y, dir: data.dir, moving: false, step: 0 };
   }
@@ -109,7 +111,7 @@ export class WorldScene extends Phaser.Scene {
       w.spr.setData('look', n.look);
       this.faceSprite(w, n.dir, 0);
       this.npcs.set(n.id, w);
-      const mk = this.add.image(cx(n.x), feetY(n.y) - (activeInkAvatar() ? 140 : 104), 'mark').setOrigin(0.5, 1).setVisible(false);
+      const mk = this.add.image(cx(n.x), feetY(n.y) - (activeInkAvatar() ? INK_WALK_HEIGHT + 10 : 104), 'mark').setOrigin(0.5, 1).setVisible(false);
       this.tweens.add({ targets: mk, y: mk.y - 6, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(n.id, mk);
     }
@@ -378,12 +380,13 @@ export class WorldScene extends Phaser.Scene {
     const ox = this.owlPos.x, oy = this.owlPos.y;
     this.owlPos = { x: p.x, y: p.y };
     p.x = tx; p.y = ty; p.moving = true; p.step ^= 1;
-    const firstHalf = !!p.step, duration = ink ? INK_STEP_MS : MOVE_MS;
-    this.faceSprite(p, d, ink ? inkStepFrame(0, firstHalf) : p.step ? 1 : 2);
+    const travelStart = this.inkTravelTiles, duration = ink ? INK_STEP_MS : MOVE_MS;
+    this.faceSprite(p, d, ink ? inkWalkFrame(travelStart) : p.step ? 1 : 2);
     this.tweens.add({ targets: p.spr, x: cx(tx), y: feetY(ty), duration,
-      onUpdate: (tween: Phaser.Tweens.Tween) => { if (ink) this.faceSprite(p, d, inkStepFrame(tween.progress, firstHalf)); },
+      onUpdate: (tween: Phaser.Tweens.Tween) => { if (ink) this.faceSprite(p, d, inkWalkFrame(travelStart + tween.progress)); },
       onComplete: () => {
         p.moving = false;
+        if (ink) this.inkTravelTiles = travelStart + 1;
         if (!ink || !currentDir() || G.mode !== 'explore') this.faceSprite(p, d, 0);
         void this.onStep();
       } });
@@ -437,7 +440,7 @@ export class WorldScene extends Phaser.Scene {
     n.x = x; n.y = y;
     n.spr.setPosition(cx(x), feetY(y));
     this.faceSprite(n, dir, 0);
-    this.marks.get(id)?.setPosition(cx(x), feetY(y) - (activeInkAvatar() ? 140 : 104));
+    this.marks.get(id)?.setPosition(cx(x), feetY(y) - (activeInkAvatar() ? INK_WALK_HEIGHT + 10 : 104));
   }
 
   async encounter(f: FoeObj): Promise<void> {

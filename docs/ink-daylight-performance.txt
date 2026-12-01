@@ -1,0 +1,22 @@
+ARTWORK PERFORMANCE REVIEW
+
+Measured from local build files and image dimensions, not a hardware benchmark:
+- Art: 50 WebP files, 1.26 MiB compressed in total.
+- Decoded pixels: approximately 19.97 MiB at four bytes per pixel. Browser canvases, GPU textures and engine memory are additional.
+- First art preview demo: 2.60 MiB HTML, 1.20 MiB when gzip-compressed.
+- Revised demo: approximately 3.27 MiB HTML, 1.71 MiB when gzip-compressed. Gzip transfer size only applies if hosting enables HTTP compression.
+- Enlarging the selected hero from revision 2 to revision 3 adds about 0.29 MiB across its fifteen generated frame canvases, before GPU copies and overhead. Source art and download size are effectively unchanged.
+- Ground overlay pixel storage is 10 MiB for village, 13.5 MiB for forest, 5.16 MiB for cave. These are cached per visited map, with potential additional GPU copies. Ground painting happens on map creation, not every animation frame.
+
+The artwork is pre-rendered 2D, not live image generation or 3D geometry. More painted detail is not itself more CPU work per frame. Larger sprites cover more pixels; GPU cost also depends on screen resolution, overlapping sprites, shadows and effects.
+
+Existing fallback: the game automatically disables its optional effects after its startup frame-rate check if performance is below 30 fps. This is not a guarantee of 30 fps and does not unload artwork or map overlays.
+
+Recommended optimization before broad classroom deployment:
+1. Decode only the selected hero's walk, portrait and bust; this would reduce the pack's pixel estimate from 19.97 to 10.50 MiB. For a hosted release, also separate cacheable assets from the single-file offline build.
+2. Reduce the resolution of soft ground overlays and evict them when leaving a map, or use bounded chunks.
+3. Benchmark actual low-end school hardware: startup, movement in the busy village and forest, scene transitions and a longer play session. Target steady 30fps on the lowest supported device, 60fps on typical machines.
+
+No Chromebook, tablet, low-end Windows or mobile hardware benchmark was performed. Desktop visual checks do not establish compatibility or frame-rate guarantees on those machines.
+
+Reference: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices

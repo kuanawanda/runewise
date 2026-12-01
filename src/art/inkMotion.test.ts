@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest';
-import { inkStepFrame } from './inkMotion';
-it('passes between opposite contacts instead of holding one pose for a tile', () => {
-  expect([0,.25,.5,.75,1].map(p => inkStepFrame(p,true))).toEqual([1,3,3,2,2]);
-  expect([0,.25,.5,.75,1].map(p => inkStepFrame(p,false))).toEqual([2,4,4,1,1]);
+import { inkWalkFrame, INK_GAIT_TILES, INK_STEP_MS } from './inkMotion';
+it('takes three tiles for one leg cycle while retaining travel speed', () => {
+  expect(INK_STEP_MS).toBe(240);
+  expect(INK_GAIT_TILES * INK_STEP_MS).toBe(720);
+  expect([0,.75,1.5,2.25,3].map(inkWalkFrame)).toEqual([1,3,2,4,1]);
 });
-it('keeps contact poses continuous across consecutive tiles without inserting idle', () => {
-  expect(inkStepFrame(1,true)).toBe(inkStepFrame(0,false));
-  expect(inkStepFrame(1,false)).toBe(inkStepFrame(0,true));
-  for (const half of [true,false]) for (const p of [0,.1,.3,.6,.8,1]) expect(inkStepFrame(p,half)).not.toBe(0);
+it('keeps a continuous pose across tile boundaries without inserting idle', () => {
+  for (let tile = 1; tile <= 12; tile++) {
+    expect(inkWalkFrame(tile - 0.0001)).toBe(inkWalkFrame(tile));
+    expect(inkWalkFrame(tile)).toBe(inkWalkFrame(tile + 0.0001));
+  }
+  for (let distance = 0; distance < 12; distance += .05) expect(inkWalkFrame(distance)).not.toBe(0);
 });
