@@ -6,8 +6,9 @@
 //      SCENARIO=cave (start from the #cave shortcut: gate lesson, boss, Lumen puzzle, finale, report),
 //      SCENARIO=defeat (like cave, but lose to the boss first: rewind, respawn, a different lesson variant).
 //      SCENARIO=ch2 (or any scripts/bots/<name>.js): a chapter's own bot, starting from the #<name> demo link.
+//      EXPORT=file.json: after a full run, write slot 1's backup there (what "Back up a save" gives), e.g. for playtest saves.
 import { chromium } from 'playwright-core';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -38,6 +39,11 @@ const done = new Promise(res => page.on('console', m => { if (/^BOT (DONE|FAILED
 await page.addScriptTag({ content: readFileSync('scripts/gamebot.js', 'utf8') });
 const result = await Promise.race([done, new Promise(r => setTimeout(() => r('TIMEOUT'), Number(process.env.TIMEOUT || 900000)))]);
 if (String(result).startsWith('BOT STOPPED')) await page.screenshot({ path: join(shots, 'stopped.png') });
+if (process.env.EXPORT && String(result).startsWith('BOT DONE')) {
+  const text = await page.evaluate(() => window.__rwg.G.saves.exportSlot(0));
+  writeFileSync(process.env.EXPORT, text);
+  console.log('EXPORTED', process.env.EXPORT, `${text.length} chars`);
+}
 console.log('RESULT', result, '| page errors:', errors.length ? errors.slice(0, 5) : 'none');
 await browser.close();
 process.exit(String(result).startsWith('BOT DONE') && !errors.length ? 0 : 1);
