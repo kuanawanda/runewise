@@ -7,7 +7,7 @@ import { GAME_ID, SAVE_VERSION, type SaveFile } from './schema';
 
 function save(): SaveFile {
   const now = new Date().toISOString();
-  const hero = newHero('Casper');
+  const hero = newHero('Robin');
   hero.level = 5; hero.xp = 400; hero.stats.Logic = 3; hero.stats.Grit = 2; hero.glimmer = 120;
   hero.owned.push('hat-wizard'); hero.gear.head = 'hat-wizard';
   hero.look.hairStyle = 'curly';
@@ -26,7 +26,7 @@ describe('character sheet', () => {
     const code = cardToCode(card);
     expect(code).toMatch(/^RWH1-[A-Za-z0-9_-]+-[a-z0-9]{6}$/);
     const back = codeToCard(code);
-    expect(back.hero).toMatchObject({ name: 'Casper', level: 5, glimmer: 120, gear: { head: 'hat-wizard' }, look: { hairStyle: 'curly' } });
+    expect(back.hero).toMatchObject({ name: 'Robin', level: 5, glimmer: 120, gear: { head: 'hat-wizard' }, look: { hairStyle: 'curly' } });
     expect(back.hero.stats).toMatchObject({ Logic: 3, Grit: 2 });
     expect(back.learning.skills.simplify).toMatchObject({ tier: 3, mastery: 0.8 });
     expect(back.progress).toMatchObject({ chapters: ['ch1'], lessons: ['true-names'], playMinutes: 45 });
@@ -34,7 +34,7 @@ describe('character sheet', () => {
 
   it('also reads the plain JSON (a saved .json file)', () => {
     const card = makeCard(save(), ['ch1']);
-    expect(codeToCard(JSON.stringify(card)).hero.name).toBe('Casper');
+    expect(codeToCard(JSON.stringify(card)).hero.name).toBe('Robin');
   });
 
   it('catches cut-off, mistyped and foreign codes with plain messages', () => {
@@ -66,6 +66,6 @@ describe('character sheet', () => {
     expect(s.hero.hp).toBe(s.hero.maxHp);
     expect(s.learner.skills.simplify.tier).toBe(3);
     // and it is a valid save file
-    expect(migrate(JSON.parse(JSON.stringify(s))).hero.name).toBe('Casper');
+    expect(migrate(JSON.parse(JSON.stringify(s))).hero.name).toBe('Robin');
   });
 });

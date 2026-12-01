@@ -65,7 +65,7 @@ async function markDone(p, chapterId) {
 try {
   const ctx = await browser.newContext();
   let p = await open(ctx);
-  await p.click('[data-new="0"]'); await p.fill('#nameIn', 'Casper'); await p.click('#startBtn');
+  await p.click('[data-new="0"]'); await p.fill('#nameIn', 'Robin'); await p.click('#startBtn');
   await settle(p);
   check(await p.evaluate(() => !window.__rwg.G.demo && window.__rwg.G.persistent), 'a real, saving game (not a demo)');
   // Walking: the road from Whisperwood to Brightwater Docks opens when chapter 1 is done.
@@ -105,7 +105,7 @@ try {
     await p.click('[data-cont="0"]');
     await p.waitForFunction(() => window.__rwg.G.mode === 'explore', null, { timeout: 60000 });
     const back = await p.evaluate(() => ({ map: window.__rwg.G.save.world.map, ch: window.__rwg.chapters.currentChapter()?.id, name: window.__rwg.hero().name }));
-    check(back.map === at && back.ch === id && back.name === 'Casper', `${id}: save reloads in place (${back.map})`);
+    check(back.map === at && back.ch === id && back.name === 'Robin', `${id}: save reloads in place (${back.map})`);
     await markDone(p, id);
   }
   // character sheet → a fresh browser
@@ -119,7 +119,7 @@ try {
   await settle(p2);
   const imported = await p2.evaluate(() => { const R = window.__rwg; return { name: R.hero().name, done: R.chapters.doneChapterIds() }; });
   const finished = release;
-  check(imported.name === 'Casper' && finished.every(c => imported.done.includes(c)), `imported hero keeps finished chapters (${imported.done.join(', ')})`);
+  check(imported.name === 'Robin' && finished.every(c => imported.done.includes(c)), `imported hero keeps finished chapters (${imported.done.join(', ')})`);
 } catch (e) { failed = true; console.log('FAIL', e.message); }
 console.log(errors.length ? `FAIL page errors: ${errors.slice(0, 3).join(' | ')}` : 'PASS no page errors');
 await browser.close();

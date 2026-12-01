@@ -1,6 +1,6 @@
 # Character sheets
 
-A character sheet is a portable copy of a hero. It lets a playtester (Casper, say) keep the same hero across devices, across saves and across **future versions** of Runewise: stats, level, XP, Glimmer, items, gear, look, talents, abilities, what they've learned (the learner model) and which chapters they've finished.
+A character sheet is a portable copy of a hero. It lets a playtester keep the same hero across devices, across saves and across **future versions** of Runewise: stats, level, XP, Glimmer, items, gear, look, talents, abilities, what they've learned (the learner model) and which chapters they've finished.
 
 It deliberately leaves out the world (map position, opened chests, quest steps in progress). Worlds change between versions; heroes shouldn't.
 
@@ -22,7 +22,7 @@ The code is `RWH<version>-<base64url of the JSON>-<6-character checksum>`. The c
   "exportedAt": "2026-11-28T12:00:00.000Z",
   "writtenBy": "Runewise web build 2026-11",
   "hero": {
-    "name": "Casper", "level": 5, "xp": 400, "maxHp": 54,
+    "name": "Robin", "level": 5, "xp": 400, "maxHp": 54,
     "stats": { "Logic": 3, "Eloquence": 1, "Insight": 1, "Lore": 1, "Artifice": 1, "Grit": 2 },
     "powers": ["Rune Combo", "True Sight", "Twin Strike"],
     "items": { "bun": 3, "lens": 2, "feather": 1, "dust": 0, "glowcap": 0 },
