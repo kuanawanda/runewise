@@ -1,46 +1,16 @@
-RUNEWISE — INK & DAYLIGHT ART PACK v1
-Aaron + GPT-6
+INK & DAYLIGHT — REVIEW REVISION 2
 
-START HERE
-Open index.html for the character selector, animated sprite review and demo links.
-Open Ink-and-Daylight-demo.html directly for the Juniper village demo.
-The files are self-contained; keep the complete folder together for links between review documents and game.html.
+Open index.html to choose a character, or Ink-and-Daylight-v2.html for the village.
+This is a separate local review build. The public live demo must not be updated without Aaron’s explicit approval.
 
-Ink & Daylight is the approved default STYLE DIRECTION. This implementation is an opt-in art review build, not yet a replacement for every production asset.
+Changes:
+- Player and NPC display size increases from 64x96 to 86x130 (about 35%). Echo grows from 48px to 56px. Foot origins and collision cells remain fixed; quest markers move up to clear heads.
+- Higher-resolution source frames replace enlarged low-resolution sprites. Each player sheet is 640x576: five 128x192 columns per facing row. Columns: idle, contactA, contactB, passingA, passingB. Rows: down, up, right; mirror right for left. Soles align at source y188. Alignment follows the head/torso rather than the full moving silhouette.
+- Walk through contact–passing–opposite-contact during each tile move. Alternate passing legs on the next tile, preserve contact across continued travel, and return to idle when stopping or entering a menu. Ink-mode movement takes 240ms per tile, versus 170ms in the original renderer.
+- Map-sized painted color washes and sparse grass accents break up ground repetition. Warm irregular flagstones replace the straight brick-grid plaza. Daylight scenes use a lighter vignette and village tint.
 
-WHAT IS INCLUDED
-- Four playable appearance presets: Juniper, Mika, Sora and Rowan.
-- Each has nine 64x96 frames: three columns (idle, step A, step B), three rows (front/down, back/up, right). Mirror the right-facing frame for left. Packed sheet:192x288. Also separate PNG frames and a 2x sheet.
-- Each has a separate 512x768 full-body character-sheet illustration, a 1024x1536 version and a 256x256 dialogue bust. These are not enlargements of the 64x96 sprites.
-- Hollis, Wren, Tamsin and Fennick: three-direction idle turnarounds and dialogue busts. They are stationary NPCs in this demo; these are not complete NPC walk cycles.
-- Echo: four poses, including alternate wings, and large enough sources for the dialogue and battle views.
-- Twelve props: tree, pine, berry bush, rock, stump, fence, well, sign, grass tuft, general store, bakery and elder's cottage.
-- Thirteen quiet 64x64 ground tiles with native SVG sources, plus a 1280x720 woodland battle background.
-- PNG production assets, 14 generated source images, the exact prompt set, texture manifest, review page, playable demo and class-design proposal.
+The four costumes are still fixed illustrations; gear affects stats without redrawing the preset. Classes remain design proposals. Full-body sheet art, busts, NPC identities and game logic are retained.
 
-GAME INTEGRATION
-The source branch codex/ink-daylight-assets adds an asset loader to the existing texture-building pipeline. The images are inline WebP data so single-file demo packaging still works. Ground overrides are applied before the tileset is assembled; props are applied before shadows are generated. Existing collision footprints and game logic are retained. Trees have larger visual canopies but the same one-tile collision footprint.
+142 automated tests and TypeScript checks pass. Production build passes (the larger inline art produces the expected bundle-size warning). Desktop movement, the Hero panel and character selection were checked in-browser; see REVIEW-NOTES.txt for scope and limitations. No changes have been deployed to the public server or TinyURL.
 
-Use ?art=ink-daylight&avatar=juniper (or mika, sora, rowan).
-Use #village for the new temporary village shortcut or the existing #forest/#cave shortcuts. These shortcuts set the game's demo flag and do not persist progress. Without the art query, the original appearance/equipment renderer remains available.
-
-The new Hero sheet uses the high-resolution illustration; dialogue uses the dedicated bust; the map uses the 64x96 frames. Battles use a scaled full-body illustration. The woodland backdrop is replaced; other battle settings and enemies retain their current art.
-
-IMPORTANT REVIEW LIMITS
-The four player costumes are baked illustrations. Wearing purchased gear changes its stats but does NOT change these preset pictures. The preview says this explicitly; the Look tab explains the limitation instead of offering ineffective color controls. The original-art mode still supports the existing custom clothing and appearance renderer. Layered equipment artwork is the next production art task if these designs are approved.
-
-Class names are brainstorming labels only. There are no new class bonuses, resources or saved-profile fields. The existing game's dialogue still addresses the player's saved/demo hero name; the example cast names on the review page do not rewrite that profile.
-
-All 140 tests, TypeScript and production build passed before packaging. Asset dimensions/transparency and packed character art were inspected. Browser-based gameplay and small-screen visual verification remain pending because the browser-control connection stalled. Do not interpret this as a completed gameplay QA pass. No new art has been published to the existing TinyURL.
-
-SOURCE AND PROVENANCE
-All new character, prop and background illustrations were generated with the built-in image_gen tool from the selected C: Ink & Daylight concept. Prompts are in prompts.json. The side-step correction source was generated separately to provide a visibly different near-arm phase. Cropping, resizing and atlas packing preserve alpha. The ground tiles extend the repository's code-native tile approach using matching colors and subtle repeating grain.
-
-Pixel contract: origins(0.5,1), soles at y94 inside96px frames; use [1,0,2,0] for a simple walk loop. Frames use straight-alpha PNG. The runtime copies are compressed WebP with alpha. See manifest.json for exact dimensions and key mappings.
-
-REVIEW ORDER
-1. Compare four walking silhouettes at actual game size.
-2. Open Hero and inspect the separate large illustration.
-3. Walk around the village; inspect trees, building doors and NPC facing directions.
-4. Talk to Tamsin and Fennick; try the fraction display and shop changes inherited from the previous PRs.
-5. Read CLASS-DESIGN.txt and choose whether to trial cosmetic roles or one contextual class action next.
+The full source art and prompts from revision 1 are included, along with two new passing-pose source sheets generated with built-in image_gen. Native SVG flagstones and the map-sized canvas wash extend code-native background art. See manifest.json for asset dimensions and CLASS-DESIGN.txt for the role proposal.

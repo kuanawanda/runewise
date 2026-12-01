@@ -13,12 +13,13 @@ import { getArt } from './portraits';
 import { G, hero } from './state';
 import { rasterize } from './textures';
 import { activeInkAvatar, inkCanvas } from '../art/inkDaylight';
+import { INK_WALK_WIDTH, INK_WALK_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT, type InkFrame } from '../art/inkMotion';
 
 let current = '';
 const built = new Set<string>();
 let pending: Promise<void> | null = null;
 
-export const heroWalkKey = (dir: Facing, f: Frame): string => `hero@${current}-${dir}-${f}`;
+export const heroWalkKey = (dir: Facing, f: Frame | InkFrame): string => `hero@${current}-${dir}-${f}`;
 export const heroBattleKey = (): string => `heroB@${current}`;
 export const heroPortraitKey = (): string => `hero@${current}`;
 export const heroSheetKey = (): string => `heroSheet@${current}`;
@@ -37,8 +38,8 @@ export async function ensureHeroArt(): Promise<void> {
   };
   const preset = activeInkAvatar();
   if (preset) {
-    for (const [row, dir] of ['down', 'up', 'right'].entries()) for (const frame of [0, 1, 2])
-      put(`hero@${id}-${dir}-${frame}`, inkCanvas(`${preset}-walk`, 64, 96, [frame * 64, row * 96, 64, 96])!);
+    for (const [row, dir] of ['down', 'up', 'right'].entries()) for (const frame of [0, 1, 2, 3, 4])
+      put(`hero@${id}-${dir}-${frame}`, inkCanvas(`${preset}-walk`, INK_WALK_WIDTH, INK_WALK_HEIGHT, [frame * INK_SOURCE_WIDTH, row * INK_SOURCE_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!);
     put(`heroB@${id}`, inkCanvas(`${preset}-portrait`, 260, 390)!);
     put(`heroSheet@${id}`, inkCanvas(`${preset}-portrait`)!);
     art.portraits[`hero@${id}`] = inkCanvas(`${preset}-bust`, 96, 96)!;

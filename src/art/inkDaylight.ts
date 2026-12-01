@@ -1,4 +1,5 @@
 /** Opt-in review of the approved art direction. It does not alter saved heroes. */
+import { INK_WALK_WIDTH, INK_WALK_HEIGHT, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT } from './inkMotion';
 export const INK_AVATARS = ['juniper', 'mika', 'sora', 'rowan'] as const;
 export type InkAvatar = typeof INK_AVATARS[number];
 export const INK_ROLES: Record<InkAvatar, string> = { juniper: 'Wayfinder', mika: 'Tinker', sora: 'Storykeeper', rowan: 'Trailguard' };
@@ -49,11 +50,11 @@ export function applyInkWorld(canvases: Record<string, HTMLCanvasElement>): void
   if (!activeInkAvatar()) return;
   for (const key of Object.keys(loaded!)) if (key.startsWith('ground-') || key.startsWith('prop-') || key.startsWith('bg-')) canvases[key] = inkCanvas(key)!;
   for (const who of ['hollis', 'wren', 'tamsin', 'fennick']) for (const [row, dir] of ['down', 'up', 'right'].entries()) {
-    const idle = inkCanvas(who + '-idle', 64, 96, [row * 64, 0, 64, 96])!;
+    const idle = inkCanvas(who + '-idle', INK_WALK_WIDTH, INK_WALK_HEIGHT, [row * INK_SOURCE_WIDTH, 0, INK_SOURCE_WIDTH, INK_SOURCE_HEIGHT])!;
     for (const frame of [0, 1, 2]) canvases[`${who}-${dir}-${frame}`] = idle;
   }
-  canvases['owl-0'] = inkCanvas('echo-0', 48, 48)!;
-  canvases['owl-1'] = inkCanvas('echo-1', 48, 48)!;
+  canvases['owl-0'] = inkCanvas('echo-0', 56, 56)!;
+  canvases['owl-1'] = inkCanvas('echo-1', 56, 56)!;
   canvases.owlB = inkCanvas('echo-3', 104, 104)!;
 }
 

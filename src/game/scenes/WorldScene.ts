@@ -17,6 +17,9 @@ import { G, flag, toast, world } from '../state';
 import { getArt } from '../portraits';
 import { heroWalkKey } from '../heroArt';
 import { SHADOW_LENGTH, SHADOW_SHEAR, T, walkerKey } from '../textures';
+import { activeInkAvatar } from '../../art/inkDaylight';
+import { inkGroundOverlay } from '../../art/inkGround';
+import { inkStepFrame, INK_STEP_MS, type InkFrame } from '../../art/inkMotion';
 
 const MOVE_MS = 170;
 const DV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -82,6 +85,11 @@ export class WorldScene extends Phaser.Scene {
     const ts = tm.addTilesetImage('tiles', 'tiles', T, T, 0, 0)!;
     this.layer = tm.createLayer(0, ts, 0, 0) as Phaser.Tilemaps.TilemapLayer;
     this.layer.setDepth(-10);
+    if (activeInkAvatar()) {
+      const key = `ink-ground-${m.id}`;
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, inkGroundOverlay(m.ground, art.canvases['prop-grass-tuft']!));
+      this.add.image(0,0,key).setOrigin(0).setDepth(-9.5);
+    }
     this.bakeDepth();
 
     // props
@@ -101,7 +109,7 @@ export class WorldScene extends Phaser.Scene {
       w.spr.setData('look', n.look);
       this.faceSprite(w, n.dir, 0);
       this.npcs.set(n.id, w);
-      const mk = this.add.image(cx(n.x), feetY(n.y) - 104, 'mark').setOrigin(0.5, 1).setVisible(false);
+      const mk = this.add.image(cx(n.x), feetY(n.y) - (activeInkAvatar() ? 140 : 104), 'mark').setOrigin(0.5, 1).setVisible(false);
       this.tweens.add({ targets: mk, y: mk.y - 6, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.set(n.id, mk);
     }
@@ -111,7 +119,7 @@ export class WorldScene extends Phaser.Scene {
     // atmosphere
     if (m.dark) this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(9000);
     this.applyFx();
-    if (m.id === 'village') { this.tint = this.add.rectangle(0, 0, 1280, 720, 0x1c1c5a, 0.2).setOrigin(0).setScrollFactor(0).setDepth(8999); this.tint.setVisible(!flag('restored')); }
+    if (m.id === 'village') { this.tint = this.add.rectangle(0, 0, 1280, 720, 0x1c1c5a, activeInkAvatar() ? 0.09 : 0.2).setOrigin(0).setScrollFactor(0).setDepth(8999); this.tint.setVisible(!flag('restored')); }
 
     // camera
     const cam = this.cameras.main;
@@ -132,7 +140,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /* ---------- building ---------- */
-  heroTex(dir: Dir, f: 0 | 1 | 2): string { return heroWalkKey(dir === 'left' ? 'right' : dir, f); }
+  heroTex(dir: Dir, f: InkFrame): string { return heroWalkKey(dir === 'left' ? 'right' : dir, f); }
 
   addProp(p: PropDef): void {
     const [w, h] = FOOTPRINT[p.kind] ?? [1, 1];
@@ -279,7 +287,7 @@ export class WorldScene extends Phaser.Scene {
     f.clear();
     if (!G.fx) return;
     // (Phaser's tilt-shift filter washed the colors out and costs 100 samples a pixel, so it's not used.)
-    if (!this.def.dark) f.addVignette(0.5, 0.5, 0.95, 0.22);
+    if (!this.def.dark) f.addVignette(0.5, 0.5, 0.95, activeInkAvatar() ? 0.12 : 0.22);
   }
 
   waterTilesFromMap(): [number, number][] {
@@ -344,22 +352,24 @@ export class WorldScene extends Phaser.Scene {
     try { await fn(); } finally { if (G.mode === 'script') G.mode = 'explore'; this.refresh(); }
   }
 
-  faceSprite(w: Walker, dir: Dir, f: 0 | 1 | 2): void {
+  faceSprite(w: Walker, dir: Dir, f: InkFrame): void {
     w.dir = dir;
     const look = w.spr.getData('look') as string | undefined;
-    const key = look ? walkerKey(look, dir === 'left' ? 'right' : dir, f) : this.heroTex(dir, f);
+    const key = look ? walkerKey(look, dir === 'left' ? 'right' : dir, f > 2 ? 0 : f as 0 | 1 | 2) : this.heroTex(dir, f);
     w.spr.setTexture(key);
     w.spr.setFlipX(dir === 'left');
   }
 
   tryMove(d: Dir): void {
     const p = this.player;
-    this.faceSprite(p, d, 0);
+    const ink = !!activeInkAvatar();
+    if (!ink) this.faceSprite(p, d, 0);
     const [dx, dy] = DV[d];
     const tx = p.x + dx, ty = p.y + dy;
     const foe = this.foeAt(tx, ty);
-    if (foe) { void this.encounter(foe); return; }
+    if (foe) { this.faceSprite(p, d, 0); void this.encounter(foe); return; }
     if (!this.walkable(tx, ty)) {
+      this.faceSprite(p, d, 0);
       // walking into a closed lesson gate opens its lesson, so nobody gets stuck not knowing to press Space
       const gate = this.propAt(tx, ty);
       if (gate?.id && this.propKind(gate) === 'runegate') void this.run(() => G.hooks.interact!(gate.id!, tx, ty));
@@ -368,9 +378,16 @@ export class WorldScene extends Phaser.Scene {
     const ox = this.owlPos.x, oy = this.owlPos.y;
     this.owlPos = { x: p.x, y: p.y };
     p.x = tx; p.y = ty; p.moving = true; p.step ^= 1;
-    this.faceSprite(p, d, p.step ? 1 : 2);
-    this.tweens.add({ targets: p.spr, x: cx(tx), y: feetY(ty), duration: MOVE_MS, onComplete: () => { p.moving = false; this.faceSprite(p, d, 0); void this.onStep(); } });
-    this.tweens.add({ targets: this.owl, x: cx(this.owlPos.x), y: feetY(this.owlPos.y) - 30, duration: MOVE_MS + 30 });
+    const firstHalf = !!p.step, duration = ink ? INK_STEP_MS : MOVE_MS;
+    this.faceSprite(p, d, ink ? inkStepFrame(0, firstHalf) : p.step ? 1 : 2);
+    this.tweens.add({ targets: p.spr, x: cx(tx), y: feetY(ty), duration,
+      onUpdate: (tween: Phaser.Tweens.Tween) => { if (ink) this.faceSprite(p, d, inkStepFrame(tween.progress, firstHalf)); },
+      onComplete: () => {
+        p.moving = false;
+        if (!ink || !currentDir() || G.mode !== 'explore') this.faceSprite(p, d, 0);
+        void this.onStep();
+      } });
+    this.tweens.add({ targets: this.owl, x: cx(this.owlPos.x), y: feetY(this.owlPos.y) - 30, duration: duration + 30 });
     void ox; void oy;
   }
 
@@ -420,7 +437,7 @@ export class WorldScene extends Phaser.Scene {
     n.x = x; n.y = y;
     n.spr.setPosition(cx(x), feetY(y));
     this.faceSprite(n, dir, 0);
-    this.marks.get(id)?.setPosition(cx(x), feetY(y) - 104);
+    this.marks.get(id)?.setPosition(cx(x), feetY(y) - (activeInkAvatar() ? 140 : 104));
   }
 
   async encounter(f: FoeObj): Promise<void> {
@@ -475,6 +492,7 @@ export class WorldScene extends Phaser.Scene {
   update(time: number, dt: number): void {
     this.watchFps(dt);
     const p = this.player;
+    if (activeInkAvatar() && !p.moving && (G.mode !== 'explore' || !currentDir())) this.faceSprite(p, p.dir, 0);
     if (G.mode === 'explore' && !p.moving) { const d = currentDir(); if (d) this.tryMove(d); }
     if (G.mode === 'explore') for (const f of this.foes) this.updateFoe(f, dt);
     // depth sort by feet

@@ -1,10 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "style": "Ink & Daylight",
   "frame": {
-    "width": 64,
-    "height": 96,
-    "columns": 3,
+    "width": 128,
+    "height": 192,
+    "columns": 5,
     "rows": [
       "down",
       "up",
@@ -12,22 +12,26 @@
     ],
     "columnsMeaning": [
       "idle",
-      "step-a",
-      "step-b"
+      "contact-a",
+      "contact-b",
+      "passing-a",
+      "passing-b"
     ],
+    "displayWidth": 86,
+    "displayHeight": 130,
     "origin": [
       0.5,
       1
     ],
-    "feetBaseline": 94,
+    "feetBaseline": 188,
     "walkSequence": [
       1,
-      0,
+      3,
       2,
-      0
+      4
     ],
     "left": "mirror right",
-    "fps": 8
+    "movement": "One half-cycle per tile; no idle reset while continuing"
   },
   "characters": {
     "juniper": {
@@ -100,8 +104,8 @@
   "textures": {
     "juniper-walk": {
       "file": "characters/juniper/walk.png",
-      "width": 192,
-      "height": 288
+      "width": 640,
+      "height": 576
     },
     "juniper-portrait": {
       "file": "characters/juniper/portrait.png",
@@ -115,8 +119,8 @@
     },
     "mika-walk": {
       "file": "characters/mika/walk.png",
-      "width": 192,
-      "height": 288
+      "width": 640,
+      "height": 576
     },
     "mika-portrait": {
       "file": "characters/mika/portrait.png",
@@ -130,8 +134,8 @@
     },
     "sora-walk": {
       "file": "characters/sora/walk.png",
-      "width": 192,
-      "height": 288
+      "width": 640,
+      "height": 576
     },
     "sora-portrait": {
       "file": "characters/sora/portrait.png",
@@ -145,8 +149,8 @@
     },
     "rowan-walk": {
       "file": "characters/rowan/walk.png",
-      "width": 192,
-      "height": 288
+      "width": 640,
+      "height": 576
     },
     "rowan-portrait": {
       "file": "characters/rowan/portrait.png",
@@ -165,8 +169,8 @@
     },
     "hollis-idle": {
       "file": "characters/hollis/idle.png",
-      "width": 192,
-      "height": 96
+      "width": 384,
+      "height": 192
     },
     "wren-bust": {
       "file": "characters/wren/bust.png",
@@ -175,8 +179,8 @@
     },
     "wren-idle": {
       "file": "characters/wren/idle.png",
-      "width": 192,
-      "height": 96
+      "width": 384,
+      "height": 192
     },
     "tamsin-bust": {
       "file": "characters/tamsin/bust.png",
@@ -185,8 +189,8 @@
     },
     "tamsin-idle": {
       "file": "characters/tamsin/idle.png",
-      "width": 192,
-      "height": 96
+      "width": 384,
+      "height": 192
     },
     "fennick-bust": {
       "file": "characters/fennick/bust.png",
@@ -195,8 +199,8 @@
     },
     "fennick-idle": {
       "file": "characters/fennick/idle.png",
-      "width": 192,
-      "height": 96
+      "width": 384,
+      "height": 192
     },
     "prop-tree": {
       "file": "environment/tree.png",
