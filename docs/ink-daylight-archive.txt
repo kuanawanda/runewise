@@ -1,0 +1,23 @@
+INK & DAYLIGHT — ARCHIVED ART STUDY
+Decision recorded November 30, 2026 (America/New_York).
+
+Aaron and Sue consider this direction too elaborate for the fourth-grade module. Retain it only as a possible starting point for grade 7 and above. This is NOT an approved grade-7 production style or animation.
+
+Do not merge or deploy this art integration into the grade-4 module. Do not update the public server or TinyURL with these builds. Reuse requires a fresh design review.
+
+Playtest findings to preserve:
+- The larger child-hero scale was preferred, and adult NPCs should be visibly taller than roughly nine-year-old heroes.
+- Revision 3 still had planted-foot sliding.
+- Revision 4 addressed side-view sliding, but the leg extensions and gait looked unnatural. Do not treat that walking rig as an accepted solution.
+- The character portraits, environment assets and color/style studies may be useful for later grades; walking animation needs a fresh approach.
+
+Preserved materials:
+- Full source images, sprites, portraits, environment art, prompts and role-design notes in art-pack-v2.zip.
+- Earlier and later playable offline previews and review pages in previews/.
+- The selected original concept and earlier richer concepts in concepts/.
+- Reproducible packing/review scripts in tooling/.
+- Git history, including the experimental integration and archive notice, in runewise-art-study.bundle. The branch is also preserved on GitHub as codex/ink-daylight-assets; PR #19 is closed without merging.
+
+The grade-4 bug fixes and shop/wardrobe work are separate from this art study and are not withdrawn by this decision. No live deployment was performed.
+
+GitHub reference: https://github.com/kuanawanda/runewise/pull/19

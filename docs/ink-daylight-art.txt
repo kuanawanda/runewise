@@ -1,3 +1,6 @@
+ARCHIVED — NOT FOR GRADE 4
+See ink-daylight-archive.txt. Revision 4 gait and leg extensions were rejected in playtesting. Retained for possible grade 7+ exploration only.
+
 INK & DAYLIGHT — REVIEW REVISION 4
 
 Open index.html for the walking study and character/direction selectors.
