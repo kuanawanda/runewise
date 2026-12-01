@@ -14,6 +14,8 @@ npm run package:demo
 
 To publish only reviewed chapters, name them: `VITE_CHAPTERS=ch1,ch2 npm run package:demo`. Chapters left out show as planned on the realm map and can't be reached. Without the variable, every merged chapter is included.
 
+For playtest builds, add `VITE_SYNC_URL=<inbox web app URL>` so set-up players' saves back themselves up to Drive (docs/cloud-backup.md). Without it the build has no cloud backup.
+
 `dist/publish/` contains a versioned `runewise-<commit>-<content-hash>.html`, `index.html`, and `release.json` with the source commit, byte sizes and SHA-256 checksums. The versioned file inlines the application and styles; packaging rejects leftover script/stylesheet references. Google Fonts links are removed, using the existing system-font fallbacks. Keep the manifest with release records; only the two HTML files need to be public.
 
 The entry point redirects to the immutable game filename and preserves query strings and demo hashes. Saves are keyed by origin rather than release filename, so updating the release on the same HTTPS origin preserves browser saves. Other applications on that origin share the browser security boundary; do not put secret data in the public folder.

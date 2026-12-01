@@ -36,7 +36,7 @@ const gamePath = resolve(output, filename);
 if (existsSync(gamePath) && readFileSync(gamePath, 'utf8') !== html) throw new Error('Refusing to replace an immutable release with different content.');
 writeFileSync(gamePath, html);
 writeFileSync(resolve(output, 'index.html'), index);
-const manifest = { project: 'runewise', commit, chapters: process.env.VITE_CHAPTERS || 'all', entry: 'index.html', game: filename, files: {
+const manifest = { project: 'runewise', commit, chapters: process.env.VITE_CHAPTERS || 'all', cloudBackup: process.env.VITE_SYNC_URL ? 'on' : 'off', entry: 'index.html', game: filename, files: {
   [filename]: { bytes: Buffer.byteLength(html), sha256: hash(html) },
   'index.html': { bytes: Buffer.byteLength(index), sha256: hash(index) },
 } };

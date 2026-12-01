@@ -10,6 +10,7 @@ import { heroLook, walkerSvg } from '../../art/walkers';
 import { rasterize } from '../textures';
 import { saveFromCode } from '../heroSheetIO';
 import { addMod, loaded, removeMod } from '../../content/mods';
+import { cloudLine } from '../cloud';
 
 export interface TitleResult { slot: number; save: SaveFile; isNew: boolean }
 
@@ -39,7 +40,7 @@ export function titleScreen(): Promise<TitleResult> {
               <div class="qrow"><button type="button" class="qbtn go" data-cont="${i}">Continue</button><button type="button" class="qbtn" data-del="${i}">Delete</button></div></div>`
           : `<div class="slot win empty"><div class="sname dim">Empty slot ${i + 1}</div><div class="qrow"><button type="button" class="qbtn go" data-new="${i}">New game</button></div></div>`).join('')}</div>
           <div class="qrow center small"><button type="button" class="linkbtn" id="tImport">Bring a hero (character sheet)</button><button type="button" class="linkbtn" id="tMods">Mods</button><button type="button" class="linkbtn" id="tBackup">Back up a save</button><button type="button" class="linkbtn" id="tRestore">Restore a save</button></div>
-          ${G.persistent ? '' : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}`;
+          ${G.persistent ? cloudLine() : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}`;
       } else if (view.kind === 'new') {
         const sw = (kind: string, list: readonly (readonly string[])[], cur: string): string => list.map((c, i) => `<button type="button" class="swatch ${c[0] === cur ? 'on' : ''}" data-tl="${kind}:${i}" style="background:${c[0]}" aria-label="${kind} ${i + 1}"></button>`).join('');
         body = `<form class="newgame win wide" id="newForm"><label for="nameIn">What’s your hero’s name?</label>
