@@ -14,6 +14,8 @@ npm run package:demo
 
 To publish only reviewed chapters, name them: `VITE_CHAPTERS=ch1,ch2 npm run package:demo`. Chapters left out show as planned on the realm map and can't be reached. Without the variable, every merged chapter is included.
 
+For playtest builds, add `VITE_SYNC_URL=<inbox web app URL>` so set-up players' saves back themselves up to Drive (docs/cloud-backup.md). Without it the build has no cloud backup.
+
 `dist/publish/` contains a versioned `runewise-<commit>-<content-hash>.html`, `index.html`, and `release.json` with the source commit, byte sizes and SHA-256 checksums. The versioned file inlines the application and styles; packaging rejects leftover script/stylesheet references. Google Fonts links are removed, using the existing system-font fallbacks. Keep the manifest with release records; only the two HTML files need to be public.
 
 The entry point redirects to the immutable game filename and preserves query strings and demo hashes. Saves are keyed by origin rather than release filename, so updating the release on the same HTTPS origin preserves browser saves. Other applications on that origin share the browser security boundary; do not put secret data in the public folder.
@@ -31,7 +33,7 @@ In the Globus File Manager, upload the versioned game HTML first. For a two-file
 
 For updates, never overwrite a versioned game file. Replace only the small `index.html` after validating the new release. Keep the previous game file and its old index for rollback; uploading that old index restores the previous entry point. Configure nginx to revalidate `index.html` (`Cache-Control: no-cache`) if server configuration is available. Without that setting clients may need a refresh to pick up a changed index. Avoid deleting old versions while players may still be using them.
 
-Share the stable directory URL, or create a short link targeting it. A short link should not target an individual versioned HTML file. Publishing does not imply merging the source PRs; record the deployed branch and exact commit separately.
+Share the stable directory URL, or create a short link targeting it. A short link should not target an individual versioned HTML file. (The first short link did, and stayed on the Nov 29 release. Those two Nov 29 files, `runewise-0c42e15d893d-…` and `runewise-ffa16a7155ff-…`, were replaced on the server with small forwarders to `./`, keeping the hash. The originals are in `~/globus_staging/retired/`. Re-upload one from there only if a rollback ever needs it.) From release 97b3755 on, a game opened from an old file offers the current release on its title screen. Publishing does not imply merging the source PRs; record the deployed branch and exact commit separately.
 
 ## Release check
 

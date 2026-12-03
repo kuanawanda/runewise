@@ -13,6 +13,7 @@ import type { SkillId } from '../learning/skills';
 import { battle } from './battle/battle';
 import { setDoneLine, setMainQuest } from './quests';
 import { G, flag, setFlag, world } from './state';
+import { endTalk, say } from './talk';
 
 export interface Spot { map: string; x: number; y: number; dir: Dir }
 
@@ -29,6 +30,8 @@ export interface ChapterModule {
   maps: string[];
   /** Where the chapter starts when you travel to it. */
   start: Spot;
+  /** How to walk here from the chapter before it, for the "chapter complete" line: 'take the south fork…'. */
+  way?: string;
   /** Main quest id (quests.ts). The HUD shows its current step. */
   mainQuest: string;
   talk: Record<string, () => Promise<void>>;
@@ -92,7 +95,16 @@ export function installChapters(): void {
   const ch = (): ChapterModule | undefined => currentChapter();
   G.hooks.talk = async id => { await runConversation(async () => { await ch()?.talk[id]?.(); }, { cancelable: id === 'tamsin' }); };
   G.hooks.interact = async (id, x, y) => { await ch()?.interact(id, x, y); };
-  G.hooks.canLeave = async to => { const c = ch(); return c?.canLeave ? c.canLeave(to) : true; };
+  G.hooks.canLeave = async to => {
+    // Roads between chapters: open once the chapter on the other side is unlocked, and closed if it isn't in this build.
+    const c = ch(), dest = chapterOfMap(to);
+    if (c && dest !== c) {
+      const line = !dest ? 'Hoo, the road ahead is still being built. We’ll come back this way later!'
+        : !unlocked(dest) ? `Hoo! This road leads to ${dest.region}. Let’s finish our quest here first.` : '';
+      if (line) { await say('echo', line); endTalk(); return false; }
+    }
+    return c?.canLeave ? c.canLeave(to) : true;
+  };
   G.hooks.onEnter = async map => {
     const c = chapterOfMap(map);
     if (c && !flag(`${c.id}:started`)) { setFlag(`${c.id}:started`); if (c.opening) { G.mode = 'script'; await c.opening(); G.mode = 'explore'; } }
@@ -101,11 +113,17 @@ export function installChapters(): void {
   G.hooks.onStep = (map, x, y) => chapterOfMap(map)?.onStep?.(map, x, y);
   G.hooks.npcMark = id => !!ch()?.npcMark?.(id);
   setMainQuest(() => ch()?.mainQuest ?? 'lumen');
-  setDoneLine(() => { const c = ch(), next = c && nextOnRoad(c); return next ? `Chapter complete! Explore, finish side quests, or travel to ${next.region} from the map (M).` : 'Chapter complete! Explore and finish side quests. The next chapter is coming soon.'; });
+  setDoneLine(() => {
+    const c = ch(), next = c && nextOnRoad(c);
+    if (!next) return 'Chapter complete! Explore and finish side quests. The next chapter is coming soon.';
+    return next.way ? `Chapter complete! Next stop: ${next.region}. ${next.way[0]!.toUpperCase()}${next.way.slice(1)}, or travel from the map (M).`
+      : `Chapter complete! Explore, finish side quests, or travel to ${next.region} from the map (M).`;
+  });
   G.hooks.encounter = async (key, id) => {
     const c=ch();
     return c?.encounter ? c.encounter(key,id) : battle(key,c?.backdrop(world().map)??'forest');
   };
+
 }
 
 /** Travels to a chapter's start (from the map, or a demo link). */

@@ -234,6 +234,7 @@ ol.steps li.todo { color: var(--dim); }
 .bigbtn { font-family: var(--display); font-weight: 700; font-size: 1em; background: var(--gold); color: var(--ink); border: 0; border-radius: 8px; padding: .55em 1.3em; box-shadow: calc(var(--u) * 1.4) calc(var(--u) * 1.4) 0 #8a3a2a; }
 .linkbtn { background: none; border: 0; color: var(--teal); text-decoration: underline; padding: 0 .4em; }
 .note { color: var(--faint); font-size: .85em; }
+.note.update { color: var(--gold); } .note.update a { color: var(--gold); font-weight: 700; }
 #end { justify-content: flex-start; }
 .report { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 4); width: 100%; text-align: left; }
 .report .card { background: #0b0d2a99; border: 1px solid #ffffff22; border-radius: 8px; padding: calc(var(--u) * 4) calc(var(--u) * 5); font-size: .88em; display: grid; gap: .25em; align-content: start; }

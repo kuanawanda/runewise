@@ -414,6 +414,7 @@ export const CH2: ChapterModule = {
   id: 'ch2', grade: 4, road: 'math', n: 2, title: 'The Counting House', region: 'Brightwater Docks',
   maps: ['ch2-docks', 'ch2-wharf', 'ch2-hold'],
   start: { map: 'ch2-docks', x: 27, y: 11, dir: 'left' },
+  way: 'take the south fork just before Glimmerdeep Cave, in Whisperwood',
   mainQuest: MAIN,
   talk: TALK,
   async interact(id) { await INTERACT[id]?.(); endTalk(); autosave('interact'); },

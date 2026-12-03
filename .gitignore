@@ -8,3 +8,7 @@ coverage/
 
 # concept art screenshots (regenerate with node concept/shoot.mjs)
 concept/shots/
+
+# cloud backup inbox: player key hashes and the Apps Script project id stay local (docs/cloud-backup.md)
+tools/cloud-sync/Keys.js
+tools/cloud-sync/.clasp.json

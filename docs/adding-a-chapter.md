@@ -42,6 +42,13 @@ scripts/bots/chN.js   a bot that plays the chapter from the #chN demo link
 ## Rules of the road
 
 - **Flags** start with the chapter id (`ch2:metCaptain`), so chapters never collide.
+- **The world is continuous.** Give a chapter a walkable road from the chapter before it on its road.
+  - Add an exit on the earlier chapter's map to your arrival tile, and an exit back.
+  - Set `way` on the module (for example `'take the south fork just before Glimmerdeep Cave, in Whisperwood'`). The "Chapter complete!" line uses it.
+  - `chapters.ts` keeps the road closed until your chapter is unlocked, and closed in builds that leave it out (`VITE_CHAPTERS`).
+  - Draw the new road *after* a map's random scatter, so the rest of that map keeps its layout.
+  - `src/content/maps.test.ts` checks that every exit lands on a free tile.
+  - Example: Whisperwood (40,10)→(47,15) ↔ Brightwater Docks (0,10).
 - **3/4 view:** maps are grids of terrain codes; heights come from the terrain table, and front faces and shadows are drawn automatically. Give raised areas a `face` (`earth`, `stone`, `rock`); a raised face over a terrain with `steps: true` is drawn as stairs.
 - **Every riddle must be gradeable by code.** The learner model and the learning log depend on `check()` and the `mistake` tags. Name the common misconception for each skill (for example `forgotRegroup`, `placeValueShift`, `remainderTooBig`).
 - **Exact hits are Perfect Strikes.** Keep the core idea: a foe's health is a number in the chapter's math, and hitting it exactly earns bonus loot.

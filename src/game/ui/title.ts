@@ -11,6 +11,9 @@ import { rasterize } from '../textures';
 import { saveFromCode } from '../heroSheetIO';
 import { addMod, loaded, removeMod } from '../../content/mods';
 import { CHAPTERS } from '../chapters';
+import { cloudLine } from '../cloud';
+import { commitOf, newerRelease, releaseOf } from '../update';
+
 
 export interface TitleResult { slot: number; save: SaveFile; isNew: boolean }
 
@@ -30,6 +33,8 @@ export function titleScreen(): Promise<TitleResult> {
     let look: BaseLook = { ...DEFAULT_LOOK }, heroName = 'Juniper';
     let startRoad = new URLSearchParams(location.search).get('road') === 'reading' || import.meta.env.VITE_START_ROAD === 'reading' ? 'reading' : 'math';
     let note = '';
+    let newer: string | null = null;
+    const version = commitOf(releaseOf(location.pathname));
     const done = (r: TitleResult): void => { el.hidden = true; el.innerHTML = ''; sfx('open'); resolve(r); };
 
     const render = async (): Promise<void> => {
@@ -41,7 +46,9 @@ export function titleScreen(): Promise<TitleResult> {
               <div class="qrow"><button type="button" class="qbtn go" data-cont="${i}">Continue</button><button type="button" class="qbtn" data-del="${i}">Delete</button></div></div>`
           : `<div class="slot win empty"><div class="sname dim">Empty slot ${i + 1}</div><div class="qrow"><button type="button" class="qbtn go" data-new="${i}">New game</button></div></div>`).join('')}</div>
           <div class="qrow center small"><button type="button" class="linkbtn" id="tImport">Bring a hero (character sheet)</button><button type="button" class="linkbtn" id="tMods">Mods</button><button type="button" class="linkbtn" id="tBackup">Back up a save</button><button type="button" class="linkbtn" id="tRestore">Restore a save</button></div>
-          ${G.persistent ? '' : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}`;
+          ${newer ? `<p class="note update">This isn’t the current version of Runewise. <a href="./${newer}">Load the current one</a> (your saves come along).</p>` : ''}
+          ${G.persistent ? cloudLine() : '<p class="note">Saving isn’t available in this browser view, so progress lasts until you close the tab.</p>'}
+          ${version ? `<p class="note dim small">Version ${version}</p>` : ''}`;
       } else if (view.kind === 'new') {
         const sw = (kind: string, list: readonly (readonly string[])[], cur: string): string => list.map((c, i) => `<button type="button" class="swatch ${c[0] === cur ? 'on' : ''}" data-tl="${kind}:${i}" style="background:${c[0]}" aria-label="${kind} ${i + 1}"></button>`).join('');
         body = `<form class="newgame win wide" id="newForm"><label for="nameIn">What’s your hero’s name?</label>
@@ -151,5 +158,6 @@ export function titleScreen(): Promise<TitleResult> {
       t.value = await G.saves.exportSlot(Number(sel.value));
     };
     void render();
+    void newerRelease().then(u => { if (u && !el.hidden) { newer = u; if (view.kind === 'slots') void render(); } });
   });
 }

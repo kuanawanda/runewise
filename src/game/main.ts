@@ -31,6 +31,7 @@ import { openMap } from './ui/realmMap';
 import { showReport } from './ui/report';
 import { titleScreen } from './ui/title';
 import { install as installTestHooks } from './testHooks';
+import { installCloud, takeSetupLink } from './cloud';
 
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 
@@ -45,6 +46,7 @@ function fit(): void {
 }
 
 async function boot(): Promise<void> {
+  takeSetupLink(); // a #sync=… setup link, before anything reads the hash
   if (TOUCH) { $('#touch').hidden = false; $('#help').hidden = true; document.body.classList.add('touch'); }
   fit();
   window.addEventListener('resize', fit);
@@ -99,6 +101,7 @@ async function boot(): Promise<void> {
   });
   onLevelUp(() => { if (G.mode === 'explore') toast('Talent ready! Open your Hero sheet (C).', 'gold'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) void saveNow('hidden'); });
+  installCloud();
 
   const W = (): WorldScene => game.scene.getScene('world') as WorldScene;
   const hash = location.hash.slice(1);
