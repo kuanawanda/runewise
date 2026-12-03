@@ -30,7 +30,7 @@ scripts/bots/chN.js   a bot that plays the chapter from the #chN demo link
 | Foe and NPC sprites, battle art | `defineSprite(key, () => svgDoc, w, h)`; battle backdrops `defineBackdrop(key, () => svgDoc)` (1280×720) | `src/art/registry.ts`, `src/art/battlers.ts` |
 | NPC look on the map | add a `Look` to `LOOKS` in your art.ts (`LOOKS.captain = {...}`); textures are built for every look | `src/art/walkers.ts` |
 | Foes | `Object.assign(FOES, { crab: { name, mode: 'mult', sprite: { world, battle }, atk, xp, glimmer, drop, data } })` | `src/game/battle/foes.ts` |
-| Battle rules | `BATTLE_MODES.mult = { init, hpHtml, commands, act, check, nextPhase }`, using the kit: `ask`, `blog`, `renderEHP`, `scene()`, `pickCards`, `markPerfect`, `battleSay` | `src/game/battle/battle.ts` (see `fractions.ts`) |
+| Battle rules | `BATTLE_MODES.mult = { init, hpHtml, commands, act, guide, check, nextPhase }`, using the kit: `ask`, `blog`, `renderEHP`, `scene()`, `pickCards`, `markPerfect`, `battleSay` | `src/game/battle/battle.ts` (see `fractions.ts`) |
 | Riddles | a `Riddle` with `blanks: [{ kind: 'whole' }]` or `'decimal'`, `check()` returning a `mistake` tag, two hints and a worked example, and an optional `visual` (HTML) | `src/learning/riddles.ts`, `src/ui/riddle.ts` |
 | Lesson riddle lines | `defineRiddleSpec({ example: 'multiply 23 x 4', test: /^multiply (\d+) x (\d+)$/, parse })` and `definePractice('mult2x1', (tier, rng) => riddle)` | `src/content/lessons.ts` |
 | Lessons in the game | `await playLesson('lesson-id')` (checkpoint + variant choice), and `RESUME['lesson-id'] = fn` so a defeat replays it with its story | `src/game/lessons.ts` |
@@ -62,3 +62,9 @@ scripts/bots/chN.js   a bot that plays the chapter from the #chN demo link
 Story Road chapters use the common Markdown lesson envelope with `format: reading` and the script extensions in `curriculum/README.md`. The opening scripts are `curriculum/grade4/story-loom/01-first-thread.md` through `03-cloak-gate.md`. They appear alongside math in the curriculum review page and are the game's source of truth. `src/content/readingLessons.ts` validates and loads them; the chapter content adapter contains no authored lesson prose.
 
 Reading's `recovery: resume` keeps the current page and solved questions after a miss or rescue. It currently supports one Variant A. The multiple-replay-variant rule above describes the Number Road's rewind behavior, not a requirement to duplicate a reading text. Both recovery paths still save completed lessons as checkpoints. New reading variants or other saving-throw types require runner support and validation before their syntax is accepted.
+
+## Contextual battle help
+
+Math modes can return `guide(f): { id, command, text }`. Use a stable ID for each mechanic or phase, the actual command ID to highlight, and one short actionable explanation. The shared engine shows it inside the arena until the learner succeeds or dismisses it; Check replays the current tip without spending a turn. Use `f.correction` for a brief worked correction that must survive the enemy response, and optional `f.correctionGrid` cells for an area model. Do not use pre/post-battle dialogue for instructions that are clearer beside the command.
+
+`act` returns `false` for a canceled action or an earned safe follow-up, and `true` for an action that allows a response. Set damage and state before returning; the core handles phase completion and victory first. Test wrong answers, cancellation, replayed encounters, and phase changes as well as a clean win. Tutorial flags never count as assessment mastery.

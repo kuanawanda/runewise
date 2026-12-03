@@ -53,4 +53,6 @@ node scripts/playtest.mjs   # bot plays Chapter 1 in headless Chromium; screensh
 SCENARIO=defeat node scripts/playtest.mjs   # lose to the boss on purpose: checks rewind, respawn, new lesson variant
 ```
 
-Demo shortcuts (nothing is saved): add `#forest`, `#cave` or `#report` to the game's URL.
+Demo shortcuts (nothing is saved): add `#forest`, `#cave` or `#report` to the game's URL. Math battle previews: `#math-fractions` (True Sight), `#math-crab` (Claw Pinch), `#math-wyrm` (partial products), and `#math-chunks` (division). These previews use disposable heroes and require the corresponding chapter in the build.
+
+**v15 local review:** math explanations now appear as optional in-battle Echo tips, with a cyan command highlight and free Check replay. Claw Pinch opens a crab's shell; correct reveals and division chunks earn safe follow-ups; Wyrm repairs are bounded and show missing area-model cells. See `curriculum/grade4/mechanics/math.md` for the current rules. This does not change which chapters are enabled on the public playtest site.

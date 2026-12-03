@@ -61,6 +61,7 @@ function pileFor(q: number, t: Tier): Pile {
   return { a: q * d + (t === 1 ? 0 : 1), d, q };
 }
 const shareMode: BattleMode = {
+  guide:()=>({id:'fair-share',command:'share',text:'Choose a pile to divide into sacks. The quotient is your damage. Match the enemy’s grain for an exact hit.'}),
   init(f) { const hp = tier('divideFacts') === 3 ? G.rng.int(12, 24) : G.rng.int(5, 9); Object.assign(f.s, { hp, max: hp }); },
   hpHtml(f) { const s = st<ShareS>(f); return top(f, s.hp, `${s.hp} grain`) + meter(s.hp, s.max); },
   commands: () => [{ id: 'share', label: 'Fair Share', sub: 'share a pile: the quotient hits' }],
@@ -83,6 +84,7 @@ const shareMode: BattleMode = {
 /* ---------------- Crumb Mice: what the leftovers mean ---------------- */
 interface CrumbS { hp: number; max: number; first: number }
 const crumbMode: BattleMode = {
+  guide:()=>({id:'read-crumbs',command:'read',text:'Read what the leftovers mean in this little story. Do you need one more group, or do the leftovers stay behind?'}),
   init(f) { const a = G.rng.int(3, 8), b = G.rng.int(3, 8); Object.assign(f.s, { hp: a + b, max: a + b, first: a }); },
   hpHtml(f) { const s = st<CrumbS>(f); return top(f, s.hp, `${s.hp} crumbs`) + meter(s.hp, s.max); },
   commands: () => [{ id: 'read', label: 'Read the Crumbs', sub: 'what do the leftovers mean?' }],
@@ -141,7 +143,7 @@ async function chunkAct(f: Foe, id: string): Promise<boolean> {
   }
   const opts = chunkOptions(s.hp, s.d);
   const sel = await pickCards([{ items: opts }], c => `<span class="ch4card" data-best="${c.best ? 1 : 0}">${num(c.m)} × ${s.d}${t === 1 ? `<small class="dim"> = ${num(c.m * s.d)}</small>` : ''}</span>`,
-    { total: 1, title: `Cleave a chunk of ${s.d}s from ${num(s.hp)}. The biggest chunk that fits is a Perfect Cleave!` });
+    { total: 1, title: `Choose any chunk that fits. Correct chunks keep the foe busy. Biggest-first earns an efficiency bonus.` });
   if (!sel || !Array.isArray(sel)) return false;
   const c = sel[0]!;
   const r = await ask(chunkStepRiddle(s.hp, s.d, c.m, t === 1), f.key);
@@ -152,9 +154,12 @@ async function chunkAct(f: Foe, id: string): Promise<boolean> {
   s.steps.push({ m: c.m, v, left: s.hp });
   renderEHP(f);
   if (s.hp < s.d) blog(`Only ${s.hp} left, fewer than ${s.d}! Now <span class="hl">share it out</span>: add up your chunks.`);
-  return true;
+  else blog('Good chunk! The foe is busy gathering grain. Keep going.');
+  return false; // Correct decompositions never cost extra HP for taking smaller chunks.
 }
+const chunkGuide = (f:Foe) => { const s=st<ChunkS>(f);return s.hp<s.d?{id:'chunk-total',command:'total',text:'Fewer than one full group remain. Add the groups you took; the leftover grain is the remainder.'}:{id:'chunk-cleave',command:'cleave',text:'Take any chunk that fits. Correct chunks keep the foe busy, so smaller steps are safe. Biggest-first earns a bonus.'}; };
 const chunkMode: BattleMode = {
+  guide:chunkGuide,
   init(f) { const { a, d } = genDivideMulti(tier('divideMulti'), G.rng); initChunk(f, a, d); },
   hpHtml: chunkHp,
   commands: chunkCommands,
@@ -165,6 +170,7 @@ const chunkMode: BattleMode = {
 /* ---------------- Prime Wisps and Composite Mimics: factor pairs ---------------- */
 interface WispS { n: number; found: string[]; veil: boolean; hp: number; total: number }
 const wispMode: BattleMode = {
+  guide(f) { return st<WispS>(f).veil?{id:'unmask-composite',command:'pair',text:'It claims to be prime. Find a factor pair with more than one row to unmask it.'}:{id:'factor-pairs',command:'count',text:'Each orb is a factor pair. Name pairs with Line Up, or use Count Strike to count them all.'}; },
   init(f) {
     const veil = !!f.def.veil, t = tier('factorPairs');
     const n = wispNumber(t === 1 ? 1 : 2, G.rng, veil), total = factorPairs(n).length;
@@ -220,6 +226,7 @@ const wispMode: BattleMode = {
 /* ---------------- The Miller's Scales: three seals ---------------- */
 interface TrialS { seals: number; a: number; d: number; scene: string; n: number }
 const trialMode: BattleMode = {
+  guide:()=>({id:'mill-seals',command:'seal',text:'Balance three seals: divide, interpret the leftovers, then find every factor pair. Hints are available in each riddle.'}),
   init(f) {
     let p = genDivideFacts(2, G.rng);
     while (p.a % p.d === 0) p = genDivideFacts(2, G.rng);
@@ -248,6 +255,7 @@ const trialMode: BattleMode = {
 interface Swarm { n: number; prime: boolean; alive: boolean }
 interface KingS extends ChunkS { swarms: Swarm[]; max: number }
 const kingMode: BattleMode = {
+  guide(f) { return f.phase===1?chunkGuide(f):{id:'king-prime',command:'swarm',text:'Find the prime-sized swarm. It has only one factor pair: one row of the whole swarm.'}; },
   init(f) { const { a, d } = genDivideMulti(Math.max(2, tier('divideMulti')) as Tier, G.rng); initChunk(f, a, d); },
   hpHtml(f) {
     if (f.phase === 1) return chunkHp(f);

@@ -67,7 +67,6 @@ export function pvChart(n: number, o: { hi?: number; empty?: boolean; cols?: num
     const cls = p === o.hi ? ' class="hi"' : '';
     head += `<th${cls} title="${PLACES[p]}">${PLACE_ABBR[p]}</th>`;
     body += `<td${cls}>${o.empty ? '' : digitAt(n, p)}</td>`;
-    if (p % 3 === 0 && p > 0) { head += '<th class="sep"></th>'; body += '<td class="sep">,</td>'; }
   }
   return `<table class="ch2pv"><tr>${head}</tr><tr>${body}</tr></table><div class="ch2key">${Array.from({ length: cols }, (_, i) => cols - 1 - i).map(p => `${PLACE_ABBR[p]} = ${PLACES[p]}`).join(' · ')}</div>`;
 }

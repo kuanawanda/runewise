@@ -17,7 +17,7 @@ checkpoint: yes
 
 **Watch for.** Saying a digit's face value ("6" for the 6 in 6,000; tagged `faceValue`). Dropping or adding zeros when writing from words ("four thousand twenty" written 420 or 40,020; `zeroDropped`). Being one place off, a factor of ten (`shiftedPlace`).
 
-**In the game.** Harbormaster Marisol reads cargo counts aloud and the player writes them down. Passing the lesson teaches *Ledger Sight*, which reveals Veiled Fogwisps, whose numbers are written in words (the chapter's counterpart to True Sight).
+**In the game.** Harbormaster Marisol reads cargo counts aloud and the player writes them down. Passing the lesson teaches *Ledger Sight*, which reveals Veiled Fogwisps, whose numbers are written in words (the chapter's counterpart to True Sight). Correct reveals allow an immediate follow-up. Tally Crabs apply the same place-value skill physically: use *Claw Pinch* on the highlighted digit to open a shell clasp, then *Shell Read* the remaining number. The opening pinch staggers the crab, so the setup does not cost HP.
 
 ## Variant A · The sardine crates
 

@@ -25,6 +25,7 @@ import { endTalk, say } from '../talk';
 import { menu } from '../ui/menu';
 import { offerTalents } from '../ui/panels';
 import { FOES, foeTextures, type FoeDef } from './foes';
+import { completeGuide, hideBattleGuide, showBattleGuide, type BattleGuide, type GuideCell } from './guidance';
 
 export const ref: { game: Phaser.Game | null } = { game: null };
 
@@ -41,6 +42,11 @@ export interface Foe {
   patienceUsed?: boolean;
   /** The hero ran out of HP. */
   heroDown?: boolean;
+  /** Contextual help is UI state, separate from educational assessment. */
+  showHelp?: boolean;
+  guideSolved?: boolean;
+  correction?: string;
+  correctionGrid?: GuideCell[];
   /** Mode-specific state. */
   s: Record<string, unknown>;
 }
@@ -48,6 +54,7 @@ export interface Foe {
 export interface Cmd { id: string; label: string; sub?: string; disabled?: boolean }
 
 export interface BattleMode {
+  guide?(f: Foe): BattleGuide;
   /** Sets up the foe's health and anything else in f.s. */
   init(f: Foe): void;
   /** The foe's window (#ehp): name and health. */
@@ -87,7 +94,7 @@ export function drawParty(): void {
 function showBattleUI(on: boolean): void {
   for (const s of ['#ehp', '#pstat']) $(s).hidden = !on;
   $('#hud').hidden = on;
-  if (!on) { $('#blog').hidden = true; $('#hand').hidden = true; $('#cmd').hidden = true; }
+  if (!on) { hideBattleGuide(); $('#blog').hidden = true; $('#hand').hidden = true; $('#cmd').hidden = true; }
 }
 export async function battleSay(who: string, text: string): Promise<void> { await say(who, text); endTalk(); }
 
@@ -103,6 +110,7 @@ export async function ask(q: Riddle, key: string) {
     offerHint: takeHintOffer(learner(), q.skill),
   });
   recordRiddle(q, r, `battle:${key}`, false);
+  if (r.solved && current) current.guideSolved = true;
   drawParty();
   return r;
 }
@@ -225,15 +233,27 @@ async function playerTurn(f: Foe, mode: BattleMode): Promise<boolean | 'run'> {
   const cmds: Cmd[] = [
     ...mode.commands(f),
     { id: 'item', label: 'Items' },
-    ...(mode.check ? [{ id: 'check', label: 'Check', sub: 'ask Echo' }] : []),
+    ...(mode.check || mode.guide ? [{ id: 'check', label: 'Check', sub: 'ask Echo' }] : []),
     ...(f.def.mode === 'trial' ? [] : [{ id: 'run', label: 'Run', sub: 'no rewards', disabled: boss }]),
   ];
-  const c = cmds[await menu(cmdEl, cmds)]!.id;
-  if (c === 'check') { await battleSay('echo', mode.check!(f)); return false; }
+  const guide = mode.guide?.(f);
+  const show = showBattleGuide(guide, { force: f.showHelp, correction: f.correction, grid:f.correctionGrid, dismiss: () => { f.showHelp = false; f.correction = undefined; f.correctionGrid=undefined; cmdEl.querySelectorAll('.battle-guide-target').forEach(el => el.classList.remove('battle-guide-target')); } });
+  if (show) $('#blog').hidden = true;
+  const c = cmds[await menu(cmdEl, cmds.map(cmd => ({ ...cmd, guide: () => show && !!document.getElementById('battle-guide') && cmd.id === guide?.command }))) ]!.id;
+  hideBattleGuide();
+  if (c === 'check') { f.showHelp = true; if (!guide) f.correction = mode.check?.(f); return false; }
   if (c === 'run') { cmdEl.hidden = true; blog(`You slip away. The ${f.def.name} looks smug.`); await scene_.wait(700); return 'run'; }
   if (c === 'item') return useItem();
   cmdEl.hidden = true;
-  return mode.act(f, c);
+  f.guideSolved = false;
+  const previousCorrection = f.correction;
+  const used = await mode.act(f, c);
+  if (f.guideSolved) {
+    if (guide) completeGuide(guide.id);
+    f.showHelp = false;
+    if (f.correction === previousCorrection) { f.correction = undefined; f.correctionGrid=undefined; }
+  }
+  return used;
 }
 
 async function useItem(): Promise<boolean> {

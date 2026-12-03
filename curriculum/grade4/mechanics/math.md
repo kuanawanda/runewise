@@ -12,25 +12,32 @@ Read the foe’s number or defense → choose a mathematical move → solve → 
 
 **Calculated stress check, not a timed child playtest:** at level 11 (90 natural HP), a 3–5 attack becomes 6–10, and a 5–8 boss attack becomes 10–16. Three boss responses average 39 HP before food, compared with 19.5 of a starter’s 30 HP. Greater HP still helps survival. A clean Ledger Kraken route has five commands / six riddles: three tentacles, estimate-and-judge, exact total; phase-ending and winning moves avoid counterattacks, leaving three responses. That is substantially more work than a single math lesson stop. Misses, additional partial strikes and recovery increase both time and supply cost.
 
-**Whisperwood:** True Sight and visible fraction health are strong teaching metaphors. A successful reveal currently spends a turn without damage, so make the broken veil and newly available attack especially clear. Consider an earned first-reveal shield in a later pass. Keep Twin Strike’s related-denominator content labeled as stretch; do not use more advanced fraction arithmetic merely to challenge a high-HP hero.
+**Implemented in v15:** the following math-specific changes are playable, in addition to v14's survival balance. The existing lessons, power unlocks and curriculum order remain intact.
 
-**Brightwater:** retain the estimate-before-exact Ledger Kraken phase. Claw Pinch is often dominated by Shell Read, which can remove the full number in one hit. Prototype digit-specific shell locks or a reason to save the larger attack before adding more command choices. Keep the working number visible through all steps and ensure the phase goal is one concise sentence.
+- **Whisperwood:** a correct True Sight earns a safe opening: the veil breaks and the player can attack immediately. A failed reveal still allows the foe to strike. Twin Strike retains related denominators and its stretch label.
+- **Brightwater:** Tally Crabs begin with a clasp on one nonzero digit. Claw Pinch must strike that digit's place value to open the shell; this staggers the crab, allowing an immediate follow-up. Shell Read then targets the remaining number. Ledger Sight also earns a safe opening.
+- **Anvilridge:** Find the Flaw earns a safe opening. Missing cross terms show a compact four-cell area model with the missing cells highlighted. Wyrm repairs cannot exceed starting phase HP and have a total budget of 25% of that HP, rounded up. Only actual HP restored appears in the animation.
+- **Millbrook:** every correct Chunk Cleave step keeps the foe busy, including a valid smaller chunk. Mistakes and food still cost a response. Choosing the largest fitting chunk each time earns an efficiency bonus; it is not the only correct method. The final quotient and remainder still must be correct.
 
-**Anvilridge:** partial-product plates are useful because correct components visibly matter. The Wyrm’s cross-term healing explains a real misconception, but it also lengthens the encounter. Future revision should highlight the missing cells directly and cap repeated regrowth, with a quick worked explanation after a miss. Avoid adding another long Echo speech outside the tutorial.
+**Still to measure with a child:** time spent per multi-step encounter, whether the shell clasp feels like a satisfying setup, and supply use across a full chapter. Automated checks verify rules and flows; they cannot establish engagement or comfortable reading speed.
 
-**Millbrook:** Chunk Cleave’s shrinking hoard and accumulating groups are strong models. Valid smaller chunks already succeed, while the largest-place route earns Perfect Cleave; preserve that distinction and make the bonus wording explicit. Watch the extra enemy turns charged to a valid slower strategy. Consider limited attacks per complete division problem rather than penalizing every legitimate chunk if playtests show attrition discourages experimentation. The Rat King’s prime weak spot is a good cumulative finish.
+## Echo's battle tips
 
-**Next priorities, not included as redesigns in v14:** clearer first-use highlights; a useful niche for Claw Pinch; bounded misconception penalties; math-specific pacing measurements for longer multi-step battles. The current update changes shared survival rules and their UI, without silently replacing each chapter’s learning mechanics.
+**Playable · all four math chapters.** Mechanical explanations now appear inside the battle, beside the visible enemy and commands. A short optional Echo panel highlights the relevant command in cyan. The player can act immediately; there is no extra Continue step. Tips change with the enemy's state or boss phase.
+
+A tip stops appearing automatically after a successful action or explicit dismissal. Canceling an action or running away does not silently consume it. **Check** brings back the current tip without spending a turn. Corrections after a mistake remain available after the enemy's response, rather than being overwritten by the damage message. Teaching flags are separate from mastery records.
+
+NPC lessons and brief boss dialogue remain. The removed interruptions were battle-mechanic lectures before and after encounters.
 
 ## True Sight
 
 **Playable · Whisperwood · Reveal.** Simplify a disguised health fraction. Success removes the veil and redraws the health in its true form. It does not deal damage; it makes subsequent attacks work. An attack against a veil slides off.
 
-**Example turn:** a foe shows 6/8. Give its true name, 3/4. The disguise disappears; now choose runes to attack the remaining 3/4. Revealing is a turn, so it does not bypass the ordinary enemy response.
+**Example turn:** a foe shows 6/8. Give its true name, 3/4. The disguise disappears; now choose runes to attack the remaining 3/4. A correct reveal staggers the foe, so the next attack is available immediately without an enemy response. A wrong answer still costs a response.
 
 **Learned in:** [True names](#lesson-true-names). The battle command requires the power and an active disguise.
 
-**To develop:** is the protected → revealed transition clear enough before the player chooses an attack? Can later enemies make deciding when to reveal interesting without making the opening tutorial harder?
+**To review:** is the broken veil and safe follow-up clear enough? Keep the opening simple before introducing later enemies with more complex defenses.
 
 ## Rune Combo & Perfect Strike
 
@@ -56,7 +63,7 @@ Read the foe’s number or defense → choose a mathematical move → solve → 
 
 **Playable · Brightwater · Reveal, then round.** Ledger Sight converts a veiled Fogwisp’s number from words to numerals. Lantern Beam picks a fog number and rounds it to the requested place; that rounded value is the damage. Match the foe’s health for a Perfect Strike.
 
-**Example:** reveal a 3,000-HP target, then choose 2,760 when rounding to the nearest thousand. The rounded value hits for exactly 3,000.
+**Example:** correctly reveal a 3,000-HP target without taking a counterattack, then choose 2,760 when rounding to the nearest thousand. The rounded value hits for exactly 3,000.
 
 **Lessons:** [The Harbormaster’s Ledger](#lesson-ch2-ledger) teaches Ledger Sight; [Fog on the Water](#lesson-ch2-fog) teaches rounding. Lantern Beam cannot hit through a veil.
 
@@ -64,13 +71,15 @@ Read the foe’s number or defense → choose a mathematical move → solve → 
 
 ## Shell Read & Claw Pinch
 
-**Playable · Brightwater · Exact match or partial hit.** Shell Read selects a representation of the crab’s number and writes its numeral; that value becomes damage. Claw Pinch selects one digit and strikes for its place value.
+**Playable · Brightwater · Open, then finish.** A new Tally Crab has a clasp over a highlighted nonzero digit. Shell Read is locked. Claw Pinch asks for that digit's place value, deals exactly that damage, opens the clasp and staggers the crab. The next command is immediately available. If the pinch already removes all HP, the battle ends normally.
 
-**Example:** on a shell showing 4,230, the digit 2 is worth 200. Claw Pinch can remove 200; reading the exact full number can finish the foe in one hit.
+**Example:** a shell shows 4,230 with a clasp on the hundreds digit, 2. Answer 200 to pinch it off. The crab now has 4,030 HP and cannot counterattack that opening. Shell Read can finish the remaining 4,030 with an exact hit; Claw Pinch remains available for other digits after opening.
 
-**Related lesson:** [The Harbormaster’s Ledger](#lesson-ch2-ledger). These commands are available in the crab encounter rather than separately awarded powers.
+A wrong pinch keeps the clasp closed and the crab attacks. A short correction relates the digit, its place and its value. Canceling changes nothing. Once the shell is open, ordinary nonfinal attacks allow enemy responses.
 
-**To develop:** give the smaller hit a useful reason to exist so the exact full-number attack is not always the obvious choice.
+**Related lesson:** [The Harbormaster's Ledger](#lesson-ch2-ledger). These commands are available in the crab encounter rather than separately awarded powers.
+
+**To review:** does the highlighted clasp communicate the first target? Is the change from 4,230 to 4,030 clear enough to make the finishing choice meaningful?
 
 ## Pry Plates, Head Count & the Ledger Kraken
 
@@ -86,17 +95,17 @@ Read the foe’s number or defense → choose a mathematical move → solve → 
 
 **Playable · Anvilridge · Construct a product.** Spark Strike uses “times as many”; Zero Strike uses scaling by powers of ten. Break Strike splits multiplication into partial products or a four-cell area model. Correct partial products crack an Ingot Golem’s plates.
 
-**Enemy twist:** a Slag Mimic’s wrong grid must be corrected with Find the Flaw before strikes work. The Bellows Wyrm’s later phase can heal by the value of a skipped cross term.
+**Enemy twist:** a Slag Mimic’s wrong grid must be corrected with Find the Flaw before strikes work. Correct Find the Flaw earns an immediate follow-up. The Bellows Wyrm’s later phase can repair damage after skipped cross terms, within a fixed 25% phase budget and never above its original phase HP. A small area model highlights the missing cells and shows their products; the repair notice reports the actual HP restored.
 
 **Lessons:** [Times as Tall](#lesson-ch3-times-as-tall), [Tens of Tens](#lesson-ch3-tens-of-tens), [The Ingot Grid](#lesson-ch3-ingot-grid), [The Great Anvil](#lesson-ch3-great-anvil). Break Strike is the awarded power.
 
-**To develop:** can the battle animation teach why a missing partial product matters, instead of merely displaying an error penalty?
+**To review:** does the highlighted area model explain why all four products are needed without turning a miss into a long interruption?
 
 ## Fair Share, Read the Crumbs & Chunk Cleave
 
 **Playable · Millbrook · Divide a hoard.** Fair Share chooses a pile to divide; the quotient becomes damage. Read the Crumbs interprets what a remainder means in a story. Chunk Cleave removes groups of the divisor, then adds up the chunks to state the quotient and remainder.
 
-**Example:** for 156 ÷ 6, the first available ten-group chunk removes 60, leaving 96. Continue removing chunks, then total 26 groups with no remainder. The current Chunk Cleave choices use hundreds, tens and ones of the divisor. Taking the largest available fitting chunk each time earns Perfect Cleave.
+**Example:** for 156 ÷ 6, the first available ten-group chunk removes 60, leaving 96. Continue removing chunks, then total 26 groups with no remainder. The current Chunk Cleave choices use hundreds, tens and ones of the divisor. Every correct chunk is safe from a counterattack. Taking the largest available fitting chunk each time earns Perfect Cleave; smaller valid chunks still succeed without an attrition penalty.
 
 **Lessons:** [Fair Shares](#lesson-ch4-fair-shares), [Left Over](#lesson-ch4-left-over), [The Long Share](#lesson-ch4-long-share). The Long Share awards Chunk Cleave.
 

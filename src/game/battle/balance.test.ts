@@ -4,6 +4,7 @@ import { G, freshSave, hero } from '../state';
 import { refreshMaxHp } from '../../hero/hero';
 import { battle, BATTLE_MODES, ref } from './battle';
 import { FOES } from './foes';
+import { guideSeen } from './guidance';
 import { menu } from '../ui/menu';
 
 vi.mock('../audio', () => ({ sfx: vi.fn() }));
@@ -62,5 +63,53 @@ describe('shared math battle survival rules',()=>{
       const won=battle('balance-test','forest');await vi.advanceTimersByTimeAsync(240);await won;
       expect(hero().items.bun).toBe(before+Math.floor(n/3));
     }
+  });
+  it('a successful opening costs no HP, retires its tip, and Check replays it without spending a turn',async()=>{
+    const mode=BATTLE_MODES['balance-test']!;
+    mode.guide=()=>({id:'opening',command:'hit',text:'Open the shell.'});
+    let turns=0,menus=0;
+    mode.act=async f=>{f.guideSolved=true;if(++turns===2)f.done=true;return turns===2;};
+    vi.mocked(menu).mockImplementation(async (_el,items)=>{
+      menus++;
+      if(menus===1)expect(document.querySelector('#battle-guide')).not.toBeNull();
+      if(menus===2){
+        expect(document.querySelector('#battle-guide')).toBeNull();
+        expect(guideSeen('opening')).toBe(true);
+        return items.findIndex(item=>item.label==='Check');
+      }
+      if(menus===3)expect(document.querySelector('#battle-guide')!.textContent).toContain('Open the shell.');
+      return 0;
+    });
+    const won=battle('balance-test','forest');await vi.advanceTimersByTimeAsync(240);
+    expect(await won).toBe(true);expect(hero().hp).toBe(90);
+    expect(scene.foeAttack).not.toHaveBeenCalled();expect(menus).toBe(3);
+    expect(document.querySelector('#battle-guide')).toBeNull();
+  });
+  it('keeps a correction available after a miss and enemy attack, then clears it on success',async()=>{
+    const mode=BATTLE_MODES['balance-test']!;
+    mode.guide=()=>({id:'repair',command:'hit',text:'Try the strike.'});
+    let turns=0,menus=0;
+    mode.act=async f=>{
+      if(++turns===1)f.correction='Include both cross terms.';
+      else {f.guideSolved=true;f.done=true;}
+      return true;
+    };
+    vi.mocked(menu).mockImplementation(async()=>{
+      if(++menus===2){
+        expect(document.querySelector('#battle-guide')!.textContent).toContain('Include both cross terms.');
+        expect(guideSeen('repair')).toBe(false);
+      }
+      return 0;
+    });
+    const won=battle('balance-test','forest');await vi.advanceTimersByTimeAsync(240);await won;
+    expect(scene.foeAttack).toHaveBeenCalledTimes(1);expect(guideSeen('repair')).toBe(true);
+    expect(document.querySelector('#battle-guide')).toBeNull();
+  });
+  it('running away removes the overlay without marking the lesson practiced',async()=>{
+    BATTLE_MODES['balance-test']!.guide=()=>({id:'run-tip',command:'hit',text:'Try a strike.'});
+    vi.mocked(menu).mockImplementation(async (_el,items)=>items.findIndex(item=>item.label==='Run'));
+    const won=battle('balance-test','forest');await vi.advanceTimersByTimeAsync(240);
+    expect(await won).toBe(false);expect(guideSeen('run-tip')).toBe(false);
+    expect(document.querySelector('#battle-guide')).toBeNull();expect(scene.foeAttack).not.toHaveBeenCalled();
   });
 });

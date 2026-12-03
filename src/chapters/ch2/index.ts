@@ -20,7 +20,7 @@ import type { Riddle } from '../../learning/riddles';
 import type { SkillId } from '../../learning/skills';
 import { askRiddle } from '../../ui/riddle';
 import { sfx } from '../../game/audio';
-import { AFTER, BATTLE_INTRO, battle, ref } from '../../game/battle/battle';
+import { AFTER, battle, ref } from '../../game/battle/battle';
 import { registerChapter, type ChapterModule } from '../../game/chapters';
 import { checkCrit, checkLocked, checkPassed, skillCheck, type CheckDef } from '../../game/checks';
 import { RESUME, lessonDone, playLesson } from '../../game/lessons';
@@ -325,50 +325,11 @@ function onStep(map: string, x: number, y: number): Promise<void> | void {
 async function bossScene(): Promise<void> {
   ensurePortraits();
   await say('ch2kraken', 'GLUB-GLUB! MY LUMEN. MY LEDGER. MY NUMBERS. I COUNT THEM HOWEVER I LIKE!');
-  await say('echo', 'The Ledger Kraken! Its tentacles carry subtractions with lots of zeros. Regroup carefully, {name}!');
   endTalk();
   await battle('ch2kraken', 'ch2hold');
 }
 
 /* ---------------- battle hooks ---------------- */
-const once = (f: string): boolean => { if (flag(f)) return false; setFlag(f); return true; };
-BATTLE_INTRO.ch2crab = async foe => {
-  if (!once('ch2:tutCrab')) return;
-  await say('echo', `A *Tally Crab*! Its health is the number on its shell: ${fmt((foe.s as { hp: number }).hp)}.`);
-  await say('echo', 'Choose *Shell Read* and pick the card that’s worth exactly that much. An exact hit is a *Perfect Strike*!');
-  endTalk();
-};
-BATTLE_INTRO.ch2wisp = async () => {
-  if (!once('ch2:tutWisp')) return;
-  await say('echo', 'A *Fogwisp*! It only takes shape when you round. Use *Lantern Beam* and pick the fog number that rounds to exactly its number.');
-  endTalk();
-};
-BATTLE_INTRO.ch2wispV = async () => {
-  if (!once('ch2:tutVeil')) return;
-  await say('echo', 'This one is *veiled*: its number is written in words. Use *Ledger Sight* first, like Marisol taught you!');
-  endTalk();
-};
-BATTLE_INTRO.ch2brute = async () => {
-  if (!once('ch2:tutBrute')) return;
-  await say('echo', 'A *Barnacle Brute*! Its armor is two numbers. Add them: every column you get right knocks off a plate. All at once is a Perfect Strike!');
-  endTalk();
-};
-BATTLE_INTRO.ch2rat = async () => {
-  if (!once('ch2:tutRat')) return;
-  await say('echo', '*Bilge Rats*, a whole swarm! Subtract to count how many are left. Regroup across the zeros, and don’t flip any digits.');
-  endTalk();
-};
-BATTLE_INTRO.ch2sealer = async () => {
-  ensurePortraits();
-  await say('ch2sealer', 'STAMP! TRAVELER, THREE SEALS GUARD THE BOARDING PASS. BREAK THEM, AND YOU MAY BOARD.');
-  await say('echo', 'Names, fog and balance: one seal for each thing we learned. There’s no clock. But every miss gives the Seal-Keeper a turn.');
-  endTalk();
-};
-AFTER.ch2crab = async () => {
-  if (!once('ch2:tutAfter')) return;
-  await say('echo', 'Nice! Riddles right on the first try earn the most XP. And Perfect Strikes drop *Shard Dust*: two of them earn Inspiration ✦.');
-  endTalk();
-};
 AFTER.ch2sealer = async () => {
   setFlag('ch2:trial'); raiseStat('Logic', 'Customs House trial passed'); advance();
   W().refresh();

@@ -16,7 +16,7 @@ import type { Riddle } from '../../learning/riddles';
 import type { SkillId, Tier } from '../../learning/skills';
 import { markup } from '../../ui/markup';
 import {
-  NEAREST, digitAt, expanded, fmt, fmtHi, genAddends, genCrabHp, genSubZeros, lookalikes, numLen, numberToWords, numberWith, placeOf, pow10, roundTo, unitsForm,
+  NEAREST, PLACES, digitAt, expanded, fmt, fmtHi, genAddends, genCrabHp, genSubZeros, lookalikes, numLen, numberToWords, numberWith, placeOf, pow10, roundTo, unitsForm,
 } from './numbers';
 import { addRiddle, digitPlaces, digitValueRiddle, estimateRiddle, judgeRiddle, roundRiddle, subRiddle, writeNumeralRiddle, type NumeralForm } from './riddles';
 
@@ -44,26 +44,40 @@ async function strike(f: Foe, dmg: number, o: { perfectOk?: boolean } = {}): Pro
 }
 
 /* ---------------- Tally Crabs (placeValue) ---------------- */
-interface CrabState { hp: number; max: number }
+interface CrabState { hp: number; max: number; clasp: number; closed: boolean }
 const FORM_BY_TIER: Record<Tier, NumeralForm> = { 1: 'units', 2: 'expanded', 3: 'words' };
 const formText = (n: number, form: NumeralForm): string => (form === 'units' ? unitsForm(n) : form === 'expanded' ? expanded(n) : numberToWords(n));
 
 const crabMode: BattleMode = {
-  init(f) { const hp = genCrabHp(tier('placeValue'), G.rng); Object.assign(f.s, { hp, max: hp }); },
-  hpHtml(f) { const s = f.s as unknown as CrabState; return top(f, s.hp, `<span class="ch2num">${fmt(s.hp)}</span>`) + bar(s.hp, s.max); },
-  commands: () => [{ id: 'read', label: 'Shell Read', sub: 'find its exact number' }, { id: 'pinch', label: 'Claw Pinch', sub: 'one digit’s value' }],
+  init(f) { const hp = genCrabHp(tier('placeValue'), G.rng); Object.assign(f.s, { hp, max: hp, clasp: G.rng.pick(digitPlaces(hp)), closed: true }); },
+  hpHtml(f) {
+    const s = f.s as unknown as CrabState;
+    return top(f, s.hp, `<span class="ch2num">${s.closed ? markup(fmtHi(s.hp,s.clasp)) : fmt(s.hp)}</span>`) + bar(s.hp, s.max) + `<div class="small ch2-clasp ${s.closed ? 'closed' : 'open'}">${s.closed ? `▣ Shell clasp · ${PLACES[s.clasp]} digit. Claw Pinch opens it.` : '◇ Shell open · match the remaining number.'}</div>`;
+  },
+  guide(f) {
+    const s=f.s as unknown as CrabState;
+    return s.closed ? {id:'claw-clasp',command:'pinch',text:'Use *Claw Pinch* on the glowing digit. Find its value to open the shell and stop the crab’s next attack.'} : {id:'shell-read',command:'read',text:'The shell is open! Use *Shell Read* to match its remaining number. An exact hit earns bonus treasure.'};
+  },
+  commands(f) { const s=f.s as unknown as CrabState; return [{ id: 'read', label: 'Shell Read', sub: s.closed ? 'open the clasp first' : 'finish its exposed number', disabled:s.closed }, { id: 'pinch', label: 'Claw Pinch', sub: s.closed ? 'open shell · stagger crab' : 'strike one digit’s value' }]; },
   async act(f, id) {
     const s = f.s as unknown as CrabState;
     if (id === 'pinch') {
-      const places = digitPlaces(s.hp);
-      const sel = await pickCards([{ items: places }], p => card(digitAt(s.hp, p) * pow10(p), markup(fmtHi(s.hp, p))), { total: 1, title: 'Pick a digit on its shell. You’ll strike for what that digit is worth.' });
-      if (!sel || !Array.isArray(sel)) return false;
-      const p = sel[0]!, q = { ...digitValueRiddle(s.hp, p, { scaffold: tier('placeValue') === 1 }), title: 'Claw Pinch' };
+      let p=s.clasp;
+      const opening=s.closed;
+      if(!opening){
+        const sel = await pickCards([{ items: digitPlaces(s.hp) }], place => card(digitAt(s.hp, place) * pow10(place), markup(fmtHi(s.hp, place))), { total: 1, title: 'Pick a digit. Strike for what that digit is worth.' });
+        if (!sel || !Array.isArray(sel)) return false;
+        p=sel[0]!;
+      }
+      const q = { ...digitValueRiddle(s.hp, p, { scaffold: tier('placeValue') === 1 }), title: opening ? 'Claw Pinch · break the clasp' : 'Claw Pinch' };
       const r = await ask(q, f.key);
-      if (!r.solved) { await scene().lunge(false); blog('The crab snaps its shell shut!'); return true; }
+      if (!r.solved) { await scene().lunge(false); f.correction=`That digit is in the ${PLACES[p]} place. Its value is ${digitAt(s.hp,p)} × ${fmt(pow10(p))} = ${fmt(q.answer.n)}. Try the next pinch.`; blog('The crab snaps its claws!'); return true; }
+      s.closed=false;
       await strike(f, q.answer.n);
-      return true;
+      if(opening&&!f.done){scene().pop('SHELL OPEN!', '#7deeff');blog('Clasp cracked! The crab staggers. Choose your next attack.');}
+      return !opening;
     }
+    if(s.closed){f.correction='The clasp protects its shell. Use Claw Pinch on the glowing digit first.';return false;}
     const form = FORM_BY_TIER[tier('placeValue')];
     const decoys = G.rng.shuffle(lookalikes(s.hp).filter(v => v !== s.hp)).slice(0, 2);
     const cards = G.rng.shuffle([s.hp, ...decoys]);
@@ -75,7 +89,7 @@ const crabMode: BattleMode = {
     await strike(f, v);
     return true;
   },
-  check(f) { const s = f.s as unknown as CrabState; return `Its shell says ${fmt(s.hp)}. *Shell Read*: find the card that's exactly ${fmt(s.hp)} for a Perfect Strike. *Claw Pinch* knocks off one digit's value.`; },
+  check(f) { return crabMode.guide!(f).text; },
 };
 
 /* ---------------- Fogwisps (roundWhole) ---------------- */
@@ -96,6 +110,7 @@ export function fogCards(hp: number, place: number, rand: (lo: number, hi: numbe
   return [within(hp), ...targets.map(within)];
 }
 const wispMode: BattleMode = {
+  guide(f) { const s=f.s as unknown as WispState; return s.veil ? {id:'ledger-sight',command:'sight',text:'Its number is hidden in words. *Ledger Sight* reveals it and keeps the wisp from attacking this turn.'} : {id:'lantern-beam',command:'beam',text:`Use *Lantern Beam*. Choose a number that rounds to its health at the nearest ${NEAREST[placeOf(s.place)]}.`}; },
   init(f) { const { hp, place } = wispNumber(tier('roundWhole')); Object.assign(f.s, { hp, max: hp, place, veil: !!f.def.veil }); },
   hpHtml(f) {
     const s = f.s as unknown as WispState;
@@ -118,12 +133,12 @@ const wispMode: BattleMode = {
       scene().setFoe('ch2-wispB');
       renderEHP(f); sfx('perfect'); scene().burst(930, 500, [0xc9b8f0, 0xffffff, 0xbfe6ff], 24);
       blog(`Ledger Sight! Its true number is ${fmt(s.hp)}. Now your Lantern Beam will find it.`);
-      return true;
+      return false; // A correct reveal earns a safe opening.
     }
     if (s.veil) {
       await scene().lunge(false);
       blog('Your beam slides right through the veil!');
-      await battleSay('echo', 'Hoo! Its number is written in *words*. Use Ledger Sight to read it first, like Marisol taught you.');
+      f.correction='Its number is hidden in words. Use Ledger Sight before Lantern Beam.';
       return true;
     }
     const cards = G.rng.shuffle(fogCards(s.hp, s.place, (a, b) => G.rng.int(a, b)));
@@ -153,6 +168,7 @@ function platesHtml(s: PlateState): string {
 }
 function platesMode(o: { cmd: string; sub: string; make(t: Tier): number[]; op: '+' | '−'; skill: SkillId; riddle(ns: number[], t: Tier): Riddle; regrowOn?: string; miss: string; check: string }): BattleMode {
   return {
+    guide:()=>({id:`plates-${o.skill}`,command:'go',text:o.op==='+'?'Add the numbers. Each correct column breaks an armor plate; the complete total finishes the attack.':'Subtract to count what remains. Regroup when the top digit is too small; each correct column breaks a plate.'}),
     init(f) {
       const ns = o.make(tier(o.skill)), max = o.op === '+' ? ns.reduce((a, b) => a + b, 0) : ns[0]! - ns[1]!;
       Object.assign(f.s, { hp: max, max, ns, op: o.op, stripped: Array<boolean>(numLen(max)).fill(false) });
@@ -217,6 +233,7 @@ function newClaim(s: KrakenState): void {
   s.weighed = false;
 }
 const krakenMode: BattleMode = {
+  guide(f) { const s=f.s as unknown as KrakenState;return f.phase===1 ? {id:'kraken-tentacles',command:'sever',text:'Subtract to cut each tentacle. When a top digit is too small, regroup before subtracting.'} : s.weighed ? {id:'kraken-total',command:'total',text:'You checked the claim. Now add the cargo exactly with *True Total*.'} : {id:'kraken-estimate',command:'weigh',text:'The Kraken makes a cargo claim. *Weigh the Claim*: estimate first, then decide whether its number makes sense.'}; },
   init(f) { Object.assign(f.s, { hp: 3, max: 3, left: 3, tent: newTentacle(), cargo: [], claim: 0, lie: true, weighed: false, place: 1000 }); },
   hpHtml(f) {
     const s = f.s as unknown as KrakenState;
@@ -249,7 +266,7 @@ const krakenMode: BattleMode = {
       if (r.mistakes.includes('smallerFromLarger') && s.left < 3) {
         s.left++; renderEHP(f); sfx('hurt');
         blog('A tentacle <span class="hl">regrows</span>!');
-        await battleSay('echo', 'Hoo! That answer took the smaller digit from the bigger one in each column. When the top digit is smaller, *regroup* instead. Watch out, the tentacle grew back!');
+        f.correction='Keep the top and bottom digits in their places. When the top digit is smaller, regroup before subtracting.';
       } else blog('The tentacle twists away!');
       return true;
     }
@@ -281,12 +298,12 @@ const krakenMode: BattleMode = {
     await scene().foeReform('ch2-krakenB', 1);
     sfx('hurt');
     blog('The Kraken grabs its ledger and starts shouting cargo totals!');
-    await battleSay('echo', 'It’s making up numbers! *Weigh the Claim* first: round to estimate, and see if its total makes sense.');
   },
 };
 
 /* ---------------- The Customs House trial ---------------- */
 const trialMode: BattleMode = {
+  guide:()=>({id:'customs-seals',command:'seal',text:'Break the customs seals with number names, rounding and checking a calculation. Take one riddle at a time.'}),
   init(f) { Object.assign(f.s, { seals: 3 }); },
   hpHtml(f) { const n = (f.s as { seals: number }).seals; return `<div class="top" data-hp="${n}"><b>${f.def.name}</b><span class="seals">${'◆'.repeat(n)}${'◇'.repeat(3 - n)}</span></div><div class="dim small">Break three customs seals by answering its riddles.</div>`; },
   commands: () => [{ id: 'seal', label: 'Break the seal', sub: 'answer its riddles' }],
