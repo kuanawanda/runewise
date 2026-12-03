@@ -27,12 +27,12 @@ const attempt = (id: string): Attempt => ({
 });
 
 describe('hero rules', () => {
-  it('levels up at the XP thresholds and heals', () => {
+  it('levels up at the XP thresholds and adds only the new capacity', () => {
     const h = newHero('A');
     h.hp = 5;
     const ev = gainXP(h, 60);
     expect(h.level).toBe(2);
-    expect(h.hp).toBe(h.maxHp);
+    expect(h.hp).toBe(11);
     expect(ev.some(e => e.type === 'levelUp')).toBe(true);
     gainXP(h, 500);
     expect(h.level).toBe(6);

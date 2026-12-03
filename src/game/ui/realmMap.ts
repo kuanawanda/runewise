@@ -80,22 +80,24 @@ function spotStyle(map: string, x: number, y: number): string {
 
 function regionHtml(): string {
   const w = world();
-  const lessons = Object.entries(SPOTS).filter(([id]) => LESSONS[id]);
+  const labels = currentChapter()?.lessonLabels ?? {};
+  const info = (id: string) => labels[id] ?? LESSONS[id]!;
+  const lessons = Object.entries(SPOTS).filter(([id]) => labels[id] || LESSONS[id]);
   const badges = lessons.map(([id, s], i) => {
-    const L = LESSONS[id]!, lit = lessonDone(id), seen = LAYOUT.find(l => l.id === s.map)!.seen();
+    const L = info(id), lit = lessonDone(id), seen = LAYOUT.find(l => l.id === s.map)!.seen();
     if (!seen) return '';
     return `<button type="button" class="mmbadge ${lit ? 'lit' : ''}" data-lesson="${id}" style="${spotStyle(s.map, s.x, s.y)}" title="${esc(L.title)}">${i + 1}</button>`;
   }).join('');
   const cp = G.save.checkpoint;
   const list = lessons.map(([id], i) => {
-    const L = LESSONS[id]!, lit = lessonDone(id);
+    const L = info(id), lit = lessonDone(id);
     return `<li class="${lit ? 'lit' : ''}"><b class="n">${i + 1}</b> <b>${esc(L.title)}</b> <span class="dim">${esc(L.place)}</span>${cp?.id === id ? ' <span class="tag cp">Checkpoint</span>' : ''}${lit ? ` <button type="button" class="qbtn" data-go="${id}">Travel</button>` : ' <span class="dim small">not yet</span>'}</li>`;
   }).join('');
   return `<div class="mmwrap"><canvas id="mmCanvas" width="${W_PX}" height="${H_PX}"></canvas>
       ${badges}<div class="mmhero" style="${spotStyle(w.map, w.x, w.y)}" aria-label="You are here"></div></div>
     <div class="mmkey small"><span><i class="k hero"></i>You</span><span><i class="k npc"></i>People</span><span><i class="k lit"></i>Lesson done (fast travel)</span><span><i class="k gate"></i>Lesson waiting</span><span><i class="k chest"></i>Chest</span><span><i class="k boss"></i>Boss</span></div>
     <ol class="mmlist">${list}</ol>
-    <p class="dim small">Every lesson is a checkpoint. If you lose a battle, you wake up at your last checkpoint and go over that lesson again, told a different way. Glimmer, items and progress since then rewind; what you learned doesn’t.</p>`;
+    <p class="dim small">${esc(currentChapter()?.checkpointNote ?? 'Every lesson is a checkpoint. If you lose a battle, you wake up at your last checkpoint and go over that lesson again, told a different way. Glimmer, items and progress since then rewind; what you learned doesn’t.')}</p>`;
 }
 
 /* ---------- realm view ---------- */

@@ -8,13 +8,13 @@ describe('levels', () => {
     expect(LEVEL_XP.length).toBeGreaterThanOrEqual(25);
     for (let i = 1; i < LEVEL_XP.length; i++) expect(LEVEL_XP[i]).toBeGreaterThan(LEVEL_XP[i - 1]!);
   });
-  it('each level up grants a talent pick and heals', () => {
+  it('each level up grants a talent pick and adds only its new HP', () => {
     const h = newHero('A');
     h.hp = 3;
     gainXP(h, 140);
     expect(h.level).toBe(3);
     expect(h.talentPicks).toBe(2);
-    expect(h.hp).toBe(h.maxHp);
+    expect(h.hp).toBe(15);
     expect(h.maxHp).toBe(30 + 2 * 6);
   });
 });
@@ -127,4 +127,13 @@ describe('gear, talents, currency', () => {
     expect(h.inspiration).toBe(3);
     expect(addInspiration(h)).toBe(0);
   });
+});
+
+it('the Sunbound Grimoire applies and removes its gear bonuses without changing learned stats',()=>{
+ const h=newHero('Robin'),stats={...h.stats},base=computeMaxHp(h);
+ h.owned.push('sunbound-grimoire');equip(h,'sunbound-grimoire');
+ expect(h.maxHp).toBe(base+4);expect(h.stats).toEqual(stats);
+ expect(checkBonuses(h,'Eloquence').some(b=>b.value===1&&b.label.includes('Sunbound'))).toBe(true);
+ expect(appearanceOf(h).hand?.style).toBe('book');
+ equip(h,'staff-crystal');expect(h.maxHp).toBe(base);expect(h.hp).toBeLessThanOrEqual(base);
 });

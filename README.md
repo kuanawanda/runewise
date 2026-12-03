@@ -2,11 +2,15 @@
 
 A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are spells, stats grow from real mastery, and an adaptive "game master" tunes difficulty to each player.
 
-**Status:** Grade 4, Chapter 1 (*The First Shard*) is playable: a walking map, turn-based battles, four lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
+**Status:** Four Grade 4 Number Road chapters and the three-adventure Story Loom opening are playable locally. Chapter 1 (*The First Shard*) includes: a walking map, turn-based battles, four lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`.
 
 Design docs: `docs/game-design.md` (progression, dice, currency, realms and roads, checkpoints), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
 
-**Lessons are Markdown** in `curriculum/` so teachers can review and edit them; see `curriculum/README.md`.
+**Story Road opening:** three connected solo reading adventures are now playable in the Story Loom. Choose Story Road when creating a hero, or visit it using the realm map. The first adventure teaches evidence spells, hints, combat and the Word Lantern, then returns automatically to the map. Saving throws and character choices follow in later adventures. Original published Aesop texts appear in short sections alongside the adventure. See `curriculum/grade4/story-loom/README.md` for US/England alignment, sources and design notes. Use `/?road=reading` to preselect this road, or `#story1` for a disposable preview.
+
+**Math and reading lessons are Markdown** in `curriculum/`, read directly by the game and the curriculum review page. See `curriculum/README.md` for the common structure and reading extensions. The Story Road's three editable scripts, curriculum notes and source snapshots are in `curriculum/grade4/story-loom/`.
+
+**Current balance and roadmap review:** `curriculum/grade4/mechanics/reading.md` describes shared HP scaling, food/rest and the proposed 15-adventure Story Road. `curriculum/grade4/mechanics/math.md` reviews all four math chapters. Open Combat & abilities in the curriculum review page for navigable cards. These notes distinguish implemented changes from future proposals.
 
 **More docs:**
 - `curriculum/grade4/SCOPE.md`: the grade 4 scope from primary sources (CCSS, NGSS, C3, state standards, England, Singapore, Australia, IB, Ontario).

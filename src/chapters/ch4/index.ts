@@ -142,7 +142,7 @@ async function hazelLesson(): Promise<void> {
   W().refresh();
   await say('ch4-hazel', 'The gate’s open. And {name}: the *Old Miller’s Sieve* still sits by the windmill. It sifts primes from the rest. Give it a try!');
   startQuest('ch4-sieve');
-  await say('echo', 'This is our last checkpoint before the Miller’s Scales and the Rat King. HP full. Let’s go!');
+  await say('echo', 'This is our last checkpoint before the Miller’s Scales and the Rat King. Check your HP and supplies before setting out.');
   endTalk();
 }
 RESUME['ch4-fair-shares'] = tammLesson;
@@ -323,11 +323,11 @@ BATTLE_INTRO.ch4scales = async () => {
 };
 AFTER.ch4scales = async () => {
   setFlag('ch4:trial'); raiseStat('Logic', 'Miller’s Scales balanced');
-  hero().hp = hero().maxHp; changed();
+  changed();
   setStep(MAIN, 5);
   W().refresh();
   await new Promise(r => setTimeout(r, 400));
-  await say('echo', 'The Scales balance! The bars lift, and you feel rested. The Rat King is through there.');
+  await say('echo', 'The Scales balance! The bars lift. Check your supplies before facing the Rat King.');
   endTalk();
 };
 AFTER.ch4king = async () => {

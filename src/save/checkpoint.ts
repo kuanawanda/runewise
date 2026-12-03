@@ -1,3 +1,4 @@
+import { emergencyHp } from '../hero/balance';
 /**
  * Lesson checkpoints. A lesson snapshots the hero and world as it begins, with
  * the hero standing in front of it. Losing a battle rewinds to that snapshot,
@@ -31,7 +32,7 @@ export function rewind(save: SaveFile): boolean {
   save.world = clone(cp.world);
   for (const [k, v] of Object.entries(stats)) save.hero.stats[k as keyof typeof stats] = Math.max(v, save.hero.stats[k as keyof typeof stats] ?? 0);
   Object.assign(save.world.counters, keep);
-  save.hero.hp = save.hero.maxHp;
+  save.hero.hp = emergencyHp(save.hero);
   return true;
 }
 

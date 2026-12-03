@@ -16,6 +16,7 @@
  *   - **Riddle (add 1/3 + 1/6):** Same or different denominators both work.
  *   - **Practice (simplify):** A riddle generated at the player's level.
  */
+import { lessonMarkdown } from './lessonMarkdown';
 import { F, gcd, isSimplest, type Frac } from '../learning/fraction';
 import { genSimplify, likeDen, twinPair } from '../learning/generators';
 import type { Rng } from '../learning/rng';
@@ -136,33 +137,15 @@ definePractice('addUnlike', (tier, rng) => {
 export const hasPractice = (skill: string): boolean => !!PRACTICE[skill];
 
 export function parseLesson(md: string, file = ''): Lesson {
-  const errors: string[] = [];
-  const text = md.replace(/\r\n/g, '\n');
-  const fm: Record<string, string> = {};
-  let body = text;
-  const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n?/);
-  if (fmMatch) {
-    for (const line of fmMatch[1]!.split('\n')) {
-      const kv = line.match(/^([A-Za-z]+):\s*(.*)$/);
-      if (kv) fm[kv[1]!] = kv[2]!.trim();
-    }
-    body = text.slice(fmMatch[0].length);
-  } else errors.push('missing front matter (the block between --- lines at the top)');
-
-  for (const k of ['id', 'title', 'chapter', 'order', 'skill']) if (!fm[k]) errors.push(`front matter is missing "${k}"`);
+  const { fm, lines, offset, heading, notes, errors } = lessonMarkdown(md);
   const skill = (fm.skill ?? 'simplify') as SkillId;
   if (fm.skill && !SKILL_IDS.includes(skill)) errors.push(`unknown skill "${fm.skill}" (use one of ${SKILL_IDS.join(', ')})`);
-
-  const lines = body.split('\n');
-  const heading = (lines.find(l => /^# /.test(l)) ?? '').replace(/^# /, '').trim();
-  const firstVariant = lines.findIndex(l => /^## /.test(l));
-  const notes = lines.slice(0, firstVariant < 0 ? lines.length : firstVariant).filter(l => !/^# /.test(l)).join('\n').trim();
 
   const variants: LessonVariant[] = [];
   let cur: LessonVariant | null = null;
   lines.forEach((raw, i) => {
     const line = raw.trimEnd();
-    const where = `line ${i + 1 + (fmMatch ? fmMatch[0].split('\n').length - 1 : 0)}`;
+    const where = `line ${i + 1 + offset}`;
     const vh = line.match(/^## Variant\s+([A-Za-z0-9]+)\s*(?:[·:—-]\s*)?(.*)$/);
     if (vh) { cur = { key: vh[1]!, name: vh[2]!.trim() || `Variant ${vh[1]}`, steps: [] }; variants.push(cur); return; }
     if (/^## /.test(line)) { errors.push(`${where}: section headings must look like "## Variant A · Name"`); cur = null; return; }

@@ -353,11 +353,11 @@ AFTER['ch3-imp'] = async () => {
 AFTER['ch3-proof'] = async () => {
   setFlag('ch3:trial'); raiseStat('Logic', 'Anvil of Proof');
   setStep('ch3-main', 6);
-  hero().hp = hero().maxHp; changed();
+  changed();
   W().refresh();
   await new Promise(r => setTimeout(r, 500));
   await say('ch3-proof', 'PROVEN. MY WARMTH IS YOURS.');
-  await say('echo', 'Logic went up, and the Anvil healed you all the way! Now the Wyrm. It’s at the top of the hall.');
+  await say('echo', 'Logic went up! Check your supplies before the Wyrm at the top of the hall.');
   endTalk();
 };
 AFTER['ch3-wyrm'] = async () => {

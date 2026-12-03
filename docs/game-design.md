@@ -81,8 +81,8 @@ Chapter 1 checks: fix the old bridge (Artifice), push through the thorns (Grit),
 ## 8b. Lessons, checkpoints and defeat ✅
 
 - **Lessons are required stops**: a person (Wren) or a rune gate across the path. Each one teaches a skill with a short script, two or three fixed riddles and one practice riddle made at the player's level. Chapter 1 has four: True names (Wren), the Gate of Sums, the Shrine's secret, the Gate of Wholes.
-- **Every lesson is a checkpoint**, snapshotted when the lesson begins. Finishing it restores HP.
-- **Losing a battle rewinds to the last checkpoint.** A short screen ("Echo carries you to safety") explains it; the hero wakes up in front of the lesson and takes it again in a **different variant** (never the one just played), then carries on.
+- **Every lesson is a checkpoint**, snapshotted when the lesson begins. Finishing it saves progress without restoring HP. Paid meals and portable food provide recovery; level-ups add only their new HP capacity.
+- **Losing a battle rewinds to the last checkpoint.** A short screen ("Echo carries you to safety") explains it; emergency recovery restores half maximum HP for free; the hero wakes up in front of the lesson and takes it again in a **different variant** (never the one just played), then carries on.
 - **Defeat rewinds the adventure, never the learning.** Rewound: Glimmer, items, XP and level, chests, quests and map progress since the checkpoint. Kept: the learner model, the learning log, the hero's stats, which variants were seen, and the learning tallies for reports (riddles, first tries, hints, Perfect Strikes, lessons, defeats).
 - **Lessons are written in Markdown** under `curriculum/` (format in `curriculum/README.md`), with at least three variants each. Tests check every file. The curriculum review page (`npx vite build --mode curriculum`) shows every lesson and variant with playable riddles, plus the rules tables, generated from the same files the game uses.
 

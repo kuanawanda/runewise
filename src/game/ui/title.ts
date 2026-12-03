@@ -10,6 +10,7 @@ import { heroLook, walkerSvg } from '../../art/walkers';
 import { rasterize } from '../textures';
 import { saveFromCode } from '../heroSheetIO';
 import { addMod, loaded, removeMod } from '../../content/mods';
+import { CHAPTERS } from '../chapters';
 
 export interface TitleResult { slot: number; save: SaveFile; isNew: boolean }
 
@@ -27,6 +28,7 @@ export function titleScreen(): Promise<TitleResult> {
     let slots: (SlotSummary | null)[] = [];
     let view: { kind: 'slots' } | { kind: 'new'; slot: number } | { kind: 'delete'; slot: number } | { kind: 'backup' } | { kind: 'restore' } | { kind: 'import' } | { kind: 'mods' } = { kind: 'slots' };
     let look: BaseLook = { ...DEFAULT_LOOK }, heroName = 'Juniper';
+    let startRoad = new URLSearchParams(location.search).get('road') === 'reading' || import.meta.env.VITE_START_ROAD === 'reading' ? 'reading' : 'math';
     let note = '';
     const done = (r: TitleResult): void => { el.hidden = true; el.innerHTML = ''; sfx('open'); resolve(r); };
 
@@ -49,6 +51,7 @@ export function titleScreen(): Promise<TitleResult> {
             <div class="small dim">Hair</div><div class="swatches">${sw('hair', HAIR_COLORS, look.hair[0])}</div>
             <div class="small dim">Skin</div><div class="swatches">${sw('skin', SKIN_TONES, look.skin[0])}</div>
             <div class="small dim">You can change your look and clothes any time in the Hero sheet.</div></div></div>
+          ${CHAPTERS.some(c => c.id === 'story1') ? `<label for="startRoad" class="small">Choose your first adventure</label><select id="startRoad"><option value="math" ${startRoad === 'math' ? 'selected' : ''}>Number Road · The First Shard</option><option value="reading" ${startRoad === 'reading' ? 'selected' : ''}>Story Road · The First Lumen Thread</option></select>` : ''}
           <div class="qrow center"><button type="submit" class="bigbtn" id="startBtn">Begin the quest</button><button type="button" class="qbtn" id="tBack">Back</button></div></form>`;
       } else if (view.kind === 'delete') {
         const s = slots[view.slot]!;
@@ -116,9 +119,17 @@ export function titleScreen(): Promise<TitleResult> {
       })());
       on('#tDelYes', () => void (async () => { if (view.kind === 'delete') await G.saves?.remove(view.slot); view = { kind: 'slots' }; await render(); })());
       const form = el.querySelector('#newForm') as HTMLFormElement | null;
+      const roadPicker = el.querySelector<HTMLSelectElement>('#startRoad');
+      if (roadPicker) roadPicker.onchange = () => { startRoad = roadPicker.value; };
       if (form && view.kind === 'new') {
         const slot = view.slot;
-        form.onsubmit = e => { e.preventDefault(); const n = ($('#nameIn') as HTMLInputElement).value.trim().slice(0, 12) || 'Juniper'; const sv = freshSave(n, slot); sv.hero.look = { ...look }; done({ slot, save: sv, isNew: true }); };
+        form.onsubmit = e => {
+          e.preventDefault(); const n = ($('#nameIn') as HTMLInputElement).value.trim().slice(0, 12) || 'Juniper';
+          const sv = freshSave(n, slot); sv.hero.look = { ...look };
+          const first = startRoad === 'reading' ? CHAPTERS.find(c => c.id === 'story1') : undefined;
+          if (first) Object.assign(sv.world, first.start);
+          done({ slot, save: sv, isNew: true });
+        };
       }
       const sel = el.querySelector('#bkSlot') as HTMLSelectElement | null;
       if (sel) sel.onchange = fillBackup;

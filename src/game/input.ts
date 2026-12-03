@@ -32,8 +32,13 @@ export function initInput(): void {
     if (typing(e.target)) return;
     const a = KEYMAP[e.code];
     if (!a) return;
-    if (DIRS.includes(a as Dir4)) { e.preventDefault(); press(a as Dir4); if (!e.repeat) emit(a); return; }
-    if (e.code === 'Space') e.preventDefault();
+    // Movement uses held state. A modal or blocked exit clears that state;
+    // keyboard autorepeat must not re-arm it before the player presses again.
+    if (DIRS.includes(a as Dir4)) { e.preventDefault(); if (!e.repeat) { press(a as Dir4); emit(a); } return; }
+    // Enter can open a modal and focus its first button during this event.
+    // Cancel the original world's default action so it cannot also activate
+    // that newly focused button and skip the first line of the tutorial.
+    if (e.code === 'Space' || (a === 'ok' && !(e.target instanceof HTMLElement && e.target.closest('button, a')))) e.preventDefault();
     if (!e.repeat) emit(a);
   });
   window.addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a && DIRS.includes(a as Dir4)) release(a as Dir4); });

@@ -98,6 +98,7 @@ function normalizeWorld(world: Json & { map: string }): WorldState {
     counters: isObj(world.counters) ? (world.counters as Record<string, number>) : {},
     quests: isObj(world.quests) ? (world.quests as WorldState['quests']) : {},
     checks: isObj(world.checks) ? (world.checks as WorldState['checks']) : {},
+    notes: isObj(world.notes) ? Object.fromEntries(Object.entries(world.notes).filter((entry): entry is [string, string] => typeof entry[1] === 'string').map(([key, value]) => [key, value.slice(0, 2000)])) : {},
   };
 }
 

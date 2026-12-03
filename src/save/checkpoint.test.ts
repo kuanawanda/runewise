@@ -28,7 +28,7 @@ describe('checkpoints', () => {
     expect(s.world.counters.defeats).toBe(1);
     expect(s.hero.glimmer).toBe(0);
     expect(s.hero.stats.Grit).toBe(3);
-    expect(s.hero.hp).toBe(s.hero.maxHp);
+    expect(s.hero.hp).toBe(Math.ceil(s.hero.maxHp/2));
   });
 
   it('can rewind to the same checkpoint more than once', () => {

@@ -23,17 +23,20 @@ export type GearSlot = 'head' | 'body' | 'hand' | 'cape' | 'charm' | 'boots';
 export const GEAR_SLOTS: GearSlot[] = ['head', 'body', 'hand', 'cape', 'charm', 'boots'];
 /** Built-in gear ids, plus any a chapter or mod pack adds with defineGear. */
 export type GearId = string;
-export type TalentId = 'lucky' | 'patience' | 'hearty' | 'glimmerSense' | 'keenEye' | 'bargain';
+export type TalentId = 'lucky' | 'patience' | 'hearty' | 'glimmerSense' | 'keenEye' | 'bargain' | 'lanternKeeper' | 'marginGuard' | 'threadkeeper';
+export const STORY_TALENTS: TalentId[] = ['lanternKeeper', 'marginGuard', 'threadkeeper'];
 
 export const ITEMS: Record<string, ItemDef> = {
-  bun: { name: 'Honey Bun', desc: 'Restores 15 HP', price: 10 },
+  'lantern-oil': { name: 'Lantern Oil', desc: 'Refills 3 Word Lantern charges', price: 2 },
+  bun: { name: 'Honey Bun', desc: 'Restores 15 HP', price: 10, healing: 15 },
+  'honey-cake': { name: 'Honey Cake', desc: 'Restores 35 HP', price: 20, healing: 35, minLevel: 6 },
   lens: { name: 'Lens of Clues', desc: 'Gain 1 Inspiration from battle Items without spending a turn', price: 15 },
   feather: { name: 'Phoenix Feather', desc: 'Retry a missed battle riddle without losing your turn', price: 40 },
   dust: { name: 'Shard Dust', desc: 'Dropped by Perfect Strikes. Fennick collects it.' },
   glowcap: { name: 'Glowcap', desc: 'A glowing mushroom. Wren wants three.' },
 };
 
-export interface ItemDef { name: string; desc: string; price?: number }
+export interface ItemDef { name: string; desc: string; price?: number; healing?: number; minLevel?: number }
 export const defineItem = (id: string, def: ItemDef): void => { ITEMS[id] = def; };
 /** An item's definition, with a plain fallback for ids from mods or newer saves. */
 export const itemDef = (id: string): ItemDef => ITEMS[id] ?? { name: id, desc: '' };
@@ -72,6 +75,7 @@ export const defineGear = (id: string, def: GearDef): void => { GEAR[id] = def; 
 export const gearDef = (id: string): GearDef => GEAR[id] ?? { name: id, slot: 'charm', desc: 'From a mod or a newer version of the game.', price: 0 };
 const cape = (name: string, desc: string, price: number, colors: [string, string]): GearDef => ({ name, slot: 'cape', desc, price, look: { slot: 'cape', colors } });
 export const GEAR: Record<string, GearDef> = {
+  'sunbound-grimoire': { name: 'Sunbound Grimoire', slot: 'hand', desc: '+4 max HP · +1 Eloquence and Lore checks. A gilded book freed from the Margin Mimic.', price: 0, hp: 4, checks: { Eloquence: 1, Lore: 1 }, look: { slot: 'hand', style: 'book', colors: ['#315ba5', '#172d66'], gem: '#ffdb72' } },
   abacus: { name: 'Copper Abacus', slot: 'charm', desc: '+1 to Logic checks', price: 60, checks: { Logic: 1 } },
   quill: { name: 'Owl Quill', slot: 'charm', desc: '+1 to Eloquence and Lore checks', price: 60, checks: { Eloquence: 1, Lore: 1 } },
   pebble: { name: 'Lucky Pebble', slot: 'charm', desc: '+1 to every check', price: 0, checks: { Logic: 1, Eloquence: 1, Insight: 1, Lore: 1, Artifice: 1, Grit: 1 } },
@@ -102,6 +106,9 @@ export const GEAR: Record<string, GearDef> = {
 for (const g of Object.values(GEAR)) g.source ??= 'base';
 
 export const TALENTS: Record<TalentId, { name: string; desc: string }> = {
+  lanternKeeper: { name: 'Lantern Keeper', desc: 'Your first new Word Lantern definition in each battle is free.' },
+  marginGuard: { name: 'Margin Guard', desc: 'Take 1 less damage from your first missed parry in each Story Road battle.' },
+  threadkeeper: { name: 'Threadkeeper', desc: 'Recover 1 clue after your first failed Thread Link in each battle.' },
   lucky: { name: 'Lucky Star', desc: '+1 to every dice check' },
   patience: { name: 'Owl’s Patience', desc: 'One free retry after a missed battle riddle, once per battle' },
   hearty: { name: 'Hearty', desc: '+8 max HP' },
@@ -173,9 +180,9 @@ export function computeMaxHp(h: Hero): number {
   return hp;
 }
 export function refreshMaxHp(h: Hero): void {
-  const before = h.maxHp;
   h.maxHp = computeMaxHp(h);
-  h.hp = Math.min(h.maxHp, Math.max(1, h.hp + Math.max(0, h.maxHp - before)));
+  // Wearing/learning HP bonuses raises capacity, never creates healing.
+  h.hp = Math.min(h.maxHp, Math.max(0, h.hp));
 }
 
 /** XP for a riddle: effort always earns something. */
@@ -193,8 +200,10 @@ export function gainXP(hero: Hero, amount: number): HeroEvent[] {
   while (hero.level < LEVEL_XP.length && hero.xp >= LEVEL_XP[hero.level]!) {
     hero.level++;
     hero.talentPicks++;
+    const previousMax=hero.maxHp;
     refreshMaxHp(hero);
-    hero.hp = hero.maxHp;
+    // A level adds its new capacity; it does not erase existing injuries.
+    if(hero.hp>0)hero.hp=Math.min(hero.maxHp,hero.hp+hero.maxHp-previousMax);
     events.push({ type: 'levelUp', level: hero.level, maxHp: hero.maxHp });
   }
   return events;
@@ -263,7 +272,7 @@ export function unequip(h: Hero, slot: GearSlot): void {
 
 /** Up to three talents to choose from, ones the hero doesn't have. */
 export function talentChoices(h: Hero, rand: () => number = Math.random): TalentId[] {
-  const pool = (Object.keys(TALENTS) as TalentId[]).filter(t => !h.talents.includes(t));
+  const pool = (Object.keys(TALENTS) as TalentId[]).filter(t => !STORY_TALENTS.includes(t) && !h.talents.includes(t));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j]!, pool[i]!]; }
   return pool.slice(0, 3);
 }

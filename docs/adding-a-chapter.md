@@ -48,3 +48,10 @@ scripts/bots/chN.js   a bot that plays the chapter from the #chN demo link
 - **Lessons are checkpoints, and defeat replays them** in a different variant. Each lesson needs at least three variants. `npm test` checks the files.
 - **Tone:** warm, short lines for 9–10-year-olds; Echo the owl is the guide. Never shame a mistake.
 - **Done means:** `npm run typecheck` and `npm test` pass; `npx vite build --mode game && node scripts/inline.mjs game` builds; `SCENARIO=chN node scripts/playtest.mjs` finishes the chapter with no page errors; and you looked at screenshots of each map and battle.
+
+
+## Reading authoring extension
+
+Story Road chapters use the common Markdown lesson envelope with `format: reading` and the script extensions in `curriculum/README.md`. The opening scripts are `curriculum/grade4/story-loom/01-first-thread.md` through `03-cloak-gate.md`. They appear alongside math in the curriculum review page and are the game's source of truth. `src/content/readingLessons.ts` validates and loads them; the chapter content adapter contains no authored lesson prose.
+
+Reading's `recovery: resume` keeps the current page and solved questions after a miss or rescue. It currently supports one Variant A. The multiple-replay-variant rule above describes the Number Road's rewind behavior, not a requirement to duplicate a reading text. Both recovery paths still save completed lessons as checkpoints. New reading variants or other saving-throw types require runner support and validation before their syntax is accepted.
