@@ -289,10 +289,19 @@ export function grid2(A: number, B: number, o: { fill?: boolean; shown?: (number
 
 /** Which cross terms an entry left out (for the Bellows Wyrm). Empty if none were missed. */
 export function missedCross(A: number, B: number, vals: Frac[], layout: Mult2Layout): number[] {
-  const cs = cells2(A, B), cross = [cs[1]!.value, cs[2]!.value], total = vals[4]?.n;
-  if (total === cs[0]!.value + cs[3]!.value) return cross;
-  if (layout === 'open') { const got = vals.slice(0, 4).map(v => v.n); return cross.filter(c => !got.includes(c)); }
-  return [1, 2].filter(i => vals[i]?.n === 0).map(i => cs[i]!.value);
+  const cs = cells2(A, B);
+  return missedCrossCells(A,B,vals,layout).map(i=>cs[i]!.value);
+}
+/** Cell indices preserve which cross term was omitted even when their values match. */
+export function missedCrossCells(A: number, B: number, vals: Frac[], layout: Mult2Layout): number[] {
+  const cs=cells2(A,B);
+  if(vals[4]?.n===cs[0]!.value+cs[3]!.value)return [1,2];
+  if(layout==='open'){
+    const got=vals.slice(0,4).map(v=>v.n), missing:number[]=[];
+    cs.forEach((c,i)=>{const at=got.indexOf(c.value);if(at>=0)got.splice(at,1);else if(c.cross)missing.push(i);});
+    return missing;
+  }
+  return [1,2].filter(i=>vals[i]?.n===0);
 }
 
 export function mult2Riddle(A: number, B: number, layout: Mult2Layout = 'grid'): Riddle {

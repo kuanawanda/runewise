@@ -1,0 +1,882 @@
+[
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "I’m Echo! Let’s zap that Ink Imp. Tap Word Spark.",
+    "file": "6bd2c11042a150f2.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.67
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Read this bit of story. Stuck on a word? Tap Word Lantern for a definition.",
+    "file": "78621260b5469b7b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 5.15
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Tap Reveal to spend 1 charge. Learned words have a cyan underline: hover or tap to remember.",
+    "file": "caeb9a7bacca839c.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 6.7
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "That meaning is yours. Back to battle, then hover or tap the underlined word to remember.",
+    "file": "9b0f3cf2a7ae15d5.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 5.9
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Your spell needs a word. Read this little piece of the story first.",
+    "file": "ed15da231e080525.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.22
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Tap the meaning that fits the story. Then cast your spell!",
+    "file": "aa2298ea1125a607.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.7
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "An ink attack! Read it, then choose your answer.",
+    "file": "5f19d0bb17740c96.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.15
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Tap the glowing words that prove your answer. Then block the ink!",
+    "file": "7fc619bd1c30d750.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.05
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Two clues! Thread Link is ready. Try it for a bigger hit!",
+    "file": "f18a3e89a5a8de08.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.83
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Choose the idea that fits the story. Then we’ll link it to some words.",
+    "file": "f3aa2dc4a15d38c1.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.42
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Tap the glowing words that explain your idea. Then cast Thread Link!",
+    "file": "b775a282da920c1e.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.5
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Nice hit! Now let’s hear what the Imp has to say.",
+    "file": "9ab99625cf18d6cc.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.23
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "That spell fizzled. You can still block the Imp’s attack!",
+    "file": "febe6432868aef2f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.73
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "You blocked it! That clue will help power Thread Link.",
+    "file": "7a296ac365f3f94b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.23
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "Oof, some ink got through. Let’s try your next spell.",
+    "file": "2696d987b22c55d7.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.27
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "You did it! You saved the story with its own words.",
+    "file": "6fc9f05d950572f8.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.33
+  },
+  {
+    "voice": "af_heart",
+    "role": "echo",
+    "text": "I’m Echo! Let’s zap that Ink Imp. Read this bit of story—there’s a clue hiding in those words!",
+    "file": "a7d89723ed4a0176.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 5.97
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "I’m Echo! Let’s zap that Ink Imp. Tap Word Spark.",
+    "file": "832a958df195213f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.2
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Read this bit of story. Stuck on a word? Tap Word Lantern for a definition.",
+    "file": "ebe4a53fbe1c4cd3.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 5.55
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Tap Reveal to spend 1 charge. Learned words have a cyan underline: hover or tap to remember.",
+    "file": "690755135fd81ad5.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 7.15
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "That meaning is yours. Back to battle, then hover or tap the underlined word to remember.",
+    "file": "ec8c1859d19b3c25.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 6.25
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Your spell needs a word. Read this little piece of the story first.",
+    "file": "cd22e5063513b076.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.55
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Tap the meaning that fits the story. Then cast your spell!",
+    "file": "3a560615386d9ee6.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.08
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "An ink attack! Read it, then choose your answer.",
+    "file": "26bab333cd733f34.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.45
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Tap the glowing words that prove your answer. Then block the ink!",
+    "file": "25338830901e7b24.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.4
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Two clues! Thread Link is ready. Try it for a bigger hit!",
+    "file": "0a4a81d2ef168892.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.08
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Choose the idea that fits the story. Then we’ll link it to some words.",
+    "file": "fef282827272730f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.83
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Tap the glowing words that explain your idea. Then cast Thread Link!",
+    "file": "7267d677a0a1c1ff.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.83
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Nice hit! Now let’s hear what the Imp has to say.",
+    "file": "72ac4faedd21c447.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.73
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "That spell fizzled. You can still block the Imp’s attack!",
+    "file": "ae0eed90c6abf119.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.03
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "You blocked it! That clue will help power Thread Link.",
+    "file": "ba38da8e16fa5c9a.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.55
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "Oof, some ink got through. Let’s try your next spell.",
+    "file": "d3c9c0e68053eb07.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.65
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "You did it! You saved the story with its own words.",
+    "file": "a55368177e28eb4b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.7
+  },
+  {
+    "voice": "af_bella",
+    "role": "echo",
+    "text": "I’m Echo! Let’s zap that Ink Imp. Read this bit of story—there’s a clue hiding in those words!",
+    "file": "6f147e11d466a0a5.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 6.4
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Mouse is angry. The Lion is frightened!”",
+    "file": "1121a9fe72f569fc.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.0
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Lion lets the Mouse go.”",
+    "file": "4de50a7781b45d5a.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.12
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“Exactly three hunters made this net!”",
+    "file": "099fdbe900d729f4.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.62
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Mouse only talks. She never frees the Lion!”",
+    "file": "4939815b816bd735.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.02
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The pitcher had no water in it!”",
+    "file": "ea20d8c85ea96c36.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.17
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“This Crow has rescued five lions!”",
+    "file": "9d24b70e00fdccfb.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.62
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Crow dropped pebbles into the pitcher.”",
+    "file": "22263b2bdf746838.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.6
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The pitcher was low and wide!”",
+    "file": "e61551f155f54f62.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.15
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Wind and Sun are brother and sister.”",
+    "file": "5e59d45e30275bc2.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.75
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Sun sends the cold blast!”",
+    "file": "5e4cca0c222b4af9.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.27
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The Wind blows hard, so he wins!”",
+    "file": "dd639049e396222f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.5
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“The cloak now hangs loosely from his shoulders.”",
+    "file": "5ff69112b18fb2f7.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.95
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "“He goes into the shade because he wants to get colder than ice!”",
+    "file": "72bf1701cbaa210e.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.92
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Gnat rests on the Bull's tail.",
+    "file": "f410042f0d9017ea.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.23
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Gnat rests for exactly an hour.",
+    "file": "0ba345ceb8d4669b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.4
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Bull noticed the visitor the whole time.",
+    "file": "9d1e06cef8da31f0.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.67
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Bull says it makes no difference to him.",
+    "file": "814d0afc0ee61a55.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.73
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fox reaches the grapes on his second try.",
+    "file": "36d7c944ff87175b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.92
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fox tries more than once.",
+    "file": "ede245885606c729.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.12
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fisherman catches a huge fish.",
+    "file": "04692cee1c4239c6.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.35
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fisherman lives on the fish he catches.",
+    "file": "1b62bf36bd894a04.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.62
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Boar wants to wait until danger comes.",
+    "file": "f83188cdb88a5996.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.75
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Boar names the enemy he will face.",
+    "file": "8eca26f60daf44ad.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.48
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fox wants the grapes.",
+    "file": "eb7517cdfc784706.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 1.8
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "There are exactly twelve grapes.",
+    "file": "a9117ed450279ce9.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.12
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The little Crab refuses to learn.",
+    "file": "7188d8a6c8330125.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.33
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Mother Crab asks him to walk forward.",
+    "file": "ae537b97585009c5.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.75
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fisherman lets the Fish swim away.",
+    "file": "a8d5ecc2fbfa453f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.48
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fish promises to be a better meal later.",
+    "file": "95b508cac87972dc.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.92
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The old Crab walks forward successfully.",
+    "file": "4da7eb1cc8eb4d72.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.7
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The old Crab falls when she turns her toes out.",
+    "file": "a57657e005efd22a.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.12
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Travellers rest in the shade.",
+    "file": "4614151b4ea82803.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.27
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "Both Travellers are wearing red hats.",
+    "file": "6117457ef9dea107.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.5
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Boar stops working when the Fox arrives.",
+    "file": "abedb0127469b6a9.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.83
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The Fox often wants to tease his neighbors.",
+    "file": "32cccc094afe857f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.75
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The tree says that it provides shade.",
+    "file": "b7a525410fd74fe1.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.38
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "The tree says it is full of oranges.",
+    "file": "0135f150018377ca.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.35
+  },
+  {
+    "voice": "am_puck",
+    "role": "imp",
+    "text": "You think you can catch my tricks? Prove it!",
+    "file": "4c7d10adb4074934.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.6
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Mouse is angry. The Lion is frightened!”",
+    "file": "49d2c95f5c921d1b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.48
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Lion lets the Mouse go.”",
+    "file": "f0607ae199c8cbee.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.75
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“Exactly three hunters made this net!”",
+    "file": "ca0f2b5101583e0d.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.55
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Mouse only talks. She never frees the Lion!”",
+    "file": "9b253e2c9fff8c62.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.85
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The pitcher had no water in it!”",
+    "file": "0e7dcc108ca5eb87.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.92
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“This Crow has rescued five lions!”",
+    "file": "20ea6b705ca09925.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.25
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Crow dropped pebbles into the pitcher.”",
+    "file": "3cb17d89842ca986.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.27
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The pitcher was low and wide!”",
+    "file": "3443275e3577166f.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.92
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Wind and Sun are brother and sister.”",
+    "file": "de4b110a2b9253ef.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.48
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Sun sends the cold blast!”",
+    "file": "59be9ed65fcd55f9.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.02
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The Wind blows hard, so he wins!”",
+    "file": "e409b759c4365c0b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.1
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“The cloak now hangs loosely from his shoulders.”",
+    "file": "d23c640c21746f7b.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.73
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "“He goes into the shade because he wants to get colder than ice!”",
+    "file": "bdc3de281c67eb44.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 4.4
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Gnat rests on the Bull's tail.",
+    "file": "4ac358f77f7c3687.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.05
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Gnat rests for exactly an hour.",
+    "file": "3ac486e736c68e47.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.25
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Bull noticed the visitor the whole time.",
+    "file": "939ae10ea8711791.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.7
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Bull says it makes no difference to him.",
+    "file": "6a7293fe03febf0c.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.52
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fox reaches the grapes on his second try.",
+    "file": "75cc4c4b71bf9336.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.8
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fox tries more than once.",
+    "file": "f36a99791ba2d085.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.73
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fisherman catches a huge fish.",
+    "file": "8d6745a9e4867b8c.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.15
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fisherman lives on the fish he catches.",
+    "file": "164116f2e96e281a.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.7
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Boar wants to wait until danger comes.",
+    "file": "ee2036f58dd9c770.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.62
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Boar names the enemy he will face.",
+    "file": "81e1ddab086341da.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.4
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fox wants the grapes.",
+    "file": "49286be48f3ba8b2.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.35
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "There are exactly twelve grapes.",
+    "file": "7fb8dfbe14c9da05.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.7
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The little Crab refuses to learn.",
+    "file": "5738f069423926b8.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.15
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Mother Crab asks him to walk forward.",
+    "file": "a80ddbbbc4d83c8c.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.5
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fisherman lets the Fish swim away.",
+    "file": "1477064d6c4c4a04.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.38
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fish promises to be a better meal later.",
+    "file": "f363b67b9b1e1850.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.85
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The old Crab walks forward successfully.",
+    "file": "b75c1bb206560303.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.35
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The old Crab falls when she turns her toes out.",
+    "file": "456d38bb821326bb.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.8
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Travellers rest in the shade.",
+    "file": "64fec428fe14add3.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 2.92
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "Both Travellers are wearing red hats.",
+    "file": "6a788d2872e686c4.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.45
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Boar stops working when the Fox arrives.",
+    "file": "3aa724efc234a8e7.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.52
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The Fox often wants to tease his neighbors.",
+    "file": "020b18617d91a568.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.48
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The tree says that it provides shade.",
+    "file": "16c55fff4ed8f92a.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.23
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "The tree says it is full of oranges.",
+    "file": "c6bf6d90595c922c.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.12
+  },
+  {
+    "voice": "bm_george",
+    "role": "imp",
+    "text": "You think you can catch my tricks? Prove it!",
+    "file": "e8b1abf0055c0695.mp3",
+    "model": "Kokoro-82M",
+    "seconds": 3.25
+  }
+]

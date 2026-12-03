@@ -1,14 +1,18 @@
+import { playRoadEncounter } from '../chapters/story1/encounters';
+import { playStoryLesson } from '../chapters/story1/reader';
+import { previewStoryLesson } from '../chapters/story1';
+import { STORY_LESSONS } from '../chapters/story1/content';
 /** Boots Runewise: saves, art, Phaser scenes, story hooks, title screen. */
 import './style.css';
 import * as Phaser from 'phaser';
 import { MAPS } from '../content/maps';
-import { learnTalent, refreshMaxHp } from '../hero/hero';
+import { LEVEL_XP, learnTalent, refreshMaxHp } from '../hero/hero';
 import { Saves } from '../save/saves';
 import { browserKV } from '../save/store';
 import { setPortraits, setTextSpeed } from '../ui/dialog';
 import { $ } from '../ui/markup';
 import { sfx } from './audio';
-import { ref } from './battle/battle';
+import { battle, ref } from './battle/battle';
 import { initInput, initTouch, onAction } from './input';
 import { portraitsFor, setArt } from './portraits';
 import * as quests from './quests';
@@ -101,7 +105,33 @@ async function boot(): Promise<void> {
 
   const W = (): WorldScene => game.scene.getScene('world') as WorldScene;
   const hash = location.hash.slice(1);
+  const mathPreview:Record<string,{chapter:string;foe:string;bg:string}>={
+    'math-fractions':{chapter:'ch1',foe:'e2',bg:'forest'},
+    'math-crab':{chapter:'ch2',foe:'ch2crab',bg:'ch2wharf'},
+    'math-wyrm':{chapter:'ch3',foe:'ch3-wyrm',bg:'ch3-forge'},
+    'math-chunks':{chapter:'ch4',foe:'ch4golem',bg:'ch4-granary'},
+  };
+  if(mathPreview[hash]){
+    const p=mathPreview[hash]!,c=CHAPTERS.find(c=>c.id===p.chapter);
+    if(c){
+      if(p.chapter==='ch1')await demoJump('forest',W);else await chapterDemo(c,true);
+      // Battle previews skip the teaching stops; grant only the move this preview needs.
+      const power=p.chapter==='ch3'?'Break Strike':p.chapter==='ch4'?'Chunk Cleave':undefined;
+      if(power&&!hero().powers.includes(power))hero().powers.push(power);
+      await battle(p.foe,p.bg);if(G.mode==='script')G.mode='explore';return;
+    }
+  }
   if (['forest', 'cave', 'report'].includes(hash)) { await demoJump(hash, W); return; }
+  if (['inkimp','bookmark','mimic','mimic-veteran','encounter'].includes(hash)) {
+    const chapter = CHAPTERS.find(c => c.id === 'story1')!;
+    await chapterDemo(chapter, true);
+    if(hash==='mimic-veteran'){hero().level=11;hero().xp=LEVEL_XP[10]!;refreshMaxHp(hero());hero().hp=hero().maxHp;hero().glimmer=50;hero().items['honey-cake']=2;changed();}
+    if(hash==='encounter')await playRoadEncounter('story-bookmark','preview');
+    else if(hash==='inkimp')await playStoryLesson(STORY_LESSONS[0]!);
+    else await previewStoryLesson(hash==='bookmark'?1:2);
+    if(G.mode==='script')G.mode='explore';
+    return;
+  }
   const demoCh = CHAPTERS.find(c => c.id === hash && c.demo);
   if (demoCh) { await chapterDemo(demoCh); return; }
 
@@ -115,16 +145,17 @@ async function boot(): Promise<void> {
   changed();
   const w = r.save.world;
   await W().goMap(w.map, w.x, w.y, w.dir);
-  if (r.isNew) { await saveNow('new'); await opening(); }
+  if (r.isNew && w.map === 'village') { await saveNow('new'); await opening(); }
   else G.mode = 'explore';
   renderHud();
 }
 
 /** #ch2, #ch3...: start a later chapter with a plausible hero. Nothing is saved. */
-async function chapterDemo(c: ChapterModule): Promise<void> {
+async function chapterDemo(c: ChapterModule, skipOpening = false): Promise<void> {
   G.demo = true;
   G.save = freshSave('Juniper', 0);
   c.demo!();
+  if (skipOpening) { setFlag(`${c.id}:started`); quests.startQuest(c.mainQuest); }
   refreshMaxHp(hero()); hero().hp = hero().maxHp;
   $('#hud').hidden = false;
   changed();

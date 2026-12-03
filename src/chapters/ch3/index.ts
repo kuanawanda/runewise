@@ -107,7 +107,6 @@ async function kesLesson(): Promise<void> {
   setStep('ch3-main', 4);
   W().refresh();
   await say('ch3-kes', 'There! I opened the sluice, and the slag wall to the east has cooled and crumbled. The Great Anvil Hall is past the golems.');
-  await say('echo', '*Break Strike* is yours: split a number, hit with each part. Ingot Golems crack along their places!');
   endTalk();
 }
 async function gateHall(): Promise<void> {
@@ -179,6 +178,8 @@ const TALK: Record<string, () => Promise<void>> = {
 
 /* ---------------- places and things ---------------- */
 const INTERACT: Record<string, () => Promise<void>> = {
+  async 'ch3-docksSign'() { await say(null, '↓ Brightwater Docks · Downhill to the sea.'); },
+  async 'ch3-millSign'() { await say(null, '→ Millbrook Village · Cross the iron bridge after relighting the Forge.'); },
   async 'ch3-mineSign'() { await say(null, '→ Emberdeep Mine. Mind the lava. ← Anvilridge'); },
   async 'ch3-forgeHouse'() { await say(null, flag('ch3:restored') ? 'Brannoc’s forge roars, white-hot.' : 'Brannoc’s forge. The hearth glows, but only just.'); },
   async 'ch3-cottage'() { await say(null, 'A stone cottage with a slate roof. Everyone’s out by the forge.'); },
@@ -311,53 +312,21 @@ function bossPortraits(): void {
 async function bossScene(): Promise<void> {
   bossPortraits();
   await say('ch3-wyrm', 'HHHHFFF… WHO DISTURBS MY NEST? THIS FIRE IS *MINE*. I BREATHE IT TEN TIMES, A HUNDRED TIMES, A THOUSAND!');
-  await say('echo', 'It aims its fire with *powers of ten*! Count the zeros, {name}. Then watch out for its scales.');
   endTalk();
   await battle('ch3-wyrm', 'ch3-hall');
 }
 
 /* ---------------- battle hooks ---------------- */
-BATTLE_INTRO['ch3-imp'] = async () => {
-  if (flag('ch3:tutImp')) return; setFlag('ch3:tutImp');
-  await say('echo', 'A Cinder Imp! Its health is a number of sparks. Choose *Spark Strike*, then pick a card.');
-  await say('echo', 'A card that makes *exactly* its health is a *Perfect Strike*. Careful: some cards say "more than", and that means add!');
-  endTalk();
-};
-BATTLE_INTRO['ch3-gremlin'] = async () => {
-  if (flag('ch3:tutGremlin')) return; setFlag('ch3:tutGremlin');
-  await say('echo', 'A Zero Gremlin! It hides behind zeros. Multiply the digits, then count the zeros to find the card that matches its health.');
-  endTalk();
-};
-BATTLE_INTRO['ch3-golem'] = async () => {
-  if (flag('ch3:tutGolem')) return; setFlag('ch3:tutGolem');
-  await say('echo', 'An Ingot Golem, covered in armor plates! *Break Strike*: every right partial product cracks a plate, and the total finishes it.');
-  endTalk();
-};
-BATTLE_INTRO['ch3-mimic'] = async () => {
-  if (flag('ch3:tutMimic')) return; setFlag('ch3:tutMimic');
-  await say('echo', 'That’s no anvil, it’s a *Slag Mimic*! Its grid has a wrong cell, so its number is a lie. *Find the Flaw* first.');
-  endTalk();
-};
-BATTLE_INTRO['ch3-proof'] = async () => {
-  bossPortraits();
-  await say('ch3-proof', 'CLANG. PROVE YOUR CRAFT, SMITH-FRIEND. BREAK THREE SEALS.');
-  await say('echo', 'Each seal is a riddle. Take your time: there’s no clock. But every miss gives the Anvil a turn to strike.');
-  endTalk();
-};
+BATTLE_INTRO['ch3-proof'] = async () => { bossPortraits(); };
 BATTLE_INTRO['ch3-wyrm'] = async () => { bossPortraits(); };
-AFTER['ch3-imp'] = async () => {
-  if (flag('ch3:tutImpB')) return; setFlag('ch3:tutImpB');
-  await say('echo', 'Nice! Perfect Strikes drop *Shard Dust*, and every two earn *Inspiration* ✦ for dice rolls.');
-  endTalk();
-};
 AFTER['ch3-proof'] = async () => {
   setFlag('ch3:trial'); raiseStat('Logic', 'Anvil of Proof');
   setStep('ch3-main', 6);
-  hero().hp = hero().maxHp; changed();
+  changed();
   W().refresh();
   await new Promise(r => setTimeout(r, 500));
   await say('ch3-proof', 'PROVEN. MY WARMTH IS YOURS.');
-  await say('echo', 'Logic went up, and the Anvil healed you all the way! Now the Wyrm. It’s at the top of the hall.');
+  await say('echo', 'Logic went up! Check your supplies before the Wyrm at the top of the hall.');
   endTalk();
 };
 AFTER['ch3-wyrm'] = async () => {
@@ -440,6 +409,7 @@ export const CH3: ChapterModule = {
     { id: 'ch3-mine', x: 370, y: 66, seen: () => flag('ch3:mine') },
     { id: 'ch3-hall', x: 800, y: 46, seen: () => flag('ch3:hall') },
   ],
+  way: 'take the uphill road north from Brightwater Docks',
   complete: () => isDone('ch3-main'),
   report: { skills: SKILLS3, heading: 'The Forge burns bright again' },
   doneFlags: {

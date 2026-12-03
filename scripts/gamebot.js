@@ -124,6 +124,7 @@
     const shown = ['#dialog', '#quiz', '#panel', '#hand', '#cmd', '#end', '#defeat', '#title', '#blog'].filter(vis).join(',');
     log('settle gave up; mode', R.G.mode, '| visible:', shown || 'none', '| dialog:', ($('#dline')?.textContent || '').slice(0, 80), '| panel:', ($('#panel h2')?.textContent || '').slice(0, 40), '| map', R.world()?.def?.id, R.G.save.world.x, R.G.save.world.y);
     await halt('stall');
+    throw new Error(`UI stalled in ${R.G.mode} on ${R.world()?.def?.id}`);
   }
 
   // ---------- moving around ----------
@@ -148,7 +149,26 @@
   const plug = window.__botScenarios?.[window.__BOT_SCENARIO];
   if (plug) {
     try {
-      for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.mode === 'explore' && vis('#hud')); i++) await sleep(100);
+      if (['story','progression'].includes(window.__BOT_SCENARIO)) {
+        const store='qa-'+window.__BOT_SCENARIO;
+        for(let i=0;i<1200 && !(window.__rwg && vis('#title') && $('#tImport'));i++)await sleep(100);
+        R=window.__rwg;
+        const resume=sessionStorage.getItem(store+'-resume');
+        if(window.__BOT_SCENARIO==='progression'&&JSON.parse(resume||'null')?.restoreSave){
+          $('#tRestore').click();await sleep(100);$('#rsText').value=JSON.parse(resume).restoreSave;$('#rsSlot').value=sessionStorage.getItem(store+'-slot');$('#rsGo').click();
+          for(let i=0;i<100&&!$(`[data-cont="${sessionStorage.getItem(store+'-slot')}"]`);i++)await sleep(100);
+          $(`[data-cont="${sessionStorage.getItem(store+'-slot')}"]`).click();
+        } else if(window.__BOT_SCENARIO==='progression'&&JSON.parse(resume||'null')?.importCode){
+          $('#tImport').click();await sleep(100);$('#imText').value=JSON.parse(resume).importCode;$('#imGo').click();
+        } else if(resume) $(`[data-cont="${sessionStorage.getItem(store+'-slot')}"]`).click();
+        else {
+          const fresh=$('[data-new]'); if(!fresh)throw new Error('No empty synthetic save slot');
+          sessionStorage.setItem(store+'-slot',fresh.dataset.new);fresh.click();
+          for(let i=0;i<100&&!$('#nameIn');i++)await sleep(100);
+          $('#nameIn').value='Robin';$('#startRoad').value=window.__BOT_SCENARIO==='story'?'reading':'math';$('#startRoad').dispatchEvent(new Event('change'));$('#startBtn').click();
+        }
+      }
+      for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.save && vis('#hud')); i++) await sleep(100);
       await sleep(800); await settle();
       log('scenario', window.__BOT_SCENARIO, 'start; map', R.world().def.id);
       await plug(bot);
@@ -158,7 +178,7 @@
   }
 
   async function caveScenario() { // starts from the #cave demo shortcut
-    for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.mode === 'explore' && vis('#hud')); i++) await sleep(100);
+    for (let i = 0; i < 1200 && !((R = window.__rwg) && R.G.save && vis('#hud')); i++) await sleep(100);
     await sleep(800); await settle();
     log('cave scenario start; map', R.world().def.id, 'mode', R.G.mode);
     await halt('cave');
@@ -230,6 +250,7 @@
     log('boss flag', R.flag('boss'));
     await use(11, 4, 'up');     // rebuild the Lumen -> finale -> report
     log('restored', R.flag('restored'), 'quest', R.quests.questLine());
+    if (!R.flag('restored') || !R.flag('boss')) throw new Error('Chapter 1 finale did not complete');
     await use(18, 10, 'left');  // Wren (in the square after the finale): glowcaps turn-in if 3
     await use(12, 9, 'up');     // bounties: claim
     const h = R.hero(), w = R.G.save.world;

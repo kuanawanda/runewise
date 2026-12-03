@@ -6,7 +6,7 @@ import { F } from '../../learning/fraction';
 import { addLikeRiddle } from '../../learning/riddles';
 import { takeHintOffer } from '../../learning/learner';
 import { askRiddle } from '../../ui/riddle';
-import { AFTER, BATTLE_INTRO, battle } from '../battle/battle';
+import { AFTER, battle } from '../battle/battle';
 import '../battle/fractions';
 import { RESUME, lessonDone, playLesson } from '../lessons';
 import { checkLocked, checkCrit, checkPassed, skillCheck, type CheckDef } from '../checks';
@@ -143,8 +143,8 @@ async function gateSums(): Promise<void> {
   await playLesson('rune-combo');
   sfx('open'); W().refresh();
   setStep('lumen', 3);
-  await say('echo', 'The gate is open! Shardlings live past here. Walk into one to battle, and use your *Rune Combo*.');
-  if (!flag('keysTip')) { setFlag('keysTip'); await say('echo', 'Open your *Hero sheet* with C, your *Journal* with J, the *Map* with M, and my *Brain* view with B to see how the game adapts to you.'); }
+  toast('Gate open · use Rune Combo against a Shardling', 'teal');
+  setFlag('keysTip');
   endTalk();
 }
 
@@ -164,7 +164,7 @@ async function gateWholes(): Promise<void> {
   if (lessonDone('one-whole')) return;
   await playLesson('one-whole');
   sfx('open'); W().refresh();
-  await say('echo', 'The door is open. I can feel the Gloomshard up ahead. Your HP is full; let’s go!');
+  await say('echo', 'The door is open. Check your HP and supplies before the Gloomshard!');
   endTalk();
 }
 
@@ -358,44 +358,11 @@ async function onStep(map: string, x: number, y: number): Promise<void> {
 
 async function bossScene(): Promise<void> {
   await say('gloom', 'MINE. ALL THE PIECES ARE *MINE*.');
-  await say('echo', 'That’s the biggest shard, {name}! Its pieces are cut every which way. *Twin Strike* time!');
   endTalk();
   await battle('boss', 'cave');
 }
 
 /* ---------------- battle hooks ---------------- */
-type FracFoe = { hp: { n: number }; disp: number; D: number; k: number };
-BATTLE_INTRO.e1 = async foe => {
-  if (flag('tut1')) return; setFlag('tut1');
-  const f = foe.s as unknown as FracFoe;
-  const h = f.hp.n * (f.disp / f.D);
-  await say('echo', `Its health bar is a *fraction bar*. It has [${h}/${f.disp}] left.`);
-  await say('echo', `Choose *Rune Combo*, pick two runes, and add them. Hit exactly [${h}/${f.disp}] for a *Perfect Strike* and bonus loot!`);
-  endTalk();
-};
-BATTLE_INTRO.e2 = async foe => {
-  if (flag('tut2')) return; setFlag('tut2');
-  const f = foe.s as unknown as FracFoe;
-  await say('echo', `This one is *disguised*. Its bar says [${f.hp.n * f.k}/${f.disp}], but that’s not its true name.`);
-  await say('echo', 'Use *True Sight* first, like Wren taught you. Then your runes will bite.');
-  endTalk();
-};
-BATTLE_INTRO.warden = async () => {
-  await say('warden', 'TRAVELER. BREAK THREE SEALS, AND THE CAVE SHALL OPEN.');
-  await say('echo', 'Each seal is a riddle. Take your time: there’s no clock. But every miss gives the Warden a turn to strike.');
-  endTalk();
-};
-BATTLE_INTRO.e3 = async () => {
-  if (flag('tut3') || !hero().powers.includes('Twin Strike')) return; setFlag('tut3');
-  await say('echo', '*Twin Strike* time! You pick one rune, I pick one. Our runes are cut differently, so we re-slice them to match before we add.');
-  endTalk();
-};
-AFTER.e1 = async () => {
-  if (flag('tut1b')) return; setFlag('tut1b');
-  await say('echo', 'Nice! Solving riddles earns XP, and right on the first try earns the most. A miss earns just 1. And look: *Glimmer* ◆. Spend it at Wren’s bakery or Fennick’s shop.');
-  await say('echo', 'Perfect Strikes also drop *Shard Dust*, and every two of them earn *Inspiration* ✦ for dice rolls.');
-  endTalk();
-};
 AFTER.warden = async () => {
   setFlag('trial'); raiseStat('Logic', 'trial passed');
   W().refresh();

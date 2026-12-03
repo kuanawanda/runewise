@@ -1,9 +1,13 @@
+import { ENCOUNTER_PASSAGES } from '../chapters/story1/encounters';
 /**
  * Curriculum review page: every Chapter 1 lesson (all variants) with playable
  * riddles, the chapter flow, and the game rules, rendered from the same files
  * the game uses (curriculum/*.md and the rules tables). Build:
  *   npx vite build --mode curriculum && node scripts/inline.mjs curriculum
  */
+import { mechanicsHtml, showMechanicRoute } from './mechanicsReview';
+import { readingLessonList } from '../content/readingLessons';
+import { readingLessonCard, handleReadingReviewClick } from './readingReview';
 import { CHECKS, FLOW, type CheckInfo } from '../content/chapter1';
 import { GRADE4, ROADS } from '../content/campaign';
 import { LESSONS, buildRiddle, lessonList, practiceFor, type Lesson, type LessonStep } from '../content/lessons';
@@ -125,18 +129,18 @@ function rulesHtml(): string {
   return `<div class="grid2">
     <div class="card rule"><h3>Two kinds of progress</h3>
       <p><b>Level and XP</b> come from effort. They raise max HP (${BASE_HP} at level 1, +${HP_PER_LEVEL} per level) and give a talent pick.</p>
-      <p><b>Stats</b> come only from proving mastery: passing the chapter trial (+1 Logic), beating the boss (+1 Logic), and Grit for keeping going after misses. A stat of 6 means something.</p></div>
+      <p><b>Stats</b> also reflect adventure progression and practice rewards. Supported trials are not validated mastery assessments. The Story Road opening does not raise Eloquence for completion.</p></div>
     <div class="card rule"><h3>XP per riddle</h3>
       <div class="scroll"><table><tbody>
         <tr><td>Solved on the first try</td><td class="num">${xpForRiddle('ok')}</td></tr>
         <tr><td>Solved with a hint or after a miss</td><td class="num">${xpForRiddle('hint')}</td></tr>
         <tr><td>Named in simplest form when not required</td><td class="num">+${xpForRiddle('ok', true) - xpForRiddle('ok')}</td></tr>
-        <tr><td>Each miss</td><td class="num">${XP_PER_MISS}</td></tr>
+        <tr><td>Effort per completed question interaction (capped)</td><td class="num">${XP_PER_MISS}</td></tr>
       </tbody></table></div>
       <p class="small muted">A miss still counts for something, but guessing earns far less than solving.</p></div>
   </div>
   <div class="card"><h3>Level curve</h3><div class="scroll"><table><thead><tr><th>Level</th>${LEVEL_XP.slice(1, 11).map((_, i) => `<th class="num">${i + 2}</th>`).join('')}</tr></thead><tbody><tr><td>Total XP</td>${lv}</tr></tbody></table></div></div>
-  <div class="card rule"><h3>Defeat and checkpoints</h3>
+  <div class="card rule"><h3>Defeat and checkpoints · Number Road</h3>
     <p>Every lesson is a checkpoint, saved as the lesson begins. Losing a battle (0 HP) shows a short “Echo carries you to safety” screen, then rewinds to the last checkpoint: the hero stands in front of the lesson again and takes it in a <b>different variant</b> before going on.</p>
     <p><b>Rewinds:</b> Glimmer, items, XP, level, chests, quests and the map since the checkpoint. <b>Kept:</b> the learner model and the full learning log, the hero’s stats, which variants the player has seen, and the learning tallies (${LEARNING_COUNTERS.join(', ')}). Finishing a checkpoint lesson restores HP.</p></div>
   <div class="card rule"><h3>Riddles get harder (and easier) on their own</h3>
@@ -148,7 +152,7 @@ function rulesHtml(): string {
     <h3 style="margin-top:14px">Chapter 1 checks</h3>${checksTable()}
     <h3 style="margin-top:14px">What each stat does in the world</h3>
     <div class="scroll"><table><tbody>${(Object.keys(STATS) as StatId[]).map(s => `<tr><td><b>${s}</b></td><td>${esc(STATS[s])}</td><td><b>${FIELD_VERBS[s].verb}</b>: ${esc(FIELD_VERBS[s].desc)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="card rule"><h3>Foes</h3><p>A foe’s health is a fraction bar. A hit that matches its health exactly is a <b>Perfect Strike</b>: bonus Glimmer and Shard Dust, and every second one earns Inspiration. Foes strike back after every turn, so misses cost HP.</p>${foesTable()}</div>
+  <div class="card rule"><h3>Foes · Number Road</h3><p>A foe’s health is a fraction bar. A hit that matches its health exactly is a <b>Perfect Strike</b>: bonus Glimmer and Shard Dust, and every second one earns Inspiration. Foes strike back after every turn, so misses cost HP.</p>${foesTable()}</div>
   <div class="grid2">
     <div class="card rule"><h3>Glimmer ◆: what it buys</h3><p class="small muted">Earned in play only. There is no way to buy it.</p>
       <div class="scroll"><table><tbody>${Object.values(ITEMS).filter((i): i is NonNullable<typeof i> => !!i?.price).map(i => `<tr><td><b>${esc(i.name)}</b><div class="muted small">${esc(i.desc)}</div></td><td class="num">${i.price}</td></tr>`).join('')}
@@ -181,25 +185,68 @@ function gradeHtml(): string {
 
 /* ---------- page ---------- */
 const lessons = lessonList();
+const readingLessons = readingLessonList();
 const chapterNums = [...new Set(lessons.map(l => l.chapter))].sort((a, b) => a - b);
 const regionOf = (n: number): string => GRADE4.chapters.find(c => c.road === 'math' && c.n === n)?.region ?? `Chapter ${n}`;
+const indexLink = (id: string, title: string, detail: string, n: number): string => `<a class="lesson-index-card" href="#lesson-${esc(id)}"><span class="lesson-number">${n}</span><span><b>${esc(title)}</b><small>${esc(detail)}</small></span><span aria-hidden="true">→</span></a>`;
 app.innerHTML = `<header class="top">
     <div class="eyebrow">Runewise · curriculum review</div>
-    <h1>Grade 4 · The Number Road</h1>
-    <p class="lede">The lessons kids see (every version), the riddles with Echo’s hints and the feedback for each mistake, and the game rules around them, for ${chapterNums.map(n => regionOf(n)).join(', ')}. Every riddle on this page can be tried.</p>
+    <h1>Grade 4 curriculum</h1>
+    <p class="lede">Explore each road’s combat abilities or choose a lesson to review its story, questions and hints.</p>
   </header>
-  <div class="callout"><b>How to suggest changes</b>
-    <ol><li>Leave a comment right on this page, on any line or riddle.</li>
-      <li>Or edit a lesson’s Markdown file on GitHub (each lesson links to its file). The format is explained in <a href="${REPO}/blob/main/curriculum/README.md" target="_blank" rel="noopener">curriculum/README.md</a>; the automatic tests catch typos.</li>
-      <li>Or just describe the change to Claude in chat.</li></ol></div>
-  <nav class="tabs" aria-label="Sections"><a href="#flow">Chapter flow</a><a href="#lessons">Lessons (${lessons.length})</a><a href="#rules">Game rules</a><a href="#grade">The whole grade</a></nav>
-  <section id="flow"><h2>Chapter flow: Whisperwood</h2><div class="card">${flowHtml()}</div></section>
-  <section id="lessons"><h2>Lessons</h2><p class="muted">Each lesson has at least three variants. A player sees one; if they’re defeated later, they come back and get a different one. “Practice” lines are generated at the player’s level.</p>${chapterNums.map(n => `<h3 class="chaphead">Chapter ${n} · ${esc(regionOf(n))}</h3>` + lessons.filter(l => l.chapter === n).map(lessonCard).join('')).join('')}</section>
-  <section id="rules"><h2>Game rules</h2>${rulesHtml()}</section>
-  <section id="grade"><h2>The whole grade</h2><div class="card">${gradeHtml()}</div></section>`;
+  <nav class="tabs road-tabs" aria-label="Choose a road or reference"><a href="#reading" data-road="reading">Story Road <small>Reading · ${readingLessons.length} lessons</small></a><a href="#math" data-road="math">Number Road <small>Math · ${lessons.length} lessons</small></a><a href="#mechanics" data-road="mechanics">Combat & abilities <small>Moves · effects · design notes</small></a><a href="#rules" data-road="rules">Game rules</a><a href="#grade" data-road="grade">Whole grade</a></nav>
+  <div class="lesson-toolbar" id="lesson-toolbar" hidden><a id="back-to-road" href="#reading">← All reading lessons</a><label>Jump to lesson <select id="lesson-jump" aria-label="Jump to lesson"></select></label><a id="lesson-mechanics" href="#mechanics-reading">Combat & abilities →</a><div class="lesson-paging"><a id="previous-lesson">← Previous</a><a id="next-lesson">Next →</a></div></div>
+  <section id="reading" data-review-view="reading"><div data-review-index="reading"><div class="review-intro"><div><div class="eyebrow">Reading & writing</div><h2>Story Road · The Story Loom</h2><p>Three connected adventures: learn the reading spells, help a small ally, then challenge the Margin Mimic.</p></div><span class="review-count">3 lessons</span></div><a class="mechanic-entry" href="#mechanics-reading"><b>Explore Story Road combat & abilities →</b><span>Quote Blade · Thread Link · Word Spark · Items</span></a><a class="mechanic-entry" href="#reading-encounters"><b>Review the roaming encounter bank</b><span>Passages · answer explanations · source links</span></a><div class="lesson-index">${readingLessons.map((l, i) => indexLink(l.id, l.title, l.text.title, i + 1)).join('')}</div><details class="review-help"><summary>About these lessons and how to review</summary><p>Both roads load their lessons from Markdown. Reading uses original published passages, evidence selection, choices and reflections. These opening adventures have one Variant A and resume after a rescue.</p><p>Each lesson includes a Markdown download. Describe suggested edits in chat, using its lesson title and question. The reading files have not been published to GitHub yet.</p></details></div>${readingLessons.map(readingLessonCard).join('')}<section id="reading-encounters"><h2>Roaming encounter bank</h2><p>12 source excerpts · 60 authored challenges · 12 enemies on the maps. These are short optional fights between story gates. Once all passages have appeared, repeats are review.</p>${ENCOUNTER_PASSAGES.map(l=>`<details class="review-help"><summary>${l.text.title} · passage ${l.order} · ${l.text.pages[0]!.sentences.join(" ").split(/\s+/).length} words</summary>${readingLessonCard(l).replace(`id="lesson-${l.id}"`,`id="encounter-${l.id}"`)}</details>`).join('')}</section></section>
+  <section id="math" data-review-view="math" hidden><div data-review-index="math"><div class="review-intro"><div><div class="eyebrow">Math</div><h2>The Number Road</h2><p>Choose a chapter and lesson. Each lesson includes its alternate replay variants and playable practice questions.</p></div><span class="review-count">${lessons.length} lessons</span></div><a class="mechanic-entry" href="#mechanics-math"><b>Explore Number Road combat & abilities →</b><span>True Sight · Rune Combo · Twin Strike · chapter-specific moves</span></a>${chapterNums.map(n => `<h3 class="chaphead">Chapter ${n} · ${esc(regionOf(n))}</h3><div class="lesson-index">${lessons.filter(l => l.chapter === n).map((l, i) => indexLink(l.id, l.title, SKILLS[l.skill].label, i + 1)).join('')}</div>`).join('')}<details id="flow" class="review-help"><summary>Whisperwood chapter flow</summary><div class="card">${flowHtml()}</div></details><details class="review-help"><summary>How to review or edit a math lesson</summary><p>Open a lesson to switch variants, try a riddle or view its hints. Its file link opens the Markdown on GitHub. You can also describe changes in chat.</p></details></div><div id="lessons">${chapterNums.map(n => lessons.filter(l => l.chapter === n).map(lessonCard).join('')).join('')}</div></section>
+  <section id="mechanics" data-review-view="mechanics" hidden>${mechanicsHtml()}</section>
+  <section id="rules" data-review-view="rules" hidden><h2>Game rules</h2><p><a href="#mechanics">Combat & abilities: named moves and road-specific design notes →</a></p><div class="card"><h3>Story Road encounters</h3><p>Every Story Road battle uses active spell choice: Word Spark deals 6 damage, Thread Link deals 12 and spends two clues, and Quote Blade parries enemy claims to earn clues. The Ink Imp has 30 HP. Hints are free. Later story gates require correct answers before advancing. Twelve roaming enemies draw from a separate bank of twelve original passages.</p><p>A missed attack does no damage; a missed parry costs 3 HP. At zero HP, the hero recovers half health. Honey Buns restore up to 15 HP and use a turn. Wrong answers explain the correction; success uses sound and animation. Saving throws change the scene, but either outcome continues. Choices and reflections are unscored.</p><a href="#reading">Review the reading lessons →</a></div><details class="review-help"><summary>Shared progression and Number Road mechanics</summary>${rulesHtml()}</details></section>
+  <section id="grade" data-review-view="grade" hidden><h2>The whole grade</h2><div class="card">${gradeHtml()}</div></section>`;
+
+const reviewItems = [
+  ...readingLessons.map(l => ({ id: l.id, title: l.title, road: 'reading', group: 'The Story Loom' })),
+  ...lessons.map(l => ({ id: l.id, title: l.title, road: 'math', group: regionOf(l.chapter) })),
+];
+function showReviewRoute(scroll = false): void {
+  const hash = location.hash.slice(1);
+  const item = reviewItems.find(l => `lesson-${l.id}` === hash);
+  const road = item?.road ?? (hash === 'mechanics' || hash.startsWith('mechanics-') ? 'mechanics' : hash === 'math' || hash === 'lessons' || hash === 'flow' ? 'math' : hash === 'rules' || hash === 'grade' ? hash : 'reading');
+  app.querySelectorAll<HTMLElement>('[data-review-view]').forEach(el => { el.hidden = el.dataset.reviewView !== road; });
+  app.querySelectorAll<HTMLElement>('[data-review-index]').forEach(el => { el.hidden = !!item; });
+  app.querySelectorAll<HTMLElement>('article[id^="lesson-"]').forEach(el => { el.hidden = !item || el.id !== `lesson-${item.id}`; });
+  app.querySelectorAll<HTMLAnchorElement>('nav.road-tabs a').forEach(a => { if (a.dataset.road === road) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const toolbar = document.getElementById('lesson-toolbar')!;
+  toolbar.hidden = !item;
+  if (item) {
+    const siblings = reviewItems.filter(l => l.road === road), index = siblings.indexOf(item);
+    const back = document.getElementById('back-to-road') as HTMLAnchorElement;
+    (document.getElementById('lesson-mechanics') as HTMLAnchorElement).href = `#mechanics-${road}`;
+    back.href = `#${road}`; back.textContent = `← All ${road === 'reading' ? 'reading' : 'math'} lessons`;
+    const jump = document.getElementById('lesson-jump') as HTMLSelectElement;
+    jump.innerHTML = siblings.map(l => `<option value="${esc(l.id)}" ${l.id === item.id ? 'selected' : ''}>${esc(l.group)} · ${esc(l.title)}</option>`).join('');
+    for (const [id, sibling] of [['previous-lesson', siblings[index - 1]], ['next-lesson', siblings[index + 1]]] as const) {
+      const a = document.getElementById(id) as HTMLAnchorElement;
+      a.hidden = !sibling;
+      if (sibling) { a.href = `#lesson-${sibling.id}`; a.setAttribute('aria-label', `${id === 'previous-lesson' ? 'Previous' : 'Next'} lesson: ${sibling.title}`); }
+    }
+  }
+  const mechanic = road === 'mechanics' ? showMechanicRoute(hash) : null;
+  document.getElementById('reading-encounters')!.hidden=!!item;
+  const target = item ? toolbar : hash==='reading-encounters'?document.getElementById('reading-encounters')!:mechanic ?? document.getElementById(road)!;
+  if (hash === 'flow') (document.getElementById('flow') as HTMLDetailsElement).open = true;
+  if (scroll || hash) target.scrollIntoView({ block: 'start' });
+  if (scroll) {
+    const heading = item ? document.querySelector<HTMLElement>(`#lesson-${item.id} h3`) : target.querySelector<HTMLElement>('h2, summary');
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  }
+  document.title = item ? `${item.title} · RuneWise review` : `${road === 'reading' ? 'Story Road' : road === 'math' ? 'Number Road' : road === 'mechanics' ? 'Combat & abilities' : road === 'rules' ? 'Game rules' : 'Whole grade'} · RuneWise review`;
+}
+document.getElementById('lesson-jump')!.addEventListener('change', e => { location.hash = `lesson-${(e.target as HTMLSelectElement).value}`; });
+window.addEventListener('hashchange', () => showReviewRoute(true));
+showReviewRoute();
 
 app.addEventListener('click', e => {
   const t = e.target as HTMLElement;
+  if (handleReadingReviewClick(t, [...readingLessons,...ENCOUNTER_PASSAGES])) return;
   const vt = t.closest<HTMLElement>('[data-vt]');
   if (vt) {
     const [id] = vt.dataset.vt!.split(':');
@@ -220,6 +267,3 @@ app.addEventListener('keydown', e => {
   const box = (e.target as HTMLElement).closest<HTMLElement>('[data-rid]');
   if (box && e.key === 'Enter') { e.preventDefault(); checkRiddle(box); }
 });
-const navLinks = [...app.querySelectorAll<HTMLAnchorElement>('nav.tabs a')];
-const io = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) navLinks.forEach(a => a.setAttribute('aria-current', String(a.hash === `#${en.target.id}`))); }, { rootMargin: '-40% 0px -55% 0px' });
-app.querySelectorAll('section').forEach(s => io.observe(s));

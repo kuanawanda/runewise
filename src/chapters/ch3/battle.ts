@@ -15,11 +15,11 @@ import { sfx } from '../../game/audio';
 import { G, hero, learner } from '../../game/state';
 import type { Tier } from '../../learning/skills';
 import {
-  estimateRiddle, flawRiddle, flawShown, fmt, foeCard, genMult1, genMult2, genTimes, handFor, layout1, layout2, missedCross,
+  cells2, estimateRiddle, flawRiddle, flawShown, fmt, foeCard, genMult1, genMult2, genTimes, handFor, layout1, layout2, missedCrossCells,
   mult1Riddle, mult2Card, mult2Riddle, partials1, timesRiddle, type BattleSkill, type Card, type Flaw,
 } from './skills';
 
-interface ForgeState { skill: BattleSkill; base: Card; hp: number; max: number; flaw: Flaw | null; plates: number; platesMax: number }
+interface ForgeState { skill: BattleSkill; base: Card; hp: number; max: number; flaw: Flaw | null; plates: number; platesMax: number; regrowthLeft: number }
 const st = (f: Foe): ForgeState => f.s as unknown as ForgeState;
 const tier = (sk: BattleSkill): Tier => learner().skills[sk].tier;
 const isBoss = (f: Foe): boolean => !!f.def.data?.boss;
@@ -33,10 +33,17 @@ function setup(f: Foe, skill: BattleSkill, t: Tier): void {
     const kind = G.rng.pick(kinds);
     flaw = { A: base.nums[0], B: base.nums[1], cell: kind === 'slip' ? 0 : G.rng.pick([1, 2]), kind };
   }
-  Object.assign(f.s, { skill, base, hp: base.value, max: base.value, flaw, plates, platesMax: plates } satisfies ForgeState);
+  Object.assign(f.s, { skill, base, hp: base.value, max: base.value, flaw, plates, platesMax: plates, regrowthLeft: 0 } satisfies ForgeState);
 }
 
 const forgeMode: BattleMode = {
+  guide(f) {
+    const s=st(f);
+    if(s.flaw)return {id:'find-flaw',command:'flaw',text:'One grid cell is wrong. *Find the Flaw* repairs it and gives you a safe opening to strike.'};
+    if(s.skill==='compareTimes')return {id:'spark-strike',command:'strike',text:'Choose a card that makes its number of sparks. “Times as many” means multiply; “more than” means add.'};
+    if(s.skill==='scaleTen')return {id:'zero-strike',command:'strike',text:'Use *Zero Strike*. Work out the product, keeping each digit in its place. Match the target for an exact hit.'};
+    return {id:isBoss(f)?'wyrm-grid':`break-${s.skill}`,command:'strike',text:isBoss(f)?'Break every part of its scale: tens × tens, both cross terms, and ones × ones. Missing cross terms can repair a little armor.':'Use *Break Strike*. Work out each partial product, then add them. Correct parts crack the armor.'};
+  },
   init(f) {
     const skill = f.def.data!.skill as BattleSkill;
     setup(f, skill, isBoss(f) ? (Math.max(2, tier(skill)) as Tier) : tier(skill));
@@ -48,7 +55,8 @@ const forgeMode: BattleMode = {
     const pct = Math.max(0, Math.min(100, (100 * s.hp) / s.max));
     return `<div class="top"><b>${f.def.name}${s.flaw ? ' <span class="dim small">· slag-veiled</span>' : ''}</b><span class="num" data-hp="${s.flaw ? '' : s.hp}">${num}${f.def.phases && f.def.phases > 1 ? ` <small class="dim">phase ${f.phase} of ${f.def.phases}</small>` : ''}</span></div>` +
       `<div style="height:calc(var(--u) * 3.6);min-height:6px;background:#0009;border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:${s.flaw ? 100 : pct}%;background:${s.flaw ? 'var(--veil)' : 'var(--rose)'};transition:width .4s"></span></div>` +
-      (s.platesMax ? `<div class="small">Armor plates <span style="letter-spacing:.15em;color:var(--gold)">${'▣'.repeat(s.plates)}<span class="dim">${'▢'.repeat(s.platesMax - s.plates)}</span></span></div>` : '');
+      (s.platesMax ? `<div class="small">Armor plates <span style="letter-spacing:.15em;color:var(--gold)">${'▣'.repeat(s.plates)}<span class="dim">${'▢'.repeat(s.platesMax - s.plates)}</span></span></div>` : '') +
+      (isBoss(f)&&s.skill==='mult2x2'?`<div class="small">Armor repair left: ${fmt(s.regrowthLeft)} · never above ${fmt(s.max)} HP</div>`:'');
   },
   commands(f) {
     const s = st(f), brk = hero().powers.includes('Break Strike');
@@ -66,12 +74,12 @@ const forgeMode: BattleMode = {
       scene().setFoe('ch3-mimicTrueB');
       renderEHP(f); sfx('perfect'); scene().burst(930, 500, [0xff8a3a, 0xffffff, 0x8a7e96], 24);
       blog(`Flaw fixed! Its true number is ${s.base.label} = <span class="hl">${fmt(s.hp)}</span>.`);
-      return true;
+      return false;
     }
     if (s.flaw) {
       await scene().lunge(false);
       blog('Your strike slides off the slag!');
-      await battleSay('echo', 'Hoo! Its grid is lying. *Find the Flaw* first, so we know its true number.');
+      f.correction='The wrong grid cell protects the Mimic. Find the Flaw first.';
       return true;
     }
     return strike(f);
@@ -89,7 +97,7 @@ const forgeMode: BattleMode = {
     await battleSay('ch3-wyrm', 'HFFFF… YOU CAN COUNT ZEROS. BUT CAN YOU BREAK MY *SCALES*?');
     const A = 20 + G.rng.int(1, 4) * 10 + G.rng.int(1, 9), B = 10 + G.rng.int(1, 3) * 10 + G.rng.int(1, 9);
     const base = mult2Card(A, B);
-    Object.assign(f.s, { skill: 'mult2x2', base, hp: base.value, max: base.value, flaw: null, plates: 0, platesMax: 0 } satisfies ForgeState);
+    Object.assign(f.s, { skill: 'mult2x2', base, hp: base.value, max: base.value, flaw: null, plates: 0, platesMax: 0, regrowthLeft: Math.ceil(base.value/4) } satisfies ForgeState);
     await scene().foeReform('ch3-wyrm2B', 1);
     sfx('hurt');
     blog('The Bellows Wyrm grows armored scales, four cells to a scale!');
@@ -116,15 +124,16 @@ async function strike(f: Foe): Promise<boolean> {
   }
   if (!r.solved) {
     if (isBoss(f) && s.skill === 'mult2x2' && q.kind === 'mult2x2') {
-      const [A, B] = card.nums, skipped = missedCross(A, B, last, layout2(t));
+      const [A, B] = card.nums, cells=cells2(A,B), skipped = missedCrossCells(A, B, last, layout2(t));
       if (skipped.length) {
-        const heal = skipped.reduce((a, b) => a + b, 0);
-        s.hp += heal; s.max = Math.max(s.max, s.hp);
+        const heal = Math.min(skipped.reduce((a, i) => a + cells[i]!.value, 0), Math.max(0,s.max-s.hp), s.regrowthLeft);
+        s.hp += heal; s.regrowthLeft -= heal;
         await scene().lunge(false); sfx('hurt'); renderEHP(f);
-        scene().pop(`+${fmt(heal)}`, '#ff8fb1');
-        const cs = [[A - (A % 10), B % 10], [A % 10, B - (B % 10)]].filter(([x, y]) => skipped.includes(x! * y!));
-        blog(`You skipped ${cs.map(([x, y]) => `<span class="hl">${x} × ${y} = ${fmt(x! * y!)}</span>`).join(' and ')}. The Wyrm’s scales knit back: <b>+${fmt(heal)}</b> health!`);
-        await battleSay('echo', 'Hoo! Every cell is part of the area. The two middle cells, tens times ones, count too!');
+        if(heal)scene().pop(`+${fmt(heal)}`, '#ff8fb1');
+        const cs = skipped.map(i=>[cells[i]!.r,cells[i]!.c]);
+        f.correction=`Include ${cs.map(([x,y])=>`${x} × ${y} = ${fmt(x!*y!)}`).join(' and ')}. These cross terms are part of the whole area. ${heal?`Its armor repaired ${fmt(heal)} HP.`:s.regrowthLeft?'Its armor was already full; no HP grew back.':'Its armor repair is used up; no HP grew back.'}`;
+        f.correctionGrid=cells.map((c,i)=>({label:`${c.r} × ${c.c} = ${fmt(c.value)}`,highlight:skipped.includes(i)}));
+        blog(f.correction);
         return true;
       }
     }
@@ -149,6 +158,7 @@ async function strike(f: Foe): Promise<boolean> {
 /* ---------------- the Anvil of Proof ---------------- */
 interface TrialState { seals: number; gridDone: boolean; A: number; B: number }
 const trialMode: BattleMode = {
+  guide:()=>({id:'anvil-seals',command:'seal',text:'Prove your craft one seal at a time: comparison, a product, then an area grid and estimate.'}),
   init(f) { Object.assign(f.s, { seals: 3, gridDone: false, A: 0, B: 0 } satisfies TrialState); },
   hpHtml(f) {
     const n = (f.s as unknown as TrialState).seals;

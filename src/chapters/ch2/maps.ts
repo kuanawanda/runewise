@@ -51,6 +51,10 @@ function docks(): MapDef {
     ['bush', 3, 2], ['bush', 25, 2], ['bush', 6, 8], ['bush', 23, 7], ['rock', 0, 15], ['rock', 5, 15]] as const) prop(m, k, x, y);
   for (let x = 0; x < 30; x++) prop(m, x % 3 ? 'pine' : 'tree', x, 0);
   for (let y = 1; y < 9; y++) { prop(m, 'pine', 0, y); prop(m, 'pine', 29, y); }
+  // Add the uphill road after scatter and border scenery, preserving the rest of town.
+  fillR(m, 26, 0, 1, 11, '=');
+  m.props = m.props.filter(p => !(p.x === 26 && p.y === 0));
+  prop(m, 'sign', 25, 6, 'ch2forgeSign');
   m.npcs = [
     { id: 'ch2harbor', x: 12, y: 5, look: 'ch2harbor', dir: 'down' },
     { id: 'ch2clerk', x: 9, y: 5, look: 'ch2clerk', dir: 'down' },
@@ -63,6 +67,7 @@ function docks(): MapDef {
     { x: 16, y: 14, to: 'ch2-hold', tx: 11, ty: 14, dir: 'up' },
     // the shore road west, back to Whisperwood (chapter 1)
     { x: 0, y: 10, to: 'forest', tx: 46, ty: 15, dir: 'left' },
+    { x: 26, y: 0, to: 'ch3-village', tx: 15, ty: 18, dir: 'up' },
   ];
   m.start = { x: 27, y: 11, dir: 'left' };
   return m;

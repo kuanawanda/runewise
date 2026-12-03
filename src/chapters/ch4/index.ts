@@ -15,7 +15,7 @@ import { LEVEL_XP, equip, learnTalent } from '../../hero/hero';
 import { MAPS } from '../../content/maps';
 import { takeHintOffer } from '../../learning/learner';
 import { askRiddle } from '../../ui/riddle';
-import { AFTER, BATTLE_INTRO, battle, ref } from '../../game/battle/battle';
+import { AFTER, battle, ref } from '../../game/battle/battle';
 import { RESUME, lessonDone, playLesson } from '../../game/lessons';
 import { checkCrit, checkLocked, checkPassed, skillCheck, type CheckDef } from '../../game/checks';
 import { registerChapter, type ChapterModule } from '../../game/chapters';
@@ -142,7 +142,7 @@ async function hazelLesson(): Promise<void> {
   W().refresh();
   await say('ch4-hazel', 'The gate’s open. And {name}: the *Old Miller’s Sieve* still sits by the windmill. It sifts primes from the rest. Give it a try!');
   startQuest('ch4-sieve');
-  await say('echo', 'This is our last checkpoint before the Miller’s Scales and the Rat King. HP full. Let’s go!');
+  await say('echo', 'This is our last checkpoint before the Miller’s Scales and the Rat King. Check your HP and supplies before setting out.');
   endTalk();
 }
 RESUME['ch4-fair-shares'] = tammLesson;
@@ -201,6 +201,7 @@ const INTERACT: Record<string, () => Promise<void>> = {
   async 'ch4-house'() { await say(null, 'A cozy farmhouse. Everyone is out working today.'); },
   async 'ch4-stall'() { await TALK['ch4-bess']!(); },
   async 'ch4-pie'() { if (lessonDone('ch4-left-over')) await sharePie(); else await say(null, 'A pie cools on the table. The twins are guarding it.'); },
+  async 'ch4-forgeSign'() { await say(null, '← Anvilridge Forge · Millbrook Village →'); },
   async 'ch4-signFields'() { await say(null, '← Watermill · Fields and Granary →'); },
   async 'ch4-signFields2'() { await say(null, '← Millbrook Village · Granary ↑ · Orchard →'); },
   async 'ch4-granary'() { await say(null, flag('ch4:lit') ? 'Warm light spills from the granary’s round window.' : 'The old granary. Its round window is dark.'); },
@@ -299,35 +300,18 @@ async function onStep(map: string, _x: number, y: number): Promise<void> {
 async function bossScene(): Promise<void> {
   portraits();
   await say('ch4-king', 'SQUEAK! Who dares sneak into MY granary? Every grain is mine, MINE!');
-  await say('echo', 'That’s the Thresher Rat King! His hoard is enormous. *Chunk Cleave* it, {name}: biggest chunks first!');
   endTalk();
   await battle('ch4king', 'ch4-granary');
 }
 
 /* ---------------- battle hooks ---------------- */
-const tip = async (key: string, lines: string[]): Promise<void> => {
-  if (flag(`ch4:tip:${key}`)) return;
-  setFlag(`ch4:tip:${key}`);
-  for (const l of lines) await say('echo', l);
-  endTalk();
-};
-BATTLE_INTRO.ch4sprite = f => tip('sprite', [`A Sack Sprite! Its health is ${(f.s as { hp: number }).hp} grain. Choose *Fair Share* and pick a pile to divide.`, 'The quotient is your strike. A quotient of exactly its grain is a *Perfect Strike*!']);
-BATTLE_INTRO.ch4mouse = () => tip('mouse', ['A Crumb Mouse! Each riddle is a little story with the division already done.', 'Your answer is your strike. Ask yourself: do the leftovers need *one more*, or do they *not count*?']);
-BATTLE_INTRO.ch4golem = () => tip('golem', ['A Granary Golem, packed with grain! Its number shares into a divisor. Use *Chunk Cleave*: take away a big chunk at a time.', 'When fewer than its divisor are left, add up your chunks. Biggest chunk every time is a *Perfect Cleave*!']);
-BATTLE_INTRO.ch4wisp = () => tip('wisp', ['A Prime Wisp! Only a true *factor pair* hurts it. Each orb is one pair.', 'Name pairs one by one with *Line Up*, or count them all with a *Count Strike* for a Perfect Strike.']);
-BATTLE_INTRO.ch4mimic = () => tip('mimic', ['This wisp says it’s prime... but its glow is off. A *Composite Mimic*!', 'Unmask it with a factor pair that has *more than one row*.']);
-BATTLE_INTRO.ch4scales = async () => {
-  await say('ch4-scales', 'WEIGH YOUR LEARNING, TRAVELER. SHARE, THINK, AND PLANT IN ROWS.');
-  await say('echo', 'Three seals: a division, what its leftovers mean, and every factor pair of a number. No clock. Take your time!');
-  endTalk();
-};
 AFTER.ch4scales = async () => {
   setFlag('ch4:trial'); raiseStat('Logic', 'Miller’s Scales balanced');
-  hero().hp = hero().maxHp; changed();
+  changed();
   setStep(MAIN, 5);
   W().refresh();
   await new Promise(r => setTimeout(r, 400));
-  await say('echo', 'The Scales balance! The bars lift, and you feel rested. The Rat King is through there.');
+  await say('echo', 'The Scales balance! The bars lift. Check your supplies before facing the Rat King.');
   endTalk();
 };
 AFTER.ch4king = async () => {
@@ -384,6 +368,7 @@ export const CH4: ChapterModule = {
     { id: 'ch4-fields', x: 350, y: 44, seen: () => flag('ch4:fields') },
     { id: 'ch4-granary', x: 810, y: 64, seen: () => flag('ch4:inside') },
   ],
+  way: 'cross the iron bridge southeast of the stall in Anvilridge',
   complete: () => isDone(MAIN),
   doneFlags: {
     'ch4:fields': true, 'ch4:inside': true, 'ch4:trial': true, 'ch4:boss': true, 'ch4:lit': true, 'ch4:diceTip': true,

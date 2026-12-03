@@ -29,6 +29,8 @@ export interface WorldState {
   quests: Record<string, QuestState>;
   /** Dice checks by id: passed, or failed and waiting for a retry. */
   checks: Record<string, CheckState>;
+  /** Optional player-authored journal entries. Older saves have no notes. */
+  notes?: Record<string, string>;
 }
 
 export interface QuestState {

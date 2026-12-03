@@ -1,14 +1,16 @@
+import { eatFood, buyRest, restCost } from '../../hero/balance';
+import { equipmentHtml, itemsHtml } from './equipment';
 /** Full-window panels: hero sheet, journal, shops, talent picks, and the brain view. */
 import { GRADE4 } from '../../content/campaign';
 import {
-  FIELD_VERBS, GEAR, GEAR_SLOTS, gearDef, ITEMS, itemDef, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
+  FIELD_VERBS, GEAR_SLOTS, STORY_TALENTS, gearDef, ITEMS, itemDef, POWERS, TALENTS, checkBonuses, equip, learnTalent, priceFor, statMod, talentChoices, unequip,
   type GearId, type GearSlot, type ItemId, type TalentId,
 } from '../../hero/hero';
 import { SKILLS, STATS, type SkillId, type StatId } from '../../learning/skills';
 import { $, esc } from '../../ui/markup';
 import { sfx } from '../audio';
 import { BOUNTIES, QUESTS, bountyProgress, mainQuestId, questState } from '../quests';
-import { G, autosave, changed, giveItem, hero, learner, spendGlimmer, toast } from '../state';
+import { G, autosave, bump, changed, giveItem, hero, learner, spendGlimmer, toast, world, counter, flag, setFlag } from '../state';
 import { EYE_COLORS, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, type HairStyle } from '../../hero/appearance';
 import { ensureHeroArt, heroWalkKey } from '../heroArt';
 import { getArt } from '../portraits';
@@ -17,7 +19,6 @@ import { heroCode } from '../heroSheetIO';
 
 const rank = (v: number): string => (v <= 1 ? 'Novice' : v <= 3 ? 'Apprentice' : v <= 5 ? 'Adept' : v <= 8 ? 'Expert' : v <= 12 ? 'Master' : 'Sage');
 const sign = (n: number): string => (n >= 0 ? `+${n}` : String(n));
-const SLOT_NAME: Record<GearSlot, string> = { head: 'Head', body: 'Outfit', hand: 'In hand', cape: 'Cape', charm: 'Charm', boots: 'Boots' };
 
 /** Draws the hero (front, side, back) into a preview box from the current textures. */
 function drawPreview(box: HTMLElement, one = false): void {
@@ -70,7 +71,9 @@ export function tabs(el: HTMLElement, names: [string, string][], active: string,
 /* ---------------- hero sheet ---------------- */
 export function heroSheet(start = 'stats'): Promise<void> {
   let choices: TalentId[] = [];
-  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], hero().talentPicks ? 'talents' : start, tab => {
+  let selectedGear = hero().gear.hand ?? '';
+  const storyRoad = world().map.startsWith('story-');
+  return openPanel((el, close) => tabs(el, [['stats', 'Stats'], ['powers', 'Abilities'], ['gear', 'Gear'], ['look', 'Look'], ['items', 'Items'], ['talents', `Talents${hero().talentPicks ? ' ★' : ''}`], ['sheet', 'Character sheet']], start==='stats' && hero().talentPicks ? 'talents' : start, tab => {
     const h = hero();
     if (tab === 'stats') {
       return `<p class="dim">Stats grow only by learning: pass a chapter trial, or keep going after misses (Grit). Each stat also powers a dice check out in the world.</p>
@@ -89,17 +92,7 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <h4>Field</h4>${(Object.keys(STATS) as StatId[]).map(s => `<div class="srow"><span><b>${FIELD_VERBS[s].verb}</b> <span class="dim">(${s}) ${FIELD_VERBS[s].desc}</span></span><span class="num">${sign(checkBonuses(h, s).reduce((t, b) => t + b.value, 0))}</span></div>`).join('')}
         <h4>Inspiration ✦</h4><p class="small">Spend one for <b>advantage</b> on a dice check: roll two d20s and keep the higher. Earned from Perfect Strikes, bounties and secrets. You can hold three.</p>`;
     }
-    if (tab === 'gear') {
-      const owned = (slot: GearSlot): string[] => [...new Set(h.owned)].filter(id => GEAR[id]?.slot === slot && h.gear[slot] !== id);
-      return `<div class="gearwrap"><div class="preview" data-preview></div><div class="gearlist">
-        <p class="dim small">Hats, outfits, capes and held items change how you look. Gear can add to dice checks and HP; it never makes riddles easier, so friends at different levels play fairly.</p>
-        ${GEAR_SLOTS.map(slot => {
-          const g = h.gear[slot], others = owned(slot);
-          return `<div class="srow gslot"><span><b>${SLOT_NAME[slot]}</b> ${g ? `${esc(gearDef(g).name)} <span class="dim">${esc(gearDef(g).desc)}</span>` : '<span class="dim">nothing</span>'}</span>
-            <span class="gbtns">${others.map(id => `<button type="button" class="qbtn" data-equip="${id}" title="${esc(gearDef(id).desc)}">${esc(gearDef(id).name)}</button>`).join('')}${g && slot !== 'body' && slot !== 'hand' ? `<button type="button" class="qbtn" data-unequip="${slot}">Take off</button>` : ''}</span></div>`;
-        }).join('')}
-        <p class="dim small">Find more in chests and shops, or add your own with a mod pack.</p></div></div>`;
-    }
+    if (tab === 'gear') return equipmentHtml(h,selectedGear);
     if (tab === 'look') {
       const L = h.look;
       const sw = (kind: string, list: readonly (readonly string[] | string)[], cur: string): string => list.map((c, i) => { const col = typeof c === 'string' ? c : c[0]!; return `<button type="button" class="swatch ${col === cur ? 'on' : ''}" data-look="${kind}:${i}" style="background:${col}" aria-label="${kind} ${i + 1}"></button>`; }).join('');
@@ -125,15 +118,14 @@ export function heroSheet(start = 'stats'): Promise<void> {
         <textarea id="csCode" rows="4" readonly>${esc(heroCode())}</textarea>
         <div class="qrow"><button type="button" class="qbtn go" id="csCopy">Copy code</button><span class="dim small" id="csNote"></span></div>`;
     }
-    if (tab === 'items') {
-      return (Object.keys(ITEMS) as ItemId[]).map(i => `<div class="srow ${h.items[i] ? '' : 'off'}"><span><b>${itemDef(i).name}</b> <span class="dim">${itemDef(i).desc}</span></span><span class="num">× ${h.items[i] ?? 0}</span></div>`).join('') +
-        `<p class="dim small">Honey Buns can be eaten here or in battle. Lenses give Inspiration from battle Items. Feathers offer a retry after a miss. Echo’s worked examples are free.</p>${h.items.bun && h.hp < h.maxHp ? '<button type="button" class="qbtn" id="eatBun">Eat a Honey Bun (+15 HP)</button>' : ''}`;
-    }
-    if (h.talentPicks && !choices.length) choices = talentChoices(h, G.rng.next);
-    return `<p class="dim">Talents are perks you choose at each level up. They change how you play, not what you learn.</p>
-      ${h.talentPicks ? `<h4>Choose a talent <span class="hl">(${h.talentPicks} to pick)</span></h4><div class="cards3">${choices.map(t => `<button type="button" class="tcard" data-talent="${t}"><b>${TALENTS[t].name}</b><span>${TALENTS[t].desc}</span></button>`).join('')}</div>` : ''}
+    if (tab === 'items') return itemsHtml(h);
+    if (h.talentPicks && !choices.length) choices = storyRoad ? [...STORY_TALENTS.filter(t=>!h.talents.includes(t)),...talentChoices(h,G.rng.next)].slice(0,3) : talentChoices(h, G.rng.next);
+    if(storyRoad && !h.talentPicks)choices=STORY_TALENTS.filter(t=>!h.talents.includes(t));
+    return `<p class="dim">${storyRoad?'Story Road talents · ':''}Talents are perks you choose at each level up. They change how you play, not what you learn.</p>
+      ${h.talentPicks || storyRoad && choices.length ? `<h4>${h.talentPicks?'Choose a talent':'Level up to learn'} <span class="hl">(${h.talentPicks} to pick)</span></h4><div class="cards3 ${storyRoad?'story-talents':''}">${choices.map(t => `<button type="button" class="tcard" data-talent="${t}" ${h.talentPicks?'':'disabled'}>${STORY_TALENTS.includes(t)?`<span class="talent-icon" aria-hidden="true">${{lanternKeeper:'✧',marginGuard:'◇',threadkeeper:'⌁'}[t as 'lanternKeeper'|'marginGuard'|'threadkeeper']}</span>`:''}<b>${TALENTS[t].name}</b><span>${TALENTS[t].desc}</span></button>`).join('')}</div>` : ''}
       <h4>Your talents</h4>${h.talents.length ? h.talents.map(t => `<div class="srow"><span><b>${TALENTS[t].name}</b> <span class="dim">${TALENTS[t].desc}</span></span></div>`).join('') : '<p class="dim">None yet. Level up to choose one.</p>'}`;
   }, (tab, rerender) => {
+    el.querySelectorAll<HTMLButtonElement>('[data-select-gear]').forEach(b=>b.onclick=()=>{selectedGear=b.dataset.selectGear!;rerender();});
     const redraw = (): void => { changed(); void ensureHeroArt().then(() => { G.hooks.refreshWorld?.(); rerender(); }); };
     el.querySelectorAll<HTMLButtonElement>('[data-equip]').forEach(b => (b.onclick = () => { equip(hero(), b.dataset.equip as GearId); sfx('open'); autosave('equip'); redraw(); }));
     el.querySelectorAll<HTMLButtonElement>('[data-unequip]').forEach(b => (b.onclick = () => { unequip(hero(), b.dataset.unequip as GearSlot); autosave('equip'); redraw(); }));
@@ -150,8 +142,9 @@ export function heroSheet(start = 'stats'): Promise<void> {
     const copy = el.querySelector('#csCopy') as HTMLButtonElement | null;
     if (copy) copy.onclick = () => { const t = $('#csCode') as HTMLTextAreaElement; t.select(); const note = $('#csNote'); navigator.clipboard?.writeText(t.value).then(() => { note.textContent = 'Copied! Keep it somewhere safe.'; }, () => { note.textContent = 'Select the code and copy it.'; }); };
     el.querySelectorAll<HTMLButtonElement>('[data-talent]').forEach(b => (b.onclick = () => { learnTalent(hero(), b.dataset.talent as TalentId); choices = []; sfx('lvl'); toast(`Talent: ${TALENTS[b.dataset.talent as TalentId].name}`, 'teal'); changed(); autosave('talent'); rerender(); }));
-    const eat = el.querySelector('#eatBun') as HTMLButtonElement | null;
-    if (eat) eat.onclick = () => { const h = hero(); h.items.bun--; h.hp = Math.min(h.maxHp, h.hp + 15); sfx('heal'); changed(); rerender(); };
+    el.querySelectorAll<HTMLButtonElement>('[data-food]').forEach(b=>b.onclick=()=>{if(!eatFood(hero(),b.dataset.food!))return;sfx('heal');changed();autosave('use-food');rerender();});
+    const oil=el.querySelector<HTMLButtonElement>('#useLanternOil');
+    if(oil)oil.onclick=()=>{if(!hero().items['lantern-oil'])return;hero().items['lantern-oil']!--;world().counters['story:lantern:charges']=(flag('story:lantern:received')?counter('story:lantern:charges'):3)+3;setFlag('story:lantern:received');changed();autosave('lantern-oil');toast('Word Lantern · +3 charges','teal');rerender();};
     void tab;
   }, close, `${esc(hero().name)} <span class="dim">· Lv ${hero().level}</span>`));
 }
@@ -181,13 +174,34 @@ export function journal(): Promise<void> {
 /* ---------------- shops ---------------- */
 export type Stock = { kind: 'item'; id: ItemId } | { kind: 'gear'; id: GearId };
 
+function restOffer():string {
+  const h=hero(),cost=restCost(h);
+  return `<div class="srow rest-offer"><span><b>Warm meal & rest</b><span class="dim"> ${h.hp} / ${h.maxHp} HP · ${cost?'restore '+(h.maxHp-h.hp)+' HP':'already fully rested'}</span></span><button class="qbtn" data-paid-rest ${!cost||h.glimmer<cost?'disabled':''}>${cost?`Recover · ◆ ${cost}`:'Full HP'}</button></div>`;
+}
+function recoverAtRest():void {
+  const spent=buyRest(hero());if(!spent)return;
+  bump('glimmerSpent',spent);sfx('heal');changed();autosave('paid-rest');toast('Warm meal · HP restored','teal');
+}
+/** Benches and supply merchants share the same explicit, priced recovery action. */
+export function paidRest(title:string):Promise<void> {
+  return openPanel((el,close)=>{
+    const render=():void=>{
+      el.innerHTML=`<div class="phead"><h2>${esc(title)}</h2><span>◆ ${hero().glimmer} Glimmer</span><button class="pclose">Leave <kbd>Esc</kbd></button></div><div class="pbody"><p>Rest and eat a warm meal here, or use food from your pack. More healing costs more Glimmer.</p>${restOffer()}</div>`;
+      el.querySelector<HTMLButtonElement>('.pclose')!.onclick=close;
+      el.querySelector<HTMLButtonElement>('[data-paid-rest]')!.onclick=()=>{recoverAtRest();render();};
+    };render();
+  });
+}
+
 export function shop(title: string, greeting: string, stock: Stock[], haggled: boolean): Promise<void> {
+  const supplies=stock.some(s=>s.kind==='item'&&s.id==='bun');
+  if(supplies&&hero().level>=6&&!stock.some(s=>s.id==='honey-cake'))stock=[...stock,{kind:'item',id:'honey-cake'}];
   return openPanel((el, close) => {
     const render = (): void => {
       const h = hero();
       el.innerHTML = `<div class="phead"><h2>${esc(title)}</h2><span class="purse"><span class="gl">◆</span> ${h.glimmer} Glimmer</span><button type="button" class="pclose">Leave <kbd>Esc</kbd></button></div>
         <div class="pbody"><p class="dim">${esc(greeting)}${haggled ? ' <span class="tl">(25% off: you talked a good deal)</span>' : ''}</p>
-        ${stock.map((s, i) => {
+        ${supplies?restOffer():''}${stock.map((s, i) => {
           const def = s.kind === 'item' ? itemDef(s.id) : gearDef(s.id);
           const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : gearDef(s.id).price;
           const price = priceFor(h, base, haggled);
@@ -197,6 +211,7 @@ export function shop(title: string, greeting: string, stock: Stock[], haggled: b
             <button type="button" class="qbtn" data-i="${i}" ${owned || h.glimmer < price ? 'disabled' : ''}>${owned ? 'Owned' : 'Buy'}</button></span></div>`;
         }).join('')}</div>`;
       (el.querySelector('.pclose') as HTMLButtonElement).onclick = close;
+      const rest=el.querySelector<HTMLButtonElement>('[data-paid-rest]');if(rest)rest.onclick=()=>{recoverAtRest();render();};
       el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => (b.onclick = () => {
         const s = stock[Number(b.dataset.i)]!;
         const base = s.kind === 'item' ? itemDef(s.id).price ?? 0 : gearDef(s.id).price;

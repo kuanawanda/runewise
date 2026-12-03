@@ -1,3 +1,4 @@
+import { emergencyHp } from '../hero/balance';
 /**
  * Plays the Markdown lessons in curriculum/ and handles defeat.
  *
@@ -54,7 +55,7 @@ export async function playLesson(id: string): Promise<void> {
   rec.done++;
   bump('lessons');
   setFlag(`lesson:${id}`);
-  if (L.checkpoint) { hero().hp = hero().maxHp; sfx('heal'); toast(`Checkpoint: ${esc(L.title)} · HP restored`, 'teal'); }
+  if (L.checkpoint) toast(`Checkpoint: ${esc(L.title)} · progress saved`, 'teal');
   autosave('lesson');
 }
 
@@ -62,12 +63,14 @@ export async function playLesson(id: string): Promise<void> {
 
 /** Chapter scripts register how to restart each lesson (walk-up lines, gate effects). */
 export const RESUME: Record<string, () => Promise<void>> = {};
+/** Specialized chapters may preserve completed reading instead of replaying it. */
+export const RECOVERY_NOTES: Record<string, string> = {};
 
-function defeatScreen(L: Lesson | undefined, label: string): Promise<void> {
+function defeatScreen(L: Lesson | undefined, label: string, recoveryNote?: string): Promise<void> {
   const el = $('#defeat');
   el.hidden = false;
   el.innerHTML = `<div class="eyebrow">Defeated</div><h1>Echo carries you to safety</h1>
-    <p>You’ll wake up at your last checkpoint, <b>${esc(label)}</b>, and go over ${L ? 'that lesson' : 'it'} again, told a different way.</p>
+    <p>${recoveryNote ? esc(recoveryNote) : `You’ll wake up at your last checkpoint, <b>${esc(label)}</b>, and go over ${L ? 'that lesson' : 'it'} again, told a different way.`}</p>
     <p class="dim">Defeat rewinds the adventure to the checkpoint: Glimmer, items and progress since then. Everything you learned stays with you.</p>
     <button type="button" class="bigbtn" id="defeatGo">Back to ${esc(label)}</button>`;
   sfx('bad');
@@ -84,19 +87,19 @@ export async function onDefeat(): Promise<void> {
   const cp = G.save.checkpoint;
   bump('defeats');
   if (!cp) { // only possible before the first lesson
-    hero().hp = hero().maxHp; changed();
+    hero().hp = emergencyHp(hero()); changed();
     await say('echo', 'Hoo, that was close! Let’s rest a moment. Up you get.');
     endTalk();
     return;
   }
   const L = LESSONS[cp.id];
-  await defeatScreen(L, cp.label);
+  await defeatScreen(L, cp.label, RECOVERY_NOTES[cp.id]);
   rewind(G.save);
   changed();
   const w = G.save.world;
   await G.hooks.goMap!(w.map, w.x, w.y, w.dir);
   G.mode = 'script';
-  await say('echo', 'Hoo… that one got the better of us. Let’s go over it again, a different way this time. Then we’ll be ready.');
+  await say('echo', RECOVERY_NOTES[cp.id] ?? 'Hoo… that one got the better of us. Let’s go over it again, a different way this time. Then we’ll be ready.');
   endTalk();
   if (RESUME[cp.id]) await RESUME[cp.id]!(); else await playLesson(cp.id);
   G.mode = 'explore';

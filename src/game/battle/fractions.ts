@@ -20,6 +20,11 @@ const hpNum = (f: Foe): number => numeratorOver(st(f).hp, st(f).disp);
 const fh = (fr: Frac): string => fracHtml(fr.n, fr.d);
 
 const fractionMode: BattleMode = {
+  guide(f) {
+    if(st(f).veil)return {id:'true-sight',command:'sight',text:'The fraction is disguised. Use *True Sight* to simplify it. A correct reveal stops the next enemy attack.'};
+    if(f.def.mode==='unlike'&&hero().powers.includes('Twin Strike'))return {id:'twin-strike',command:'twin',text:'Pick one rune each, then make their slices the same size and add. Match the health bar for an exact hit.'};
+    return {id:'rune-combo',command:'combo',text:'Use *Rune Combo*: choose two runes and add them. Match the fraction in the health bar for a Perfect Strike.'};
+  },
   init(f) {
     const s = f.s as unknown as FracState;
     Object.assign(s, { veil: !!f.def.veil, D: 12, hp: F(12, 12), k: 1, disp: 12, seals: 3 });
@@ -57,7 +62,7 @@ const fractionMode: BattleMode = {
     if (st(f).veil) {
       await scene().lunge(false);
       blog('Your runes slide right off its disguise!');
-      await battleSay('echo', 'Hoo! It’s *disguised*. Use True Sight to see its true form first.');
+      f.correction='Its disguise blocks your runes. Use True Sight to simplify its fraction first.';
       return true;
     }
     return id === 'combo' ? doCombo(f) : doTwin(f);
@@ -132,7 +137,7 @@ async function doSight(f: Foe): Promise<boolean> {
   renderEHP(f); $('#ehp .fbar')?.classList.add('flash');
   sfx('perfect'); scene().burst(930, 500, [0xc9b8f0, 0xffffff, 0x57d9c9], 24);
   blog(`True form revealed: ${fh(s.hp)}! Your runes will work now.`);
-  return true;
+  return false;
 }
 
 async function strike(f: Foe, dmg: Frac, o: { twin?: boolean; quiet?: boolean } = {}): Promise<void> {
@@ -153,6 +158,7 @@ async function strike(f: Foe, dmg: Frac, o: { twin?: boolean; quiet?: boolean } 
 }
 
 const trialMode: BattleMode = {
+  guide:()=>({id:'fraction-seals',command:'seal',text:'Break three seals: simplify, add, then simplify a sum. You can ask for hints during each riddle.'}),
   init(f) { Object.assign(f.s, { seals: 3 }); },
   hpHtml(f) {
     const n = st(f).seals;

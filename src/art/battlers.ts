@@ -75,7 +75,7 @@ function battleHeld(h: Appearance['hand'] | undefined, skin: readonly string[]):
     case 'sword': return cel(`<path d="M146 150 L176 56 L184 50 L184 62 L154 154 Z"/>`, c0, c1, { dx: -3, dy: 0 }) + cel(`<path d="M132 146 L168 158 L166 166 L130 154 Z"/>`, '#8a5a2e', '#5a3818', { w: 2.4 });
     case 'slingshot': return cel(`<path d="M144 172 L148 132 L134 104 L142 100 L152 122 L166 104 L172 110 L156 134 L152 174 Z"/>`, c0, c1, { w: 2.6 }) + line('M138 104 Q152 124 168 108', 2.4, '#e8e4ff');
     case 'lantern': return line('M146 166 V180', 2.6) + cel(`<rect x="132" y="180" width="28" height="30" rx="6"/>`, gem, '#e8a94a', { w: 2.6 }) + flat(`<rect x="130" y="176" width="32" height="7" rx="2"/>`, c0, 2.2) + `<circle cx="146" cy="196" r="30" fill="${gem}" opacity=".22"/>`;
-    case 'book': return cel(`<rect x="132" y="146" width="30" height="36" rx="4"/>`, c0, c1, { w: 2.6 }) + line('M138 152 V176', 2.4, '#fff6dd');
+    case 'book': return cel(`<rect x="129" y="141" width="37" height="46" rx="4"/>`, c0, c1, { w: 2.6 }) + line('M135 146 V182', 2.4, '#fff6dd') + (h?.gem ? `<rect x="139" y="147" width="21" height="32" rx="2" fill="none" stroke="${gem}" stroke-width="2"/><path d="m150 151 3 8 6 4-6 4-3 8-3-8-6-4 6-4Z" fill="${gem}"/><circle cx="150" cy="163" r="23" fill="${gem}" opacity=".12"/>` : '');
     case 'net': return cel(`<path d="M146 166 L160 70 L165 71 L151 167 Z"/>`, c0, c1, { w: 2.4 }) + `<ellipse cx="162" cy="58" rx="22" ry="18" fill="#ffffff22" stroke="${INK}" stroke-width="2.6"/>`;
     case 'shield': return cel(`<path d="M126 132 H168 V160 Q168 186 147 196 Q126 186 126 160 Z"/>`, c0, c1, { w: 3 }) + flat(`<circle cx="147" cy="160" r="7"/>`, gem, 2);
   }

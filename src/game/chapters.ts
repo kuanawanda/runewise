@@ -39,11 +39,16 @@ export interface ChapterModule {
   canLeave?(to: string): Promise<boolean>;
   onEnter?(map: string): Promise<void>;
   onStep?(map: string, x: number, y: number): Promise<void> | void;
+  /** A road can supply its own battle UI while retaining roaming map enemies. */
+  encounter?(key: string, id: string): Promise<boolean>;
   npcMark?(id: string): boolean;
   /** Battle backdrop for a map (a key registered with defineBackdrop, or forest/shrine/cave/village). */
   backdrop(map: string): string;
   /** Lesson id → where the hero stands for it (respawn and fast travel). */
   lessonSpots: Record<string, Spot>;
+  /** Labels for chapters with a specialized lesson player (e.g. original-source reading). */
+  lessonLabels?: Record<string, { title: string; place: string }>;
+  checkpointNote?: string;
   /** The region view of the map (M): where each of its maps is drawn, and when it's been seen. */
   minimap: { id: string; x: number; y: number; seen: () => boolean }[];
   /** Plays the first time the chapter is entered (after travel). */
@@ -114,7 +119,11 @@ export function installChapters(): void {
     return next.way ? `Chapter complete! Next stop: ${next.region}. ${next.way[0]!.toUpperCase()}${next.way.slice(1)}, or travel from the map (M).`
       : `Chapter complete! Explore, finish side quests, or travel to ${next.region} from the map (M).`;
   });
-  G.hooks.encounter = async key => battle(key, ch()?.backdrop(world().map) ?? 'forest');
+  G.hooks.encounter = async (key, id) => {
+    const c=ch();
+    return c?.encounter ? c.encounter(key,id) : battle(key,c?.backdrop(world().map)??'forest');
+  };
+
 }
 
 /** Travels to a chapter's start (from the map, or a demo link). */

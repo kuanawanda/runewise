@@ -1,3 +1,5 @@
+import { attackRange, eatFood } from '../../hero/balance';
+import { itemDef } from '../../hero/hero';
 /**
  * Turn-based battles. This is the shared core: the battle scene, the turn loop,
  * the foe's attacks, items, running away, victory and defeat. What a foe's
@@ -18,11 +20,12 @@ import { sfx } from '../audio';
 import { onDefeat } from '../lessons';
 import { owlCanvas } from '../portraits';
 import { BattleScene } from '../scenes/BattleScene';
-import { G, autosave, bump, changed, giveGlimmer, giveItem, giveInspiration, giveXP, hero, learner, perfectStrike, recordRiddle, toast } from '../state';
+import { G, autosave, bump, changed, counter, giveGlimmer, giveItem, giveInspiration, giveXP, hero, learner, perfectStrike, recordRiddle, toast } from '../state';
 import { endTalk, say } from '../talk';
 import { menu } from '../ui/menu';
 import { offerTalents } from '../ui/panels';
 import { FOES, foeTextures, type FoeDef } from './foes';
+import { completeGuide, hideBattleGuide, showBattleGuide, type BattleGuide, type GuideCell } from './guidance';
 
 export const ref: { game: Phaser.Game | null } = { game: null };
 
@@ -39,6 +42,11 @@ export interface Foe {
   patienceUsed?: boolean;
   /** The hero ran out of HP. */
   heroDown?: boolean;
+  /** Contextual help is UI state, separate from educational assessment. */
+  showHelp?: boolean;
+  guideSolved?: boolean;
+  correction?: string;
+  correctionGrid?: GuideCell[];
   /** Mode-specific state. */
   s: Record<string, unknown>;
 }
@@ -46,6 +54,7 @@ export interface Foe {
 export interface Cmd { id: string; label: string; sub?: string; disabled?: boolean }
 
 export interface BattleMode {
+  guide?(f: Foe): BattleGuide;
   /** Sets up the foe's health and anything else in f.s. */
   init(f: Foe): void;
   /** The foe's window (#ehp): name and health. */
@@ -73,7 +82,7 @@ export const scene = (): BattleScene => scene_;
 /* ---------- HTML overlay, shared with modes ---------- */
 export function blog(html: string): void { const b = $('#blog'); b.hidden = false; b.innerHTML = html; }
 let current: Foe | null = null;
-export function renderEHP(f: Foe = current!): void { $('#ehp').innerHTML = BATTLE_MODES[f.def.mode]!.hpHtml(f); }
+export function renderEHP(f: Foe = current!): void { $('#ehp').innerHTML = BATTLE_MODES[f.def.mode]!.hpHtml(f)+`<div class="small">Enemy attack: ${f.def.atk[0]}–${f.def.atk[1]} HP</div>`; }
 export function drawParty(): void {
   const el = $('#pstat');
   if (el.hidden) return;
@@ -85,7 +94,7 @@ export function drawParty(): void {
 function showBattleUI(on: boolean): void {
   for (const s of ['#ehp', '#pstat']) $(s).hidden = !on;
   $('#hud').hidden = on;
-  if (!on) { $('#blog').hidden = true; $('#hand').hidden = true; $('#cmd').hidden = true; }
+  if (!on) { hideBattleGuide(); $('#blog').hidden = true; $('#hand').hidden = true; $('#cmd').hidden = true; }
 }
 export async function battleSay(who: string, text: string): Promise<void> { await say(who, text); endTalk(); }
 
@@ -101,6 +110,7 @@ export async function ask(q: Riddle, key: string) {
     offerHint: takeHintOffer(learner(), q.skill),
   });
   recordRiddle(q, r, `battle:${key}`, false);
+  if (r.solved && current) current.guideSolved = true;
   drawParty();
   return r;
 }
@@ -160,7 +170,8 @@ export function pickCards<T>(rows: { label?: string; items: T[]; cls?: string }[
 
 /* ---------- the battle ---------- */
 export async function battle(key: string, bg: string): Promise<boolean> {
-  const def = FOES[key]!;
+  const source = FOES[key]!;
+  const def: FoeDef = {...source,atk:attackRange(source.atk,hero())};
   const mode = BATTLE_MODES[def.mode];
   if (!mode) throw new Error(`no battle mode "${def.mode}" for foe ${key}`);
   const f: Foe = { def, key, phase: 1, done: false, perfect: false, s: {} };
@@ -222,30 +233,41 @@ async function playerTurn(f: Foe, mode: BattleMode): Promise<boolean | 'run'> {
   const cmds: Cmd[] = [
     ...mode.commands(f),
     { id: 'item', label: 'Items' },
-    ...(mode.check ? [{ id: 'check', label: 'Check', sub: 'ask Echo' }] : []),
+    ...(mode.check || mode.guide ? [{ id: 'check', label: 'Check', sub: 'ask Echo' }] : []),
     ...(f.def.mode === 'trial' ? [] : [{ id: 'run', label: 'Run', sub: 'no rewards', disabled: boss }]),
   ];
-  const c = cmds[await menu(cmdEl, cmds)]!.id;
-  if (c === 'check') { await battleSay('echo', mode.check!(f)); return false; }
+  const guide = mode.guide?.(f);
+  const show = showBattleGuide(guide, { force: f.showHelp, correction: f.correction, grid:f.correctionGrid, dismiss: () => { f.showHelp = false; f.correction = undefined; f.correctionGrid=undefined; cmdEl.querySelectorAll('.battle-guide-target').forEach(el => el.classList.remove('battle-guide-target')); } });
+  if (show) $('#blog').hidden = true;
+  const c = cmds[await menu(cmdEl, cmds.map(cmd => ({ ...cmd, guide: () => show && !!document.getElementById('battle-guide') && cmd.id === guide?.command }))) ]!.id;
+  hideBattleGuide();
+  if (c === 'check') { f.showHelp = true; if (!guide) f.correction = mode.check?.(f); return false; }
   if (c === 'run') { cmdEl.hidden = true; blog(`You slip away. The ${f.def.name} looks smug.`); await scene_.wait(700); return 'run'; }
   if (c === 'item') return useItem();
   cmdEl.hidden = true;
-  return mode.act(f, c);
+  f.guideSolved = false;
+  const previousCorrection = f.correction;
+  const used = await mode.act(f, c);
+  if (f.guideSolved) {
+    if (guide) completeGuide(guide.id);
+    f.showHelp = false;
+    if (f.correction === previousCorrection) { f.correction = undefined; f.correctionGrid=undefined; }
+  }
+  return used;
 }
 
 async function useItem(): Promise<boolean> {
-  const h = hero();
-  const i = await menu($('#cmd'), [
-    { label: `Honey Bun × ${h.items.bun}`, sub: 'restore 15 HP', disabled: h.items.bun < 1 || h.hp >= h.maxHp },
-    { label: `Lens of Clues × ${h.items.lens}`, sub: '+1 Inspiration · no turn cost', disabled: h.items.lens < 1 || h.inspiration >= 3 },
-    { label: `Phoenix Feather × ${h.items.feather}`, sub: 'offered after a miss', disabled: true },
-    { label: 'Back' },
-  ], { cancel: true });
-  if (i === 1) { h.items.lens--; giveInspiration(1, 'Lens of Clues'); drawParty(); return false; }
-  if (i !== 0) return false;
-  h.items.bun--; h.hp = Math.min(h.maxHp, h.hp + 15); sfx('heal');
-  scene_.pop('+15 HP', '#96e7a0', 330, 300); drawParty(); blog('Mmm, honey. +15 HP');
-  return true;
+  const h=hero(), foods=['bun','honey-cake'].filter(id=>id==='bun'||h.level>=6||(h.items[id]??0)>0);
+  const i=await menu($('#cmd'),[
+    ...foods.map(id=>({label:`${itemDef(id).name} × ${h.items[id]??0}`,sub:`restore ${itemDef(id).healing} HP`,disabled:(h.items[id]??0)<1||h.hp>=h.maxHp})),
+    {label:`Lens of Clues × ${h.items.lens}`,sub:'+1 Inspiration · no turn cost',disabled:h.items.lens<1||h.inspiration>=3},
+    {label:`Phoenix Feather × ${h.items.feather}`,sub:'offered after a miss',disabled:true},
+    {label:'Back'},
+  ],{cancel:true});
+  if(i===foods.length){h.items.lens--;giveInspiration(1,'Lens of Clues');drawParty();return false;}
+  if(i<0||i>=foods.length)return false;
+  const restored=eatFood(h,foods[i]!);if(!restored)return false;
+  sfx('heal');scene_.pop(`+${restored} HP`,'#96e7a0',330,300);drawParty();blog(`${itemDef(foods[i]!).name} · +${restored} HP`);return true;
 }
 
 async function foeTurn(f: Foe): Promise<void> {
@@ -272,7 +294,11 @@ async function victory(def: FoeDef, f: Foe): Promise<void> {
   blog(`<span class="hl">Victory!</span> +${def.xp} XP · +${glim} <span class="gl">◆</span>`);
   giveXP(def.xp);
   giveGlimmer(glim, true);
-  if (def.drop) giveItem(def.drop);
+  if (def.drop) {
+    // Most supplies are bought; every third eligible food drop remains a treat.
+    if(def.drop==='bun')bump('supplies:bun-rolls');
+    if(def.drop!=='bun' || counter('supplies:bun-rolls')%3===0)giveItem(def.drop);
+  }
   if (f.perfect && def.mode !== 'trial') { giveItem('dust'); toast('Perfect Strike bonus: Shard Dust', 'teal'); }
   drawParty();
   await scene_.wait(1400);

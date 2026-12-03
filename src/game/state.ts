@@ -152,7 +152,7 @@ export function perfectStrike(): void {
   if (notePerfect(hero())) toast('Inspiration ✦ from your Perfect Strikes', 'teal');
   changed();
 }
-const ITEM_NAME: Record<ItemId, string> = { bun: 'Honey Bun', lens: 'Lens of Clues', feather: 'Phoenix Feather', dust: 'Shard Dust', glowcap: 'Glowcap' };
+const ITEM_NAME: Record<ItemId, string> = { 'honey-cake':'Honey Cake', 'lantern-oil':'Lantern Oil', bun: 'Honey Bun', lens: 'Lens of Clues', feather: 'Phoenix Feather', dust: 'Shard Dust', glowcap: 'Glowcap' };
 
 /* ---------- learning ---------- */
 export function brain(text: string, cls = ''): void {

@@ -185,6 +185,7 @@ function heldSvg(L: Look, dir: Facing, f: Frame): string {
       break;
     case 'book':
       s += cel(`<rect x="${hx - 6}" y="${hy - 4}" width="12" height="15" rx="2"/>`, c[0], c[1], { w: 1.8 }) + line(`M${hx - 4} ${hy - 1} V${hy + 9}`, 1.4, '#fff6dd');
+      if(h.gem) s += `<path d="m${hx+1} ${hy-1} 2 3 2 2-2 2-2 3-2-3-2-2 2-2Z" fill="${gem}"/>`;
       break;
     case 'net':
       s += cel(`<rect x="${hx - 1.5}" y="${hy - 30}" width="3" height="36" rx="1.5"/>`, c[0], c[1], { w: 1.6, dx: -1, dy: 0 }) +

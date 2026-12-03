@@ -47,6 +47,8 @@ window.__botScenarios.ch3 = async bot => {
   log('boss', R.flag('ch3:boss'), 'Artifice', R.hero().stats.Artifice);
   await use(11, 4, 'up');           // relight the Lumen -> finale -> report
   log('restored', R.flag('ch3:restored'), 'quest', R.quests.questLine(), 'map', where());
+  if (!R.flag('ch3:boss') || !R.flag('ch3:restored') || !R.quests.isDone('ch3-main')) throw new Error('Chapter 3 finale did not complete');
+  for (const id of ['ch3-times-as-tall','ch3-tens-of-tens','ch3-ingot-grid','ch3-great-anvil']) if (!R.flag(`lesson:${id}`)) throw new Error(`Missing lesson ${id}`);
   await halt('ch3-finale');
   const h = R.hero(), w = R.G.save.world;
   log('SUMMARY', JSON.stringify({ lv: h.level, hp: `${h.hp}/${h.maxHp}`, glimmer: h.glimmer, stats: h.stats, powers: h.powers,

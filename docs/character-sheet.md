@@ -2,6 +2,7 @@
 
 A character sheet is a portable copy of a hero. It lets a playtester keep the same hero across devices, across saves and across **future versions** of Runewise: stats, level, XP, Glimmer, items, gear, look, talents, abilities, what they've learned (the learner model) and which chapters they've finished.
 
+
 It deliberately leaves out the world (map position, opened chests, quest steps in progress). Worlds change between versions; heroes shouldn't.
 
 ## In the game

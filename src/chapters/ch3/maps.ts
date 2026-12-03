@@ -49,11 +49,18 @@ function village(): MapDef {
   prop(m, 'ch3-oreCart', 27, 12); prop(m, 'ch3-ingots', 26, 8); prop(m, 'ch3-liftCage', 28, 2, 'ch3-cage');
   for (const [x, y] of [[21, 7], [7, 8], [9, 17], [27, 16], [29, 6]] as const) prop(m, 'ch3-columns', x, y);
   scatter(m, ['pine', 'pine', 'ch3-boulder'], 0.5, 31, (x, y) => m.ground[y]![x] === B && (y === 2 || y === 18 || x === 1 || x === 30) && !(x === 28 && y < 4) && !(y >= 9 && y <= 11 && x === 30));
+  // Walking links are drawn after scatter so their approach tiles stay clear.
+  put(m, 15, 19, K);
+  path(m, [[21, 16], [21, 17], [31, 17]], K); put(m, 24, 17, I);
+  m.props = m.props.filter(p => !(p.y === 17 && p.x >= 21 || p.x === 30 && p.y === 16));
+  prop(m, 'sign', 14, 17, 'ch3-docksSign'); prop(m, 'sign', 30, 16, 'ch3-millSign');
   m.npcs = [
     { id: 'ch3-brannoc', x: 12, y: 6, look: 'ch3-brannoc', dir: 'down' },
     { id: 'ch3-hilde', x: 18, y: 15, look: 'ch3-hilde', dir: 'down' },
   ];
-  m.exits = [{ x: 31, y: 10, to: 'ch3-mine', tx: 1, ty: 8, dir: 'right' }, { x: 28, y: 2, to: 'ch3-mine', tx: 36, ty: 4, dir: 'down' }];
+  m.exits = [{ x: 31, y: 10, to: 'ch3-mine', tx: 1, ty: 8, dir: 'right' }, { x: 28, y: 2, to: 'ch3-mine', tx: 36, ty: 4, dir: 'down' },
+    { x: 15, y: 19, to: 'ch2-docks', tx: 26, ty: 1, dir: 'down' },
+    { x: 31, y: 17, to: 'ch4-mill', tx: 1, ty: 10, dir: 'right' }];
   m.start = { x: 15, y: 17, dir: 'up' };
   return m;
 }

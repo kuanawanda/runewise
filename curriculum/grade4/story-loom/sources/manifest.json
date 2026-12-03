@@ -1,0 +1,26 @@
+[
+  {
+    "id": "crow",
+    "url": "https://read.gov/aesop/012.html",
+    "edition": "The Aesop for Children, Rand McNally, 1919",
+    "retrieved": "2026-11-30",
+    "sha256": "37a626091ef21e7e569e49e4832442a3a3e6d4b6399c637c65a5632feb8d9aa8",
+    "wordsIncludingMoral": 114
+  },
+  {
+    "id": "mouse",
+    "url": "https://read.gov/aesop/007.html",
+    "edition": "The Aesop for Children, Rand McNally, 1919",
+    "retrieved": "2026-11-30",
+    "sha256": "0f533a97d992e0cf191c2972eec4a96a2f0d679f9fe73860178c4750bc8b7139",
+    "wordsIncludingMoral": 193
+  },
+  {
+    "id": "wind",
+    "url": "https://read.gov/aesop/143.html",
+    "edition": "The Aesop for Children, Rand McNally, 1919",
+    "retrieved": "2026-11-30",
+    "sha256": "dde2f212f2d53bf7609165c95cd65ec9419195ea5261f74695229e2b234cf0d4",
+    "wordsIncludingMoral": 219
+  }
+]
