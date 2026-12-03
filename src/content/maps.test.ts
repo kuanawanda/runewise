@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DOCKS_FORK_X, DOCKS_ROAD_Y, FOOTPRINT, MAPS, WALKABLE_PROPS, type MapDef } from './maps';
 import { terrainOf } from './terrain';
 import '../chapters/ch2/maps';
+import '../chapters/ch3/maps';
+import '../chapters/ch4/maps';
 
 /** Can the hero stand here? Solid ground, a solid prop (with its footprint) or an NPC says no. */
 function free(m: MapDef, x: number, y: number): boolean {
@@ -36,4 +38,19 @@ describe('maps', () => {
     for (const [x, y] of road) expect(free(forest, x, y), `road (${x},${y})`).toBe(true);
     expect(forest.props.some(p => p.id === 'docksSign')).toBe(true);
   });
+  it('new chapter roads have clear approaches, safe arrivals and return exits', () => {
+    const docks = MAPS['ch2-docks']!, forge = MAPS['ch3-village']!, mill = MAPS['ch4-mill']!;
+    for (let y = 0; y <= 10; y++) expect(free(docks, 26, y), `uphill road ${y}`).toBe(true);
+    for (let y = 17; y <= 19; y++) expect(free(forge, 15, y), `downhill road ${y}`).toBe(true);
+    expect(free(forge, 21, 16)).toBe(true);
+    for (let x = 21; x <= 31; x++) expect(free(forge, x, 17), `mill road ${x}`).toBe(true);
+    for (let x = 0; x <= 2; x++) expect(free(mill, x, 10)).toBe(true);
+    for (const [a,b] of [[docks,forge],[forge,mill]] as const) {
+      const out = a.exits.find(e => e.to === b.id)!, back = b.exits.find(e => e.to === a.id)!;
+      expect(out).toBeDefined(); expect(back).toBeDefined();
+      expect(Math.abs(out.x-back.tx)+Math.abs(out.y-back.ty)).toBe(1);
+      expect(Math.abs(back.x-out.tx)+Math.abs(back.y-out.ty)).toBe(1);
+    }
+  });
+
 });

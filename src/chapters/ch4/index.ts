@@ -201,6 +201,7 @@ const INTERACT: Record<string, () => Promise<void>> = {
   async 'ch4-house'() { await say(null, 'A cozy farmhouse. Everyone is out working today.'); },
   async 'ch4-stall'() { await TALK['ch4-bess']!(); },
   async 'ch4-pie'() { if (lessonDone('ch4-left-over')) await sharePie(); else await say(null, 'A pie cools on the table. The twins are guarding it.'); },
+  async 'ch4-forgeSign'() { await say(null, '← Anvilridge Forge · Millbrook Village →'); },
   async 'ch4-signFields'() { await say(null, '← Watermill · Fields and Granary →'); },
   async 'ch4-signFields2'() { await say(null, '← Millbrook Village · Granary ↑ · Orchard →'); },
   async 'ch4-granary'() { await say(null, flag('ch4:lit') ? 'Warm light spills from the granary’s round window.' : 'The old granary. Its round window is dark.'); },
@@ -367,6 +368,7 @@ export const CH4: ChapterModule = {
     { id: 'ch4-fields', x: 350, y: 44, seen: () => flag('ch4:fields') },
     { id: 'ch4-granary', x: 810, y: 64, seen: () => flag('ch4:inside') },
   ],
+  way: 'cross the iron bridge southeast of the stall in Anvilridge',
   complete: () => isDone(MAIN),
   doneFlags: {
     'ch4:fields': true, 'ch4:inside': true, 'ch4:trial': true, 'ch4:boss': true, 'ch4:lit': true, 'ch4:diceTip': true,

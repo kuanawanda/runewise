@@ -178,6 +178,8 @@ const TALK: Record<string, () => Promise<void>> = {
 
 /* ---------------- places and things ---------------- */
 const INTERACT: Record<string, () => Promise<void>> = {
+  async 'ch3-docksSign'() { await say(null, '↓ Brightwater Docks · Downhill to the sea.'); },
+  async 'ch3-millSign'() { await say(null, '→ Millbrook Village · Cross the iron bridge after relighting the Forge.'); },
   async 'ch3-mineSign'() { await say(null, '→ Emberdeep Mine. Mind the lava. ← Anvilridge'); },
   async 'ch3-forgeHouse'() { await say(null, flag('ch3:restored') ? 'Brannoc’s forge roars, white-hot.' : 'Brannoc’s forge. The hearth glows, but only just.'); },
   async 'ch3-cottage'() { await say(null, 'A stone cottage with a slate roof. Everyone’s out by the forge.'); },
@@ -407,6 +409,7 @@ export const CH3: ChapterModule = {
     { id: 'ch3-mine', x: 370, y: 66, seen: () => flag('ch3:mine') },
     { id: 'ch3-hall', x: 800, y: 46, seen: () => flag('ch3:hall') },
   ],
+  way: 'take the uphill road north from Brightwater Docks',
   complete: () => isDone('ch3-main'),
   report: { skills: SKILLS3, heading: 'The Forge burns bright again' },
   doneFlags: {

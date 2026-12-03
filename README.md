@@ -2,7 +2,7 @@
 
 A fantasy RPG for grades 1–12 where learning is how you level up. Riddles are spells, stats grow from real mastery, and an adaptive "game master" tunes difficulty to each player.
 
-**Status:** Three Story Loom adventures and Grade 4 Number Road chapters 1–4 are playable in the repo: Whisperwood (*The First Shard*), Brightwater Docks, Anvilridge Forge and Millbrook Granary. The live playtest build has chapters 1–2, with a walkable road between them and cloud backup for playtesters. Each chapter has a walking map, turn-based battles, lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`. Coding agents: start with `AGENTS.md`.
+**Status:** Three Story Loom adventures and Grade 4 Number Road chapters 1–4 are playable in the repo: Whisperwood (*The First Shard*), Brightwater Docks, Anvilridge Forge and Millbrook Granary. The approved public release configuration includes all four math chapters and Story Road, with walking links between the math chapters and cloud backup for configured playtesters. Each chapter has a walking map, turn-based battles, lessons that double as checkpoints (lose a battle and you retake the last lesson in a different version), dice checks, Glimmer and shops, gear and talents, quests and bounties, a zoomable map (M), saves, and a parent/teacher report. Three subject prototypes (grade 7 reading, grade 9 algebra, grade 6 social studies) live in `prototypes/levels/`. Coding agents: start with `AGENTS.md`.
 
 
 Design docs: `docs/game-design.md` (progression, dice, currency, realms and roads, checkpoints), `docs/style.md` (2D cel-shaded look), `docs/adding-a-subject.md`.
@@ -51,8 +51,10 @@ npx vite build --mode levels && node scripts/inline.mjs levels   # dist/levels.h
 npx vite build --mode curriculum && node scripts/inline.mjs curriculum   # review page: dist/curriculum.html
 node scripts/playtest.mjs   # bot plays Chapter 1 in headless Chromium; screenshots in dist/shots/
 SCENARIO=defeat node scripts/playtest.mjs   # lose to the boss on purpose: checks rewind, respawn, new lesson variant
+node scripts/browser-playtest.mjs   # browser fallback: open one printed scenario URL at a time
+node scripts/story-playtest.mjs     # active Story Road scenarios, including pause/reload
 ```
 
 Demo shortcuts (nothing is saved): add `#forest`, `#cave` or `#report` to the game's URL. Math battle previews: `#math-fractions` (True Sight), `#math-crab` (Claw Pinch), `#math-wyrm` (partial products), and `#math-chunks` (division). These previews use disposable heroes and require the corresponding chapter in the build.
 
-**v15 local review:** math explanations now appear as optional in-battle Echo tips, with a cyan command highlight and free Check replay. Claw Pinch opens a crab's shell; correct reveals and division chunks earn safe follow-ups; Wyrm repairs are bounded and show missing area-model cells. See `curriculum/grade4/mechanics/math.md` for the current rules. This does not change which chapters are enabled on the public playtest site.
+**v15 local review:** math explanations now appear as optional in-battle Echo tips, with a cyan command highlight and free Check replay. Claw Pinch opens a crab's shell; correct reveals and division chunks earn safe follow-ups; Wyrm repairs are bounded and show missing area-model cells. See `curriculum/grade4/mechanics/math.md` for the current rules. Release checks and full scenario coverage are recorded in `docs/playtest-v15.md`.

@@ -55,7 +55,9 @@ function village(): MapDef {
     { id: 'ch4-bess', x: 19, y: 8, look: 'ch4-bess', dir: 'left' },
   ];
   m.foes = [{ id: 'ch4-mill:s1', key: 'ch4sprite', x: 21, y: 12 }, { id: 'ch4-mill:s2', key: 'ch4sprite', x: 25, y: 11 }];
-  m.exits = [{ x: 29, y: 10, to: 'ch4-fields', tx: 1, ty: 10, dir: 'right' }];
+  m.exits = [{ x: 29, y: 10, to: 'ch4-fields', tx: 1, ty: 10, dir: 'right' },
+    { x: 0, y: 10, to: 'ch3-village', tx: 30, ty: 17, dir: 'left' }];
+  put(m, 0, 10, '='); prop(m, 'sign', 2, 11, 'ch4-forgeSign');
   m.start = { x: 2, y: 10, dir: 'right' };
   border(m, 43);
   return m;

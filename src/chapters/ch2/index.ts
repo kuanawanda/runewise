@@ -222,6 +222,7 @@ const INTERACT: Record<string, () => Promise<void>> = {
   async ch2counting() { await say(null, 'The Counting House. Ledgers are stacked to the ceiling, every number smudged with purple ink.'); },
   async ch2stall() { await TALK.ch2nettie!(); },
   async ch2ship() { await say(null, 'The Gilded Gull. Water drips from her hull, and something knocks inside it. Thump. Thump.'); },
+  async ch2forgeSign() { await say(null, '↑ Anvilridge Forge · Follow the uphill road after restoring the lighthouse.'); },
   async ch2sign() { await say(null, '← Brightwater Docks · The Long Wharf · Customs House →'); },
   async ch2customsSign() { await say(null, 'CUSTOMS HOUSE · Every cargo counted. Every seal checked.'); },
   async ch2lighthouse() {
